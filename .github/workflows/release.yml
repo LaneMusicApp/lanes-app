@@ -30,6 +30,7 @@ env:
 jobs:
   prepare:
     name: Prepare draft release
+    if: github.ref_name != 'release/recover-lane-1.8.16'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -250,3 +251,50 @@ jobs:
           gh release delete releases --yes --cleanup-tag || true
           git push origin :refs/tags/releases || true
           gh release edit "$DRAFT_TAG" --tag releases --target "$GITHUB_SHA" --draft=false --latest
+
+  recover:
+    name: Publish verified Lane 1.8.16 draft
+    if: github.ref_name == 'release/recover-lane-1.8.16'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      OLD: 60ebb37e39c57be4c5e8e95f45684db8734ca8a5
+      NEW: b6de1b8a385ba562953c89c7cf8d318d108b2a84
+      ARCHIVE: archive-lane-1.8.15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b6de1b8a385ba562953c89c7cf8d318d108b2a84
+      - name: Publish all platform packages and retain 1.8.15
+        shell: bash
+        run: |
+          set -euo pipefail
+          old_release_id=461714618
+          new_release_id=466861459
+          api="repos/$GITHUB_REPOSITORY/releases"
+          tag_sha() { git ls-remote origin "refs/tags/$1" | cut -f1; }
+          test "$(tag_sha releases)" = "$OLD"
+          test "$(tag_sha "$ARCHIVE")" = "$OLD"
+          gh api "$api/$old_release_id" --jq '.tag_name + ":" + .name' | grep -Fx 'releases:Release Version 1.8.15'
+          draft=$(gh api "$api/$new_release_id")
+          jq -e --arg sha "$NEW" '.tag_name == "releases-next" and .draft and .target_commitish == $sha and (.assets | length) == 31' <<< "$draft"
+          for asset in Lane-1.8.16-ios-build-148-unsigned.ipa Lane-1.8.16-arm64.dmg Lane-1.8.16-x64.dmg Lane-Setup-1.8.16.exe Lane-1.8.16-x86_64.AppImage Lane-1.8.16.apk; do
+            jq -e --arg name "$asset" 'any(.assets[]; .name == $name and .size > 0)' <<< "$draft"
+          done
+          rollback() {
+            if gh api "$api/$new_release_id" --jq .draft | grep -qx true; then
+              if test "$(tag_sha releases)" = "$NEW"; then
+                git fetch origin "refs/tags/$ARCHIVE:refs/tags/$ARCHIVE"
+                git push "--force-with-lease=refs/tags/releases:$NEW" origin "refs/tags/$ARCHIVE:refs/tags/releases"
+              fi
+              if gh api "$api/$old_release_id" --jq .tag_name | grep -qx "$ARCHIVE"; then
+                gh release edit "$ARCHIVE" --tag releases --target "$OLD" --latest
+              fi
+            fi
+          }
+          trap rollback ERR
+          gh release edit releases --tag "$ARCHIVE" --target "$OLD"
+          git push "--force-with-lease=refs/tags/releases:$OLD" origin "$NEW:refs/tags/releases"
+          gh release edit releases-next --tag releases --target "$NEW" --draft=false --latest
+          gh api "$api/$new_release_id" --jq '.tag_name + ":" + (.draft | tostring)' | grep -Fx 'releases:false'
