@@ -1,4 +1,4 @@
-name: Keep five latest release notes
+name: Validate release notes
 
 on:
   push:
@@ -10,14 +10,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-notes-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  trim:
+  validate:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -28,15 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Keep the latest five versions
-        run: node scripts/trim-release-notes.mjs
-      - name: Commit trimmed release notes
+      - name: Check release notes format
         run: |
-          git add .github/RELEASE_NOTES.md
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Keep only five latest release notes"
-          git push origin HEAD:main
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { trimReleaseNotes } from "./scripts/trim-release-notes.mjs";
+            trimReleaseNotes(readFileSync(".github/RELEASE_NOTES.md", "utf8"));
+          '
