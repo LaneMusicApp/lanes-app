@@ -218,6 +218,10 @@ async function refreshInMain(bridge: MainAuthBridge, current: AuthTokens): Promi
     apiBaseUrl: getApiBaseUrlForAuthBackend(current.authBackend),
     refreshToken: current.refreshToken,
   });
+  if (result.retryAt !== undefined && getAuthSession()?.refreshToken === current.refreshToken) {
+    refreshCooldownOwner = current.refreshToken;
+    refreshNotBefore = result.retryAt;
+  }
   if (result.outcome !== "transient" || result.session) adopt(result.session as AuthTokens | null);
   if (result.outcome === "signed_out") {
     console.warn(`[Auth] signed out: refresh token rejected (${result.reason ?? "unknown"})`);
@@ -255,9 +259,12 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
       continue;
     }
     if (getAuthSession()?.refreshToken !== current.refreshToken) return getAuthSession();
-    if (response.status === 429) {
+    if (response.status === 429 || response.status >= 500) {
       refreshCooldownOwner = current.refreshToken;
-      refreshNotBefore = Date.now() + retryAfterMs(response.headers.get("retry-after"), 30_000);
+      refreshNotBefore = Date.now() + retryAfterMs(response.headers.get("retry-after"), 30_000 + Math.random() * 15_000);
+      if (response.status >= 500) {
+        console.warn(`[Auth] refresh failed with ${response.status}, keeping the session`);
+      }
       return null;
     }
 

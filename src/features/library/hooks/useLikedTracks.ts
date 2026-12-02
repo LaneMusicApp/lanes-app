@@ -1,10 +1,11 @@
 import { linerDb } from "@/shared/storage/linerDb";
 import { useEffect, useSyncExternalStore } from "react";
-import { api, getAuthSession, toClientTrack } from "@/shared/api";
+import { api, ApiError, getAuthSession, toClientTrack } from "@/shared/api";
 import type { Track } from "@/shared/types";
 import { listLikedLocalTracks, localRecordToTrack, onLocalTracksChange } from "@/shared/media/local/localTracks";
 import { loadLocalLikes } from "@/features/local/localLikesSync";
 import { localEntryToTrack } from "@/features/local/localPlaylistTracks";
+import { readLocalEntries } from "../services/playlistCoverMarker";
 import { isNativeApp } from "@/shared/platform/native";
 import { diag } from "@/shared/platform/diag";
 
@@ -32,8 +33,11 @@ let reloadQueued = false;
 // refreshes should not be frequent enough to replace that state with a
 // temporarily stale server snapshot while the request is settling.
 const LIKE_SYNC_MIN_AGE_MS = 5 * 60_000;
+const LEGACY_LIKE_SYNC_MIN_AGE_MS = 15 * 60_000;
 const LIKE_SYNC_POLL_MS = 60_000;
 let lastRefresh = 0;
+let revision: string | undefined;
+let revisionProbeAfter = 0;
 
 // liked uploads live on this device and are shown first
 let localLiked: Track[] = [];
@@ -126,6 +130,9 @@ function resetForOwner(nextOwner: string): void {
   reloadQueued = false;
   cache = EMPTY;
   progressCache = EMPTY;
+  lastRefresh = 0;
+  revision = undefined;
+  revisionProbeAfter = 0;
   loaded = false;
   complete = false;
   optimisticOverrides.clear();
@@ -133,6 +140,24 @@ function resetForOwner(nextOwner: string): void {
   overrideAt.clear();
   remoteLocalLiked = [];
   emit(true);
+}
+
+async function recoverMissingMetadata(tracks: Track[], indices: number[], generation: number): Promise<boolean> {
+  let recoveredAny = false;
+  const batchSize = 4;
+  for (let offset = 0; offset < indices.length && generation === loadGeneration; offset += batchSize) {
+    await Promise.all(indices.slice(offset, offset + batchSize).map(async (index) => {
+      const original = tracks[index];
+      const details = await api.getTrack(original.id).catch(() => undefined);
+      if (!details) return;
+      const recovered = toClientTrack(details);
+      if (recovered.title?.trim()) {
+        tracks[index] = { ...recovered, id: original.id, likedAt: original.likedAt };
+        recoveredAny = true;
+      }
+    }));
+  }
+  return recoveredAny;
 }
 
 function load(force = false): Promise<void> {
@@ -165,11 +190,43 @@ function load(force = false): Promise<void> {
       const saved = await linerDb.getLikedSnapshot(owner);
       if (generation !== loadGeneration) return;
       if (saved) {
-        cache = { tracks: saved, total: saved.length };
+        cache = { tracks: saved.tracks, total: saved.tracks.length };
+        revision = saved.revision;
         progressCache = cache;
         loaded = true;
         complete = true;
         emit(false);
+      }
+    }
+    let remoteLikes;
+    let nextRevision: string | undefined;
+    if (session.authBackend === "hyprr" && startedAt >= revisionProbeAfter) {
+      const current = await api.getLikedTracksRevision().catch((error: unknown) => {
+        if (!(error instanceof ApiError) || (error.status !== 404 && error.status !== 405)) throw error;
+        return null;
+      });
+      if (generation !== loadGeneration) return;
+      if (current && typeof current.revision === "string") {
+        nextRevision = current.revision;
+        remoteLikes = readLocalEntries(current.localLikesDescription);
+        if (complete && revision === nextRevision) {
+          remoteLocalLiked = remoteLikes.map(localEntryToTrack);
+          const missing = cache.tracks.flatMap((track, index) => track.title?.trim() ? [] : [index]);
+          if (missing.length) {
+            const tracks = cache.tracks.slice();
+            const recovered = await recoverMissingMetadata(tracks, missing, generation);
+            if (generation !== loadGeneration) return;
+            if (recovered) {
+              cache = { ...cache, tracks };
+              progressCache = cache;
+              void linerDb.putLikedSnapshot(owner, tracks, nextRevision);
+            }
+          }
+          lastRefresh = Date.now();
+          return;
+        }
+      } else {
+        revisionProbeAfter = startedAt + 60 * 60_000;
       }
     }
     // The last complete snapshot stays visible until the refresh finishes.
@@ -182,10 +239,10 @@ function load(force = false): Promise<void> {
     let cursor: string | undefined;
     let pages = 0;
     let lastHomeBatch = 0;
-    const remoteLocal = loadLocalLikes();
+    const remoteLocal = remoteLikes ?? loadLocalLikes();
     do {
       const pageStartedAt = performance.now();
-      const page = await api.listLikedTracks(100, cursor);
+      const page = await api.listLikedTracks(100, cursor, nextRevision !== undefined);
       if (generation !== loadGeneration) return;
       pages++;
       for (const { track, likedAt } of page.items) {
@@ -218,19 +275,7 @@ function load(force = false): Promise<void> {
     } while (cursor);
     // Older likes can contain just an ID. Only look up those incomplete
     // entries, and keep their original IDs and like dates.
-    const batchSize = 4;
-    for (let offset = 0; offset < missingMetadata.length; offset += batchSize) {
-      await Promise.all(missingMetadata.slice(offset, offset + batchSize).map(async (index) => {
-        const original = tracks[index];
-        const details = await api.getTrack(original.id).catch(() => undefined);
-        if (!details) return;
-        const recovered = toClientTrack(details);
-        if (recovered.title?.trim()) {
-          tracks[index] = { ...recovered, id: original.id, likedAt: original.likedAt };
-        }
-      }));
-      if (generation !== loadGeneration) return;
-    }
+    await recoverMissingMetadata(tracks, missingMetadata, generation);
     if (generation !== loadGeneration) return;
     const otherDevices = await remoteLocal;
     if (generation !== loadGeneration) return;
@@ -239,9 +284,10 @@ function load(force = false): Promise<void> {
     remoteLocalLiked = otherDevices.map(localEntryToTrack);
     loaded = true;
     complete = true;
+    revision = nextRevision;
     progressCache = cache;
     lastRefresh = Date.now();
-    void linerDb.putLikedSnapshot(owner, currentTracks);
+    void linerDb.putLikedSnapshot(owner, currentTracks, revision);
     if (isNativeApp()) diag(`favorites load: pages=${pages} tracks=${currentTracks.length} elapsed=${Math.round(performance.now() - diagnosticStartedAt)}ms`);
     // keep the optimistic state the server doesn't show yet: overrides made
     // after this reload started, or that it doesn't agree with yet
@@ -302,6 +348,8 @@ export function applyOptimisticUnlike(trackId: string): () => void {
 }
 
 if (typeof window !== "undefined") {
+  const syncMinAge = () => getAuthSession()?.authBackend === "hyprr" && Date.now() >= revisionProbeAfter
+    ? LIKE_SYNC_MIN_AGE_MS : LEGACY_LIKE_SYNC_MIN_AGE_MS;
   const handleRefresh = (event: Event) => {
     const remoteChange = event instanceof CustomEvent && event.detail?.remote === true;
     const nextOwner = ownerKey();
@@ -316,7 +364,7 @@ if (typeof window !== "undefined") {
       optimisticOverrides.clear();
       overrideAt.clear();
       emit(false);
-    } else if (remoteChange || ownerChanged || Date.now() - lastRefresh >= LIKE_SYNC_MIN_AGE_MS) {
+    } else if (remoteChange || ownerChanged || Date.now() - lastRefresh >= syncMinAge()) {
       // Remote changes invalidate the snapshot. Keep throttling local events
       // such as cover edits, which can arrive repeatedly during one import.
       void load(true);
@@ -327,15 +375,14 @@ if (typeof window !== "undefined") {
 
   // Likes made on another device: refresh when this app returns to the
   // foreground if the snapshot is stale, then poll while it remains visible.
-  const refreshIfStale = (minAgeMs: number) => {
-    if (!loaded || document.visibilityState !== "visible" || Date.now() - lastRefresh < minAgeMs) return;
+  const refreshIfStale = () => {
+    if (!loaded || request || document.visibilityState !== "visible" || Date.now() - lastRefresh < syncMinAge()) return;
     void load(true);
   };
-  const refreshOnReturn = () => refreshIfStale(5_000);
-  window.addEventListener("focus", refreshOnReturn);
-  window.addEventListener("online", refreshOnReturn);
-  document.addEventListener("visibilitychange", refreshOnReturn);
-  setInterval(() => refreshIfStale(LIKE_SYNC_MIN_AGE_MS), LIKE_SYNC_POLL_MS);
+  window.addEventListener("focus", refreshIfStale);
+  window.addEventListener("online", refreshIfStale);
+  document.addEventListener("visibilitychange", refreshIfStale);
+  setInterval(refreshIfStale, LIKE_SYNC_POLL_MS);
 }
 
 export function useLikedTracks() {

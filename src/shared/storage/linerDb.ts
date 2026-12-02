@@ -193,19 +193,25 @@ class LinerDb {
     return null;
   }
 
-  async getLikedSnapshot(owner: string): Promise<Track[] | null> {
+  async getLikedSnapshot(owner: string): Promise<{ tracks: Track[]; revision?: string } | null> {
     return this.runTransaction("likedSnapshots", "readonly", store =>
-      new Promise<Track[] | null>((resolve, reject) => {
+      new Promise<{ tracks: Track[]; revision?: string } | null>((resolve, reject) => {
         const request = store.get(owner);
-        request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : null);
+        request.onsuccess = () => {
+          const value = request.result;
+          if (Array.isArray(value)) resolve({ tracks: value });
+          else if (Array.isArray(value?.tracks)) {
+            resolve({ tracks: value.tracks, revision: typeof value.revision === "string" ? value.revision : undefined });
+          } else resolve(null);
+        };
         request.onerror = () => reject(request.error);
       }));
   }
 
-  async putLikedSnapshot(owner: string, tracks: Track[]): Promise<void> {
+  async putLikedSnapshot(owner: string, tracks: Track[], revision?: string): Promise<void> {
     await this.runTransaction("likedSnapshots", "readwrite", store =>
       new Promise<void>((resolve, reject) => {
-        const request = store.put(tracks, owner);
+        const request = store.put(revision === undefined ? tracks : { tracks, revision }, owner);
         request.onerror = () => reject(request.error);
         store.transaction.oncomplete = () => resolve();
       }));

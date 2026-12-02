@@ -1,4 +1,4 @@
-import { isConnectionLoss } from "../src/shared/utils/networkRetry.js";
+import { isConnectionLoss, retryAfterMs } from "../src/shared/utils/networkRetry.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -9,12 +9,13 @@ export type StoredAuthSession = {
   [key: string]: unknown;
 };
 
-export type AuthRefreshOutcome = "refreshed" | "rotated" | "signed_out" | "transient" | "no_session";
+export type AuthRefreshOutcome = "refreshed" | "rotated" | "signed_out" | "transient" | "cooldown" | "no_session";
 
 export type AuthRefreshResult = {
   outcome: AuthRefreshOutcome;
   session: StoredAuthSession | null;
   reason?: string;
+  retryAt?: number;
 };
 
 export type SessionCipher = {
@@ -72,6 +73,7 @@ export class AuthSessionStore {
   private session: StoredAuthSession | null = null;
   private loaded = false;
   private inFlight: Promise<AuthRefreshResult> | null = null;
+  private refreshCooldown: { token: string; until: number } | null = null;
   private readonly listeners = new Set<AuthSessionListener>();
 
   constructor(
@@ -107,6 +109,10 @@ export class AuthSessionStore {
     }
     if (!isTrustedApiBase(apiBaseUrl)) {
       return Promise.resolve({ outcome: "transient", session: current, reason: "untrusted api base url" });
+    }
+    const cooldown = this.refreshCooldown;
+    if (cooldown?.token === current.refreshToken && Date.now() < cooldown.until) {
+      return Promise.resolve({ outcome: "cooldown", session: current, retryAt: cooldown.until });
     }
     if (!this.inFlight) {
       this.inFlight = this.runRefresh(apiBaseUrl.replace(/\/+$/, ""), current, origin).finally(() => {
@@ -163,6 +169,13 @@ export class AuthSessionStore {
 
       const code = await readErrorCode(response);
       reason = [String(response.status), code].filter(Boolean).join(" ");
+      if (response.status === 429 || response.status >= 500) {
+        const session = this.get();
+        if (session?.refreshToken !== current.refreshToken) return { outcome: "rotated", session };
+        const retryAt = Date.now() + retryAfterMs(response.headers.get("retry-after"), 30_000 + Math.random() * 15_000);
+        this.refreshCooldown = { token: current.refreshToken, until: retryAt };
+        return { outcome: "transient", session, reason, retryAt };
+      }
       if (response.status !== 401 && response.status !== 403) break;
       if (DEAD_REFRESH_CODES.has(code)) {
         if (ambiguous) return { outcome: "transient", session: this.get(), reason };
@@ -186,6 +199,7 @@ export class AuthSessionStore {
   }
 
   private commit(next: StoredAuthSession | null, origin?: number): void {
+    if (next?.refreshToken !== this.refreshCooldown?.token) this.refreshCooldown = null;
     this.session = next;
     this.loaded = true;
     this.write(next);

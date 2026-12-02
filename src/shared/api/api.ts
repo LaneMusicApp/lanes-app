@@ -963,10 +963,15 @@ export const api = {
     );
   },
 
-  listLikedTracks(limit = 100, cursor?: string): Promise<ApiLikedTracksPage> {
+  listLikedTracks(limit = 100, cursor?: string, fresh = false): Promise<ApiLikedTracksPage> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) params.set("cursor", cursor);
+    if (fresh) params.set("fresh", "1");
     return request<ApiLikedTracksPage>(`/v1/me/library/tracks?${params}`);
+  },
+
+  getLikedTracksRevision(): Promise<{ revision: string; localLikesDescription: string | null }> {
+    return request("/v1/me/library/likes-revision", { cache: "no-store" });
   },
 
   async likeTrack(id: string, snapshot?: ApiTrackBase): Promise<void> {
