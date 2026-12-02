@@ -113,7 +113,13 @@
 .lane-profile-privacy > div { min-width: 0; }
 .lane-profile-privacy strong { font-size: 14px; font-weight: 600; }
 .lane-profile-privacy p { margin: 5px 0 0; color: var(--text-tertiary); font-size: 12px; line-height: 1.6; }
-.lane-profile-identity h2[contenteditable="true"], .lane-profile-identity p[contenteditable="true"], .lane-profile-bio[contenteditable="true"] { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)); border-radius: 4px; outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)); }
+.lane-profile .lane-profile-inline-trigger { padding: 0; border: 0; background: transparent; color: inherit; text-align: center; overflow-wrap: anywhere; max-width: 100%; }
+.lane-profile-bio .lane-profile-inline-trigger { white-space: pre-wrap; }
+.lane-profile-inline-editor { display: grid; justify-items: center; gap: 8px; width: min(100%, 360px); margin-inline: auto; }
+.lane-profile-inline-editor :is(input, textarea) { box-sizing: border-box; width: 100%; font: inherit; color: inherit; text-align: center; background: var(--profile-control); border: 1px solid var(--text-tertiary); border-radius: 6px; padding: 5px 8px; }
+.lane-profile-inline-actions { display: flex; gap: 6px; }
+.lane-profile-inline-actions .lane-profile-button { min-height: 32px; padding: 4px 10px; }
+.lane-profile-inline-editor .lane-profile-error { margin: 0; font-weight: 400; }
 .lane-profile-editor-footer { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .lane-profile-editor-banner { height: 120px; border-radius: 16px; }
 .lane-profile-look h4 { font-size: 14px; margin: 20px 0 0; }

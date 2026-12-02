@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   share: vi.fn(), toast: vi.fn(), getProfile: vi.fn(),
   mobile: false,
   owner: "liner:listener",
-  dialog: vi.fn(),
   user: { id: "listener", username: "listener", displayName: "Listener", bio: "", isPublic: true },
 }));
 vi.mock("@/features/auth", () => ({ useAuthStore: Object.assign((selector: (state: unknown) => unknown) => selector({ user: mocks.user }), { getState: () => ({ updateProfile: mocks.updateProfile }) }) }));
@@ -21,10 +20,9 @@ vi.mock("@/shared/ui/UserAvatar", () => ({ default: () => <img src="/avatar.png"
 vi.mock("@/shared/utils/share", () => ({ shareEntity: mocks.share, SHARE_BASE_URL: "https://lane-app.site" }));
 vi.mock("@/shared/ui/Toast", () => ({ showToast: mocks.toast }));
 vi.mock("@/shared/hooks/useIsMobile", () => ({ useIsMobile: () => mocks.mobile }));
-vi.mock("@/shared/ui/Dialog", () => ({ default: (props: { open: boolean; children: React.ReactNode }) => {
-  mocks.dialog(props);
-  return props.open ? <div role="dialog">{props.children}</div> : null;
-} }));
+vi.mock("@/shared/ui/Dialog", () => ({ default: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
+  open ? <div role="dialog">{children}</div> : null,
+}));
 vi.mock("@/features/covers/ui/CoverImage", () => ({ default: () => <span /> }));
 vi.mock("@/features/player", () => ({ playerEngine: { playTrack: vi.fn() } }));
 vi.mock("./ProfileMusicPicker", () => ({ default: (props: { onTrack: (track: unknown) => Promise<void>; onArtist: (artist: unknown) => Promise<void> }) => <div data-testid="music-picker">
@@ -44,7 +42,13 @@ const type = (element: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(element, value);
   element.dispatchEvent(new Event("input", { bubbles: true }));
 });
-const submit = () => act(async () => { container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+const displayNameLabel = "settings.profile.display_name_label";
+const usernameLabel = "settings.profile.username_label";
+const bioLabel = "settings.profile.bio_label";
+const input = (label: string) => container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`input[aria-label="${label}"], textarea[aria-label="${label}"]`)!;
+const press = (element: HTMLElement, key: string) => act(async () => {
+  element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+});
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
@@ -52,63 +56,74 @@ beforeEach(() => {
   clearProfileCache();
   mocks.mobile = false;
   mocks.owner = "liner:listener";
-  mocks.user.isPublic = true;
+  Object.assign(mocks.user, { displayName: "Listener", username: "listener", bio: "", isPublic: true });
   mocks.share.mockResolvedValue("copied");
   mocks.request.mockResolvedValue({ banner: null, links: [], artist: null, tracks: [] });
-  mocks.updateProfile.mockResolvedValue(mocks.user);
+  mocks.updateProfile.mockReset().mockImplementation(async patch => Object.assign(mocks.user, patch));
   mocks.getProfile.mockReset().mockResolvedValue({ id: "listener", followersCount: 7, listenedDurationMs: 5400000, likedTracksCount: 42 });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
 
-it("edits account fields inside settings and keeps the editor open on server failure", async () => {
+it("keeps the inline draft after a failed save and retries only the edited field", async () => {
   await act(async () => root.render(<ProfileTab />));
-  await click("settings.profile.edit");
-  const fields = container.querySelectorAll<HTMLInputElement>("form input");
-  await type(fields[0], "New name");
-  await type(fields[1], "new_username");
-  await type(container.querySelector("textarea")!, "My music");
+  await click(displayNameLabel);
+  await type(input(displayNameLabel), "New name");
   mocks.updateProfile.mockRejectedValueOnce(new Error("offline"));
-  await submit();
-  expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+  await press(input(displayNameLabel), "Enter");
+  expect(input(displayNameLabel).value).toBe("New name");
+  expect(input(displayNameLabel).getAttribute("aria-invalid")).toBe("true");
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("settings.profile.save_failed");
-  await submit();
-  expect(mocks.updateProfile).toHaveBeenLastCalledWith({ displayName: "New name", username: "new_username", bio: "My music", isPublic: true });
-  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  await click("settings.profile.save_changes");
+  expect(mocks.updateProfile.mock.calls).toEqual([[{ displayName: "New name" }], [{ displayName: "New name" }]]);
+  expect(input(displayNameLabel)).toBeNull();
+  expect(button(displayNameLabel).textContent).toBe("New name");
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
-it("shows account fields in a desktop modal with explicit Close and Save actions", async () => {
+it("validates the username inline and saves on blur without the leading @", async () => {
   await act(async () => root.render(<ProfileTab />));
-  await click("settings.profile.edit");
-  expect(container.querySelector('[role="tablist"]')).toBeNull();
-  expect(container.querySelector(".lane-profile-editor-summary")).toBeNull();
-  expect(container.querySelector(".lane-profile-favorites")).not.toBeNull();
-  expect(button("common.cancel")).toBeUndefined();
-  expect(button("common.close")).toBeDefined();
-  expect(mocks.dialog).toHaveBeenLastCalledWith(expect.objectContaining({ bottomSheet: false, closeOnBackdrop: false, closeOnEscape: false }));
-  expect(container.querySelector("[data-sheet-handle]")).toBeNull();
-  expect(container.querySelector(".lane-profile-account-fields")).not.toBeNull();
-  expect(container.querySelectorAll("form input")).toHaveLength(2);
-  expect(container.querySelector("textarea")).not.toBeNull();
-  expect(container.textContent).not.toContain("settings.profile.add_bio");
+  await click(usernameLabel);
+  const field = input(usernameLabel);
+  expect(document.activeElement).toBe(field);
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  await type(field, "Bad name");
+  await press(field, "Enter");
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe("settings.profile.username_hint");
+  expect(mocks.updateProfile).not.toHaveBeenCalled();
+  await type(field, "@new_username");
+  await act(async () => field.blur());
+  expect(mocks.updateProfile).toHaveBeenCalledExactlyOnceWith({ username: "new_username" });
+  expect(button(usernameLabel).textContent).toBe("@new_username");
 });
 
-it("closes without saving when Close is pressed", async () => {
+it("discards the draft on Escape even when the displayed name is a fallback", async () => {
+  mocks.user.displayName = "";
   await act(async () => root.render(<ProfileTab />));
-  await click("settings.profile.edit");
-  await click("common.close");
-  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  await click(displayNameLabel);
+  expect(input(displayNameLabel).value).toBe("");
+  await type(input(displayNameLabel), "Do not save");
+  await press(input(displayNameLabel), "Escape");
+  expect(input(displayNameLabel)).toBeNull();
+  expect(button(displayNameLabel).textContent).toBe("listener");
   expect(mocks.updateProfile).not.toHaveBeenCalled();
 });
 
-it("keeps the draggable sheet on mobile, without backdrop dismissal", async () => {
+it("edits a multiline bio on mobile and can cancel without a keyboard", async () => {
   mocks.mobile = true;
   await act(async () => root.render(<ProfileTab />));
-  await click("settings.profile.edit");
-  expect(mocks.dialog).toHaveBeenLastCalledWith(expect.objectContaining({ bottomSheet: true, closeOnBackdrop: false, closeOnEscape: false }));
-  expect(container.querySelector("[data-sheet-handle]")).not.toBeNull();
-  expect(button("common.close")).toBeDefined();
+  await click(bioLabel);
+  expect(input(bioLabel)).toBeInstanceOf(HTMLTextAreaElement);
+  expect(input(bioLabel).value).toBe("");
+  await type(input(bioLabel), "Do not save");
+  await click("common.cancel");
+  expect(mocks.updateProfile).not.toHaveBeenCalled();
+
+  await click(bioLabel);
+  await type(input(bioLabel), "My music\nMy second line");
+  await click("settings.profile.save_changes");
+  expect(mocks.updateProfile).toHaveBeenCalledExactlyOnceWith({ bio: "My music\nMy second line" });
+  expect(button(bioLabel).textContent).toBe("My music\nMy second line");
 });
 
 it("blocks customization after a failed read so existing remote data cannot be overwritten", async () => {
@@ -174,14 +189,16 @@ it("shares the signed-in profile and confirms copying the link", async () => {
   expect(mocks.toast).toHaveBeenCalledWith("sharing.copied", "checkmark");
 });
 
-it("opens privacy settings for a private profile without publishing it automatically", async () => {
+it("hides sharing for a private profile and leaves its privacy control available", async () => {
   mocks.user.isPublic = false;
   await act(async () => root.render(<ProfileTab />));
-  await click("common.share");
+  expect(button("common.share")).toBeUndefined();
   expect(mocks.share).not.toHaveBeenCalled();
   expect(mocks.updateProfile).not.toHaveBeenCalled();
-  expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-  expect(container.querySelector('[aria-label="settings.profile.public_profile.title"]')?.getAttribute("aria-pressed")).toBe("false");
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  const privacy = button("settings.profile.public_profile.title");
+  expect(privacy.disabled).toBe(false);
+  expect(privacy.getAttribute("aria-pressed")).toBe("false");
 });
 
 it("reports a share failure and allows retrying", async () => {
@@ -230,18 +247,13 @@ it("does not allow adding a track or second artist when an artist is selected", 
   expect(mocks.request).toHaveBeenLastCalledWith("liner:listener", { tracks: [], artist: null });
 });
 
-it("places full-width edit and share actions below the centered identity", async () => {
+it("places share by the avatar and makes each editable profile field a button", async () => {
   await act(async () => root.render(<ProfileTab />));
-  const actions = container.querySelector(".lane-profile-header-actions")!;
-  const controls = actions.querySelectorAll("button");
-  expect(controls).toHaveLength(2);
-  expect(controls[0].getAttribute("aria-label")).toBe("settings.profile.edit");
-  expect(controls[1].getAttribute("aria-label")).toBe("common.share");
-  expect(controls[0].textContent).toBe("settings.profile.edit");
-  expect(controls[1].textContent).toBe("common.share");
-  expect(container.querySelector(".lane-profile-identity")!.contains(controls[0])).toBe(false);
-  expect(container.querySelector(".lane-profile-identity")!.contains(controls[1])).toBe(false);
-  expect(container.querySelector(".lane-profile-identity")!.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(button("common.share").closest(".lane-profile-avatar-wrap")).not.toBeNull();
+  expect(button(displayNameLabel).closest(".lane-profile-account")).not.toBeNull();
+  expect(button(usernameLabel).closest(".lane-profile-account")).not.toBeNull();
+  expect(button(bioLabel).closest(".lane-profile-bio")).not.toBeNull();
+  expect(button("settings.profile.edit")).toBeUndefined();
 });
 
 it("shows the same profile statistics as the public page on mobile", async () => {
@@ -252,7 +264,7 @@ it("shows the same profile statistics as the public page on mobile", async () =>
   expect(stats.textContent).toContain("settings.profile.followers7");
   expect(stats.textContent).toContain("settings.profile.liked_tracks42");
   expect(stats.querySelector("dd")!.textContent).not.toBe("—");
-  expect(stats.compareDocumentPosition(container.querySelector(".lane-profile-header-actions")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(button(bioLabel).compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it("styles the profile placeholder only while the uncached profile is loading", async () => {
@@ -329,7 +341,7 @@ it("retries a stats failure without blocking profile editing or fabricating zero
   mocks.getProfile.mockRejectedValueOnce(new Error("offline"));
   await act(async () => root.render(<ProfileTab />));
   expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—"]);
-  expect(button("settings.profile.edit").disabled).toBe(false);
+  expect(button(displayNameLabel).disabled).toBe(false);
   await click("settings.profile.retry");
   expect(container.querySelector(".lane-profile-stats")!.textContent).toContain("settings.profile.followers7");
   expect(container.querySelector('[role="alert"]')).toBeNull();
@@ -337,11 +349,15 @@ it("retries a stats failure without blocking profile editing or fabricating zero
 
 it("refreshes stats when returning to the app without resetting the editor", async () => {
   await act(async () => root.render(<ProfileTab />));
-  await click("settings.profile.edit");
+  await click(displayNameLabel);
+  const field = input(displayNameLabel);
+  await type(field, "Unsaved draft");
   mocks.getProfile.mockResolvedValue({ id: "listener", followersCount: 8, likedTracksCount: 43 });
   await act(async () => window.dispatchEvent(new Event("focus")));
   expect(container.querySelector(".lane-profile-stats")!.textContent).toContain("settings.profile.followers8");
-  expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(input(displayNameLabel)).toBe(field);
+  expect(field.value).toBe("Unsaved draft");
+  expect(mocks.updateProfile).not.toHaveBeenCalled();
   expect(mocks.request).toHaveBeenCalledTimes(1);
 });
 
