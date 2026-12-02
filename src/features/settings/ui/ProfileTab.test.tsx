@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ProfileTab from "./ProfileTab";
 import { clearProfileCache, readProfileCache, type ProfileStatsSnapshot } from "../store/profileCache";
+import profileStyles from "./profile.css?raw";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(), updateProfile: vi.fn(), navigate: vi.fn(),
@@ -16,7 +17,7 @@ vi.mock("@/features/auth", () => ({ useAuthStore: Object.assign((selector: (stat
 vi.mock("@/shared/api", () => ({ api: { getUserProfile: mocks.getProfile } }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/languages", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("@/shared/ui/UserAvatar", () => ({ default: () => <span /> }));
+vi.mock("@/shared/ui/UserAvatar", () => ({ default: () => <img src="/avatar.png" alt="Avatar" /> }));
 vi.mock("@/shared/utils/share", () => ({ shareEntity: mocks.share, SHARE_BASE_URL: "https://lane-app.site" }));
 vi.mock("@/shared/ui/Toast", () => ({ showToast: mocks.toast }));
 vi.mock("@/shared/hooks/useIsMobile", () => ({ useIsMobile: () => mocks.mobile }));
@@ -26,7 +27,6 @@ vi.mock("@/shared/ui/Dialog", () => ({ default: (props: { open: boolean; childre
 } }));
 vi.mock("@/features/covers/ui/CoverImage", () => ({ default: () => <span /> }));
 vi.mock("@/features/player", () => ({ playerEngine: { playTrack: vi.fn() } }));
-vi.mock("./AvatarEditor", () => ({ default: () => <span /> }));
 vi.mock("./ProfileMusicPicker", () => ({ default: (props: { onTrack: (track: unknown) => Promise<void>; onArtist: (artist: unknown) => Promise<void> }) => <div data-testid="music-picker">
   <button onClick={() => void props.onArtist({ id: "artist-1", name: "Artist", coverUrl: "" })}>select-artist</button>
   <button onClick={() => void props.onTrack({ id: "dQw4w9WgXcQ", title: "Favorite song", artists: "Artist", coverUrl: "", durationMs: 1000, playCount: 0 })}>select-track</button>
@@ -119,21 +119,44 @@ it("blocks customization after a failed read so existing remote data cannot be o
   expect(container.querySelector<HTMLButtonElement>(".lane-profile-banner-upload")!.disabled).toBe(false);
 });
 
-it("opens editing with the profile action and saves privacy only through the editor switch", async () => {
-  await act(async () => root.render(<ProfileTab />));
-  const pencil = button("settings.profile.edit");
-  expect(pencil.getAttribute("aria-label")).toBe("settings.profile.edit");
-  expect(pencil.textContent).toBe("settings.profile.edit");
-  expect(button("common.share")).toBeDefined();
-  await act(async () => pencil.click());
-  expect(mocks.updateProfile).not.toHaveBeenCalled();
-  const privacy = container.querySelector<HTMLButtonElement>('[aria-label="settings.profile.public_profile.title"]')!;
-  expect(privacy.getAttribute("aria-pressed")).toBe("true");
-  await act(async () => privacy.click());
-  expect(privacy.getAttribute("aria-pressed")).toBe("false");
-  expect(mocks.updateProfile).not.toHaveBeenCalled();
-  await submit();
-  expect(mocks.updateProfile).toHaveBeenCalledWith({ displayName: "Listener", username: "listener", bio: null, isPublic: false });
+it.each([true, false])("keeps the avatar opaque while switching from isPublic=%s", async isPublic => {
+  let finishSaving!: () => void;
+  mocks.user.isPublic = isPublic;
+  mocks.updateProfile.mockImplementationOnce(() => new Promise(resolve => {
+    finishSaving = () => {
+      mocks.user.isPublic = !isPublic;
+      resolve(mocks.user);
+    };
+  }));
+  const style = document.createElement("style");
+  style.textContent = profileStyles;
+  document.head.append(style);
+
+  try {
+    await act(async () => root.render(<ProfileTab />));
+    const privacy = button("settings.profile.public_profile.title");
+    const avatar = button("settings.profile.change_avatar");
+    const picture = avatar.querySelector("img");
+    expect(picture).not.toBeNull();
+    await act(async () => privacy.click());
+    expect(mocks.updateProfile).toHaveBeenCalledWith({ isPublic: !isPublic });
+    expect(privacy.disabled).toBe(true);
+    expect(avatar.disabled).toBe(true);
+    expect(getComputedStyle(avatar).opacity).toBe("1");
+    expect(avatar.querySelector("img")).toBe(picture);
+    if (isPublic) {
+      const share = button("common.share");
+      expect(share.disabled).toBe(true);
+      expect(getComputedStyle(share).opacity).toBe("1");
+    }
+
+    await act(async () => finishSaving());
+    expect(privacy.getAttribute("aria-pressed")).toBe(String(!isPublic));
+    expect(avatar.disabled).toBe(false);
+    expect(avatar.querySelector("img")).toBe(picture);
+  } finally {
+    style.remove();
+  }
 });
 
 it("opens the banner file picker when the banner is clicked", async () => {

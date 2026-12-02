@@ -75,6 +75,10 @@
     "sec": "sec"
   },
   "common": {
+    "dont_recommend_track": "Don't recommend this track",
+    "dont_recommend_artist": "Don't recommend this artist",
+    "recommend_track_again": "Recommend this track again",
+    "recommend_artist_again": "Recommend this artist again",
     "show_more": "Show more",
     "pause": "Pause",
     "source": "Source",
@@ -700,6 +704,7 @@
     "edit_order": "Reorder tracks",
     "reset_cover": "Reset cover",
     "cover_failed": "Could not use this image",
+    "cover_local_only": "Cover saved on this device. It could not be synced.",
     "save_order": "Save order"
   },
   "search": {
@@ -848,6 +853,11 @@
       "focus_main_window_desc": "Focus and bring the main application window to front.",
       "reset_all": "Reset all shortcuts",
       "reset_all_desc": "Restore the default keyboard shortcuts in every section.",
+      "volume_keys": "Volume keys",
+      "volume_when_held": "When holding a key",
+      "volume_repeat": "Keep changing",
+      "volume_once": "One step",
+      "volume_step": "Volume step",
       "reset_all_button": "Reset defaults",
       "reset_tooltip": "Reset to default ({shortcut})",
       "conflict_error": "Already used by \"{action}\"",

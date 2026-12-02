@@ -75,6 +75,10 @@
     "sec": "сек"
   },
   "common": {
+    "dont_recommend_track": "Не рекомендувати трек",
+    "dont_recommend_artist": "Не рекомендувати виконавця",
+    "recommend_track_again": "Знову рекомендувати трек",
+    "recommend_artist_again": "Знову рекомендувати виконавця",
     "enterFullscreen": "Увійти в повноекранний режим",
     "show_more": "Показати більше",
     "pause": "Пауза",
@@ -658,6 +662,7 @@
     "reorder_track": "Перетягнути трек"
   },
   "playlist": {
+    "cover_local_only": "Обкладинку збережено на цьому пристрої. Синхронізувати її не вдалося.",
     "description_too_long": "Опис плейліста задовгий.",
     "likes_downloaded": "Завантажено {done} з {total}",
     "select_tracks": "Вибрати треки",
@@ -795,6 +800,11 @@
       "description": "Поведінка черги, дії за кліком та виведення звуку."
     },
     "shortcuts": {
+      "volume_keys": "Клавіші гучності",
+      "volume_when_held": "При утриманні клавіші",
+      "volume_repeat": "Змінювати далі",
+      "volume_once": "Один крок",
+      "volume_step": "Крок гучності",
       "reset_all_success": "Відновлено стандартні сполучення клавіш.",
       "description": "Налаштування глобальних та вбудованих гарячих клавіш плеєра.",
       "global_section": "Глобальні клавіші (Поза додатком)",

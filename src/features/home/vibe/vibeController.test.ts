@@ -48,6 +48,28 @@ it("starts tagged music from song results without waiting for playlists or radio
   expect(mocks.getRadio).not.toHaveBeenCalled();
 });
 
+it("excludes every track credited to a hidden artist from the starting wave and its refill", async () => {
+  const [hidden, ...allowed] = tracks("calm");
+  hidden.artistList = [{ name: "Guest" }, { name: "ARTIST 0" }];
+  mocks.search.mockImplementation((_query, type) => type === "track"
+    ? Promise.resolve({ items: [hidden, ...allowed].map(track => ({ ...track, type: "track" })) })
+    : Promise.resolve({ items: [] }));
+  mocks.getRadio.mockResolvedValue({ items: [] });
+  const { recommendationArtistKey, useRecommendationPreferences } = await import("@/features/player/store/recommendationPreferences");
+  useRecommendationPreferences.getState().toggle("artists", recommendationArtistKey("artist 0"));
+  const { setRadioRefillProvider } = await import("@/features/player/engine/playerEngine");
+  const { startVibe } = await import("./vibeController");
+
+  expect(await startVibe(settings("calm"))).toBe(true);
+  const [, queue, context] = mocks.playTrack.mock.calls[0];
+  expect(queue.length).toBeGreaterThan(0);
+  expect(queue).not.toContainEqual(expect.objectContaining({ id: hidden.id }));
+  const refill = vi.mocked(setRadioRefillProvider).mock.calls[0][0];
+  const next = await refill?.(context, []);
+  expect(next?.length).toBeGreaterThan(0);
+  expect(next).not.toContainEqual(expect.objectContaining({ id: hidden.id }));
+});
+
 it("uses personal music when radio times out instead of silently refusing to start", async () => {
   vi.useFakeTimers();
   const { startVibe } = await import("./vibeController");

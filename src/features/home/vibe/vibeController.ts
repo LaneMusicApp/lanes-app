@@ -1,5 +1,6 @@
 import { playerEngine, setRadioRefillProvider } from "@/features/player/engine/playerEngine";
 import { usePlayerStore } from "@/features/player/store/playerStore";
+import { canRecommend } from "@/features/player/store/recommendationPreferences";
 import { api, toClientTrack } from "@/shared/api";
 import { loadListeningSignals } from "../hooks/listeningSignals";
 import type { Track } from "@/shared/types/track";
@@ -278,7 +279,7 @@ async function nextBatch(
   ]);
   poolsMs = Math.round(performance.now() - phaseAt);
   phaseAt = performance.now();
-  const fits = (t: Track) => isVibeTrack(t) && !session.skipped.has(t.id);
+  const fits = (t: Track) => isVibeTrack(t) && canRecommend(t) && !session.skipped.has(t.id);
 
   // the pool that defines the stream, if any: mood first, then the others
   // (for "no vocals" the instrumental search only seeds the radio: every pick
@@ -415,7 +416,8 @@ export async function startVibe(settings: VibeSettings, fallback?: Fallback): Pr
   // Make a fresh signals snapshot available for the next refill, but don't
   // hold the first song hostage while 3–5 paged API requests complete.
   if (hasFallbackSignals) void loadSignals().catch(() => undefined);
-  const batch = await nextBatch(settings, new Set(initialTrack ? [initialTrack] : []), fallback, START_LANGUAGE_BUDGET_MS, "start", hasFallbackSignals);
+  const candidates = await nextBatch(settings, new Set(initialTrack ? [initialTrack] : []), fallback, START_LANGUAGE_BUDGET_MS, "start", hasFallbackSignals);
+  const batch = candidates.filter(track => canRecommend(track)).map(track => ({ ...track, recommended: true }));
   const current = usePlayerStore.getState();
   // A slower old tag selection must never replace the latest selection or a
   // track the listener manually started while this batch was loading.

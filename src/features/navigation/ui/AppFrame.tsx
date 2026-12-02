@@ -986,7 +986,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
       <aside
         ref={sidebarRef}
-        className={`h-full shrink-0 z-[45] relative ${isMobile ? "hidden" : ""}`}
+        className={`lane-sidebar-width h-full shrink-0 z-[45] relative ${isMobile ? "hidden" : ""}`}
         style={{ width: sidebarWidth }}
       >
         <Sidebar

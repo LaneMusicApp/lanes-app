@@ -75,6 +75,10 @@
     "sec": "сек"
   },
   "common": {
+    "dont_recommend_track": "Не препоручуј нумеру",
+    "dont_recommend_artist": "Не препоручуј извођача",
+    "recommend_track_again": "Поново препоручуј нумеру",
+    "recommend_artist_again": "Поново препоручуј извођача",
     "enterFullscreen": "Пређи на цео екран",
     "show_more": "Прикажи више",
     "pause": "Пауза",
@@ -700,6 +704,7 @@
     "edit_order": "Промени редослед нумера",
     "reset_cover": "Врати оригинални омот",
     "cover_failed": "Није могуће користити ову слику",
+    "cover_local_only": "Омот је сачуван на овом уређају. Синхронизација није успела.",
     "save_order": "Сачувај редослед"
   },
   "search": {
@@ -848,6 +853,11 @@
       "focus_main_window_desc": "Вратите главни прозор апликације у први план.",
       "reset_all": "Ресетујте све пречице",
       "reset_all_desc": "Вратите подразумеване пречице у свим одељцима.",
+      "volume_keys": "Тастери за јачину звука",
+      "volume_when_held": "При држању тастера",
+      "volume_repeat": "Настави промену",
+      "volume_once": "Један корак",
+      "volume_step": "Корак јачине звука",
       "reset_all_button": "Ресетујте подразумеване вредности",
       "reset_tooltip": "Ресетуј на подразумевано ({shortcut})",
       "conflict_error": "Већ користи \"{action}\"",

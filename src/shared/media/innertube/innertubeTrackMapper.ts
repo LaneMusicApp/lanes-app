@@ -122,12 +122,23 @@ export function mapInnertubeTrack(raw: unknown, fallbackArtists: TrackArtist[] =
         ? fallbackArtists
         : [fallbackArtistFromColumn(renderer)];
 
+  const allRuns = [...metadataRuns, ...fixedRuns(renderer)];
+  const countMatch = allRuns.map(run => typeof run.text === "string" && run.text.trim().match(
+    /^(\d[\d.,\s]*?)([KMB])?\s+(?:plays?|views?|просмотр[а-я]*|прослушивани[а-я]*|перегляд[а-я]*)$/iu,
+  )).find(Boolean) || undefined;
+  const suffix = countMatch?.[2]?.toUpperCase();
+  const multiplier = suffix === "K" ? 1e3 : suffix === "M" ? 1e6 : suffix === "B" ? 1e9 : 1;
+  const plays = countMatch ? Math.round(Number(suffix
+    ? countMatch[1].replace(",", ".")
+    : countMatch[1].replace(/[.,\s]/g, "")) * multiplier) : undefined;
+
   return {
     id,
     title,
     artists,
+    ...(plays !== undefined && Number.isFinite(plays) ? { plays } : {}),
     album: runsToAlbum(metadataRuns),
-    durationMs: durationFromRuns([...metadataRuns, ...fixedRuns(renderer)]),
+    durationMs: durationFromRuns(allRuns),
     cover: coverFromThumbnail(renderer.thumbnail),
     explicit: hasExplicitBadge(renderer),
     musicVideoType: musicVideoType(renderer),

@@ -16,6 +16,8 @@ import type {
   OverlayStatePayload,
 } from "../contracts";
 import { useOverlaySettingsStore } from "../store/overlaySettingsStore";
+import { toVolumeGain, toVolumeLevel } from "@/features/player";
+import { stepShortcutVolume, useShortcutsStore } from "@/features/shortcuts/store/shortcutsStore";
 
 export function useOverlaySync() {
   const { t } = useTranslation();
@@ -126,16 +128,13 @@ export function useOverlaySync() {
             }
           }
           break;
-        case "volumeUp": {
-          const current = player.volume;
-          const next = Math.min(1, Math.round((current + 0.05) * 100) / 100);
-          playerEngine.setVolume(next);
-          break;
-        }
+        case "volumeUp":
         case "volumeDown": {
-          const current = player.volume;
-          const next = Math.max(0, Math.round((current - 0.05) * 100) / 100);
-          playerEngine.setVolume(next);
+          const { volumeHoldRepeats, volumeStep } = useShortcutsStore.getState();
+          if (action.payload?.repeat && !volumeHoldRepeats) break;
+          const level = toVolumeLevel(playerEngine.getSnapshot().volume);
+          const next = stepShortcutVolume(level, action.type === "volumeUp" ? 1 : -1, volumeStep);
+          playerEngine.setVolume(toVolumeGain(next));
           break;
         }
         case "setVolume": {

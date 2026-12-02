@@ -363,7 +363,6 @@ export class KawarpEngine {
   private processNewImage() {
     if (!this.hasImage) {
       this.blurSourceInto(this.nextAlbumFBO);
-      this.blurSourceInto(this.currentAlbumFBO);
       this.hasImage = true;
       this.isTransitioning = false;
       return;

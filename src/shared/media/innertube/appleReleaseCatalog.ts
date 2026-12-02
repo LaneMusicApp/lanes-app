@@ -1,6 +1,11 @@
 import type { AlbumDetails, ArtistAlbum, ArtistDetails, Cover, SearchArtistItem, Track } from "@/shared/contracts";
 import { sameArtistName } from "@/shared/media/artistIdentity";
 import { resolveAlbumAudioTracks } from "./albumAudioTracks";
+import { fillUnavailableAlbumTracks } from "@/shared/api/albumFallback";
+import { postInnertube } from "./innertubeClient";
+import { mapInnertubeAlbumDetails } from "./innertubeCollectionMapper";
+import { searchRaw } from "./innertubeSearch";
+import { isVideoTrack } from "@/shared/media/isVideoTrack";
 
 type AppleEntry = {
   wrapperType?: string;
@@ -161,8 +166,23 @@ export async function getAppleCatalogAlbum(id: string, signal?: AbortSignal): Pr
   if (!isAppleReleaseId(id)) throw new Error("Invalid release ID");
   const result = mapAppleAlbum(id, await request("lookup", { id: id.split(":")[1], entity: "song", limit: "200" }, signal));
   if (!result) throw new Error("Release is unavailable");
-  // Metadata results are not audio. Only expose confirmed matches, within a
-  // bounded request window, and leave the other tracks visibly unavailable.
+  const artist = result.artists[0]?.name;
+  if (artist) {
+    const deadline = AbortSignal.timeout(3500);
+    const lookupSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    try {
+      const entries = await searchRaw(`${result.title} ${artist}`, "album", lookupSignal);
+      const matches = entries.filter(entry => entry.type === "album" && normalize(entry.title) === normalize(result.title));
+      if (matches.length === 1) {
+        const [match] = matches;
+        const canonical = mapInnertubeAlbumDetails(match.id, await postInnertube("browse", { browseId: match.id }, { signal: lookupSignal }));
+        if (canonical?.artists.some(credit => sameArtistName(credit.name, artist))) {
+          result.tracks = fillUnavailableAlbumTracks(result.tracks, canonical.tracks.filter(track => !isVideoTrack(track)));
+        }
+      }
+    } catch { signal?.throwIfAborted(); }
+  }
+  // The canonical release can be incomplete in a region. Verify individual remaining songs.
   result.tracks = await resolveAlbumAudioTracks(result.tracks, signal, true);
   return result;
 }

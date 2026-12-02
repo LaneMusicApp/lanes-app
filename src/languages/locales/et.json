@@ -75,6 +75,10 @@
     "sec": "sek"
   },
   "common": {
+    "dont_recommend_track": "Ära soovita seda lugu",
+    "dont_recommend_artist": "Ära soovita seda esitajat",
+    "recommend_track_again": "Soovita seda lugu jälle",
+    "recommend_artist_again": "Soovita seda esitajat jälle",
     "enterFullscreen": "Ava täisekraan",
     "show_more": "Näita rohkem",
     "pause": "Paus",
@@ -669,6 +673,7 @@
     "reorder_track": "Tee ümber"
   },
   "playlist": {
+    "cover_local_only": "Kaanepilt salvestati sellesse seadmesse. Sünkroonimine ei õnnestunud.",
     "description_too_long": "Esitusloendi kirjeldus on liiga pikk.",
     "likes_downloaded": "{done}/{total} on alla laaditud",
     "select_tracks": "Vali lood",
@@ -806,6 +811,11 @@
       "description": "Järjekorra käitumine, klõpsamistoimingud ja heliväljund."
     },
     "shortcuts": {
+      "volume_keys": "Helitugevuse klahvid",
+      "volume_when_held": "Klahvi all hoides",
+      "volume_repeat": "Jätka muutmist",
+      "volume_once": "Üks samm",
+      "volume_step": "Helitugevuse samm",
       "reset_all_success": "Kõigi kiirklahvide vaikeseaded on taastatud.",
       "description": "Kohanda süsteemiüleseid ja pleieri kiirklahve.",
       "global_section": "Globaalsed otseteed (üle süsteemi)",

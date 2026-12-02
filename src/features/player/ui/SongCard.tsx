@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { HeartFill, HeartLine, More2Fill, RepeatFill } from "@mingcute/react";
 import { LuCircleArrowDown } from "react-icons/lu";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
+import { useLongPress } from "@/shared/hooks/useLongPress";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import { useTranslation } from "@/languages";
 import { ArtistLink } from "@/features/artist";
@@ -22,6 +23,9 @@ export interface SongCardProps {
   artistId?: string;
   artistList?: TrackArtist[];
   artistsClickable?: boolean;
+  hideArtists?: boolean;
+  subtitle?: React.ReactNode;
+  openMenuOnHold?: boolean;
   coverUrl: string;
   className?: string;
   onPlay?: () => void;
@@ -72,6 +76,9 @@ function SongCard({
   artistId,
   artistList,
   artistsClickable = true,
+  hideArtists = false,
+  subtitle,
+  openMenuOnHold = true,
   coverUrl,
   className,
   onPlay,
@@ -107,7 +114,8 @@ function SongCard({
 }: SongCardProps) {
   const shownTitle = cleanTrackTitle(title, artists);
   const { t } = useTranslation();
-  const [imageLoaded, setImageLoaded] = useState(() => isCoverReady(coverUrl));
+  const drawsCover = trackNumber === undefined && !icon;
+  const [imageLoaded, setImageLoaded] = useState(() => drawsCover && isCoverReady(coverUrl));
   const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // right click opens the same menu as the ⋯ button, also on rows whose
@@ -118,6 +126,16 @@ function SongCard({
   const managesOwnMenu = hasMenu && !onContextMenu;
   const resolvedMenuOpen = managesOwnMenu ? ownMenuOpen : menuOpen;
   const resolvedMenuPosition = managesOwnMenu ? ownMenuPosition : menuPosition;
+  const openOwnMenuAt = (point: { x: number; y: number }) => {
+    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+    clickTimerRef.current = null;
+    setOwnMenuPosition(point);
+    setOwnMenuOpen(true);
+  };
+  const { style: touchStyle, onTouchStart, ...longPress } = useLongPress(openOwnMenuAt, managesOwnMenu && openMenuOnHold && !onGrabStart);
+  useEffect(() => () => {
+    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+  }, []);
   const handleMenuOpenChange = (open: boolean) => {
     if (managesOwnMenu) {
       setOwnMenuOpen(open);
@@ -126,6 +144,7 @@ function SongCard({
     onMenuOpenChange?.(open);
   };
   const handleContextMenu = (e: React.MouseEvent) => {
+    if (e.defaultPrevented) return;
     if (onContextMenu) {
       onContextMenu(e);
       return;
@@ -137,13 +156,12 @@ function SongCard({
     }
     e.preventDefault();
     e.stopPropagation();
-    setOwnMenuPosition({ x: e.clientX, y: e.clientY });
-    setOwnMenuOpen(true);
+    openOwnMenuAt({ x: e.clientX, y: e.clientY });
   };
 
   useEffect(() => {
-    setImageLoaded(isCoverReady(coverUrl));
-  }, [coverUrl]);
+    if (drawsCover) setImageLoaded(isCoverReady(coverUrl));
+  }, [coverUrl, drawsCover]);
 
   const imageSizeClass = compact ? "h-[40px] w-[40px]" : "h-[48px] w-[48px]";
   const titleSizeClass = compact ? "text-[14px]" : "text-[16px]";
@@ -186,7 +204,11 @@ function SongCard({
       className={`group w-full ${addedDate !== undefined ? "flex items-center justify-between md:grid md:items-center md:justify-normal" : "flex items-center justify-between"} rounded-[10px] ${paddingClass} outline-none transition-colors duration-150 ease-out ${
         className ?? ""
       } ${unavailableNote ? "opacity-[0.42]" : ""} ${onPlay ? "cursor-pointer" : ""} ${onPlay && !className?.includes("hover:bg-") ? "hover:bg-border-alpha-14" : ""}`}
-      style={addedDate !== undefined ? { gridTemplateColumns: "minmax(0, 1fr) minmax(120px, 30%) 140px 76px" } : undefined}
+      style={{ ...(managesOwnMenu ? touchStyle : undefined), gridTemplateColumns: addedDate !== undefined ? "minmax(0, 1fr) minmax(120px, 30%) 140px 76px" : undefined }}
+      {...longPress}
+      onTouchStart={event => {
+        if (!(event.target as HTMLElement).closest("a, button, [data-prevent-drag]")) onTouchStart(event);
+      }}
       onClick={handleClick}
       onPointerDown={(e) => {
         if (clickTimerRef.current) {
@@ -209,7 +231,7 @@ function SongCard({
       }}
       onContextMenu={handleContextMenu}
       onKeyDown={(event) => {
-        if (!onPlay) return;
+        if (!onPlay || event.target !== event.currentTarget) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onPlay();
@@ -276,6 +298,8 @@ function SongCard({
 
         <div className="min-w-0 flex flex-col gap-[2px]">
           <div className="flex items-center gap-[8px]">
+            {hideArtists && trackId && <SourceBadge trackId={trackId} />}
+            {hideArtists && explicit && <ExplicitBadge size="md" className="shrink-0" />}
             <h3
               className={`m-0 max-w-[min(52vw,560px)] overflow-hidden text-ellipsis whitespace-nowrap ${titleSizeClass} leading-[1.2] ${isCurrent ? "text-accent-primary" : "text-text-primary"}`}
               style={{
@@ -295,16 +319,16 @@ function SongCard({
               </div>
             )}
           </div>
-          <p
+           {(!hideArtists || subtitle || unavailableNote) && <div
             className={`m-0 flex min-w-0 items-center ${artistSizeClass} leading-[1.2] text-text-secondary overflow-hidden`}
             style={{
               fontFamily: "var(--font-inter), sans-serif",
               fontWeight: 350,
             }}
           >
-            {trackId && <SourceBadge trackId={trackId} className="mr-[5px]" />}
-            {explicit && <ExplicitBadge size="md" className="mr-[6px] shrink-0" />}
-            {artistsClickable ? (
+            {!hideArtists && trackId && <SourceBadge trackId={trackId} className="mr-[5px]" />}
+            {!hideArtists && explicit && <ExplicitBadge size="md" className="mr-[6px] shrink-0" />}
+             {subtitle ?? (!hideArtists && (artistsClickable ? (
               <ArtistLink
                 name={artists}
                 artistId={artistId}
@@ -316,11 +340,11 @@ function SongCard({
               />
             ) : (
               <span className="truncate select-none">{artists}</span>
-            )}
+             )))}
             {unavailableNote && (
-              <span className="ml-[6px] shrink-0 truncate select-none text-text-tertiary">· {unavailableNote}</span>
+               <span className={`${!hideArtists || subtitle ? "ml-[6px]" : ""} shrink-0 truncate select-none text-text-tertiary`}>{(!hideArtists || subtitle) && "· "}{unavailableNote}</span>
             )}
-          </p>
+           </div>}
         </div>
       </div>
 
@@ -411,15 +435,17 @@ function SongCard({
               <button
                 type="button"
                 aria-label={t("common.more_options")}
-                className="rounded-md bg-transparent border-0 p-0 text-text-primary transition-all duration-200 active:scale-[0.96] flex items-center justify-center cursor-pointer"
+                aria-expanded={resolvedMenuOpen}
+                className="flex size-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-text-secondary transition-colors hover:bg-border-alpha-14 hover:text-text-primary active:scale-[0.96]"
               >
-                <More2Fill size={22} />
+                <More2Fill size={19} />
               </button>
             }
             items={menuItems}
             open={resolvedMenuOpen}
             onOpenChange={handleMenuOpenChange}
             position={resolvedMenuPosition}
+            align={resolvedMenuPosition ? "start" : "end"}
             closeLabel={t("common.close")}
             mobileSheetHeader={<TrackMenuHeader coverUrl={coverUrl} title={shownTitle} artists={artists} />}
           />

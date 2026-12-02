@@ -234,6 +234,45 @@ async function createShare(request, env) {
   if (!results.at(-1)?.meta?.changes) error(429, "RATE_LIMITED", "Too many links. Try again later.");
   return json({ id, url: `${PUBLIC_ORIGIN}/s/${id}` }, 201);
 }
+
+async function writePlaylistArtwork(request, env, backend, playlistId) {
+  const { user, authorization } = await authenticatedUser(request, env, backend);
+  const origin = backend === "hyprr" ? NEW_ACCOUNT_ORIGIN : accountOrigin(env);
+  const detail = await accountRequest(env, `/v1/me/playlists/${encodeURIComponent(playlistId)}`, authorization, origin);
+  if (detail?.playlist?.id !== playlistId || (detail.playlist.ownerId && detail.playlist.ownerId !== user.id)) {
+    error(404, "NOT_FOUND", "Playlist is unavailable.");
+  }
+  await initializeDatabase(env);
+  const db = requireDatabase(env);
+  const owner = JSON.stringify([backend, user.id]);
+  if (request.method === "DELETE") {
+    await db.prepare("DELETE FROM playlist_artwork WHERE owner=? AND playlist_id=?").bind(owner, playlistId).all();
+    return new Response(null, { status: 204 });
+  }
+  const { image } = await readBody(request, 260_000);
+  if (typeof image !== "string" || image.length > 250_000 ||
+      !/^data:image\/(?:jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo|webp;base64,UklGR)[A-Za-z0-9+/]*={0,2}$/.test(image)) {
+    error(400, "INVALID_INPUT", "Expected a JPEG, PNG or WebP cover.");
+  }
+  try { atob(image.slice(image.indexOf(",") + 1)); }
+  catch { error(400, "INVALID_INPUT", "Invalid cover image."); }
+  const row = await db.prepare(`INSERT INTO playlist_artwork(id,owner,playlist_id,image,version) VALUES(?,?,?,?,?)
+    ON CONFLICT(owner,playlist_id) DO UPDATE SET image=excluded.image,version=excluded.version RETURNING id,version`)
+    .bind(crypto.randomUUID(), owner, playlistId, image, crypto.randomUUID()).first();
+  return json({ url: `${PUBLIC_ORIGIN}/v1/playlist-artwork/${row.id}?v=${row.version}` });
+}
+
+async function readPlaylistArtwork(request, env, id) {
+  await initializeDatabase(env);
+  const row = await requireDatabase(env).prepare("SELECT image FROM playlist_artwork WHERE id=?").bind(id).first();
+  if (!row) error(404, "NOT_FOUND", "Cover is unavailable.");
+  const [header, base64] = row.image.split(",");
+  const bytes = request.method === "HEAD" ? null : Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+  return new Response(bytes, { headers: {
+    "content-type": header.slice(5, header.indexOf(";")),
+    "cache-control": "public, max-age=60",
+  } });
+}
 async function loadShare(env, id) {
   const row = await requireDatabase(env).prepare("SELECT * FROM shared_links WHERE id=?").bind(id).first();
   if (!row) error(404, "NOT_FOUND", "Link is unavailable.");
@@ -337,6 +376,11 @@ async function handle(request, env) {
     return integrationSession(request, env, { owner: JSON.stringify([backend, user.id]), provider, readBody, json });
   }
   if (url.pathname.startsWith("/v1/me/integration-sessions")) return json({ code: "NOT_FOUND" }, 404);
+  const artworkWrite = url.pathname.match(/^\/v1\/me\/playlist-artwork\/(liner|hyprr)\/([A-Za-z0-9_-]{1,100})$/);
+  if (artworkWrite && ["PUT", "DELETE"].includes(request.method)) return writePlaylistArtwork(request, env, artworkWrite[1], artworkWrite[2]);
+  const artworkRead = url.pathname.match(/^\/v1\/playlist-artwork\/([a-f0-9-]{36})$/);
+  if (artworkRead && ["GET", "HEAD"].includes(request.method)) return readPlaylistArtwork(request, env, artworkRead[1]);
+  if (/^\/v1\/(?:me\/)?playlist-artwork(?:\/|$)/.test(url.pathname)) return json({ code: "NOT_FOUND" }, 404);
   if (url.pathname === "/health") {
     await initializeDatabase(env);
     return json({ service: "lane-share", database: true });

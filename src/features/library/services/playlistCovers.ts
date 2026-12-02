@@ -1,8 +1,8 @@
-// Covers the user picked for their playlists. The server has no cover field for
-// user playlists, so a compact data-image travels in the playlist description.
 import { getImportedPlaylistMeta } from "./import/importedPlaylistMeta";
 import { diag } from "@/shared/platform/diag";
-import { readPlaylistSource } from "./playlistCoverMarker";
+import { api } from "@/shared/api";
+import { LANE_LINK_ORIGIN } from "@/shared/api/baseUrl";
+import { canSyncCoverMarker, readCoverMarker, readPlaylistSource, withCoverMarker } from "./playlistCoverMarker";
 import yandexMusicCover from "@/assets/branding/yandex-music/playlist-cover.svg?inline";
 import spotifyPlaylistCover from "@/assets/branding/spotify-playlist-cover.svg?inline";
 
@@ -11,9 +11,6 @@ export { spotifyPlaylistCover, yandexMusicCover };
 const STORAGE_KEY = "lane_playlist_covers_v1";
 const MAX_SIDE = 512;
 const MIN_SIDE = 24;
-// The production API enforces a 2,000-character description cap. Keep the
-// synced thumbnail small; the full-resolution image remains local.
-const MAX_SYNCED_COVER_LENGTH = 1_350;
 const MAX_LOCAL_COVER_LENGTH = 250_000;
 const COVER_LOG_PREFIX = "[Lane][PlaylistCover]";
 
@@ -52,13 +49,18 @@ export function getPlaylistCover(playlistId: string | null | undefined, descript
   if (!playlistId) return undefined;
   const imported = getImportedPlaylistMeta(playlistId);
   const source = readPlaylistSource(description);
-  const cover = readAll()[playlistId] ?? imported?.coverUrl ?? serverCovers.get(playlistId);
+  const cover = readAll()[playlistId] ?? readCoverMarker(description) ?? serverCovers.get(playlistId) ?? imported?.coverUrl;
   return (cover ? fullSizePlaylistCover(cover) : undefined)
     ?? (source === "yandex" ? yandexMusicCover : imported?.source === "spotify" || source === "spotify" ? spotifyPlaylistCover : undefined);
 }
 
 export function hasCustomPlaylistCover(playlistId: string | null | undefined): boolean {
-  return Boolean(playlistId && (readAll()[playlistId] || serverCovers.get(playlistId)?.startsWith("data:image/")));
+  const synced = playlistId ? serverCovers.get(playlistId) : undefined;
+  return Boolean(playlistId && (readAll()[playlistId] || synced?.startsWith("data:image/") || isHostedCover(synced)));
+}
+
+function isHostedCover(url: string | undefined): boolean {
+  return url?.startsWith(`${LANE_LINK_ORIGIN}/v1/playlist-artwork/`) === true;
 }
 
 async function compactCover(source: Blob, maxLength: number): Promise<string> {
@@ -113,6 +115,7 @@ async function compactCover(source: Blob, maxLength: number): Promise<string> {
     }
 
     coverLog("cover compressed", { side, bytes: result.length });
+    if (result.length > maxLength) throw new Error("Cover is too large");
     return result;
   } finally {
     dispose();
@@ -123,13 +126,6 @@ async function compactCover(source: Blob, maxLength: number): Promise<string> {
 export async function imageFileToCover(file: File): Promise<string> {
   coverLog("processing selected file", { type: file.type, bytes: file.size });
   return compactCover(file, MAX_LOCAL_COVER_LENGTH);
-}
-
-/** Recompress a legacy local cover before syncing it through playlist metadata. */
-export async function compactPlaylistCover(dataUrl: string): Promise<string> {
-  if (!dataUrl.startsWith("data:image/")) return dataUrl;
-  const blob = await fetch(dataUrl).then((response) => response.blob());
-  return compactCover(blob, MAX_SYNCED_COVER_LENGTH);
 }
 
 export function getCustomPlaylistCover(playlistId: string | null | undefined): string | undefined {
@@ -147,4 +143,42 @@ export function setPlaylistCover(playlistId: string, dataUrl: string | null, opt
   }
   coverLog("saved cover locally", { playlistId, bytes: dataUrl?.length ?? 0 });
   if (options?.notify !== false) window.dispatchEvent(new Event("library:changed"));
+}
+
+const pendingCoverUpdates = new Map<string, Promise<void>>();
+
+export async function syncPlaylistCover(playlistId: string, image: string | null, legacy = false): Promise<void> {
+  const previous = pendingCoverUpdates.get(playlistId);
+  if (legacy && previous) return previous;
+  const update = (async () => {
+    await previous?.catch(() => undefined);
+    const detail = await api.getUserPlaylist(playlistId);
+    const description = detail.playlist.description;
+    const existing = readCoverMarker(description);
+    if (legacy && (!image || getCustomPlaylistCover(playlistId) !== image || isHostedCover(existing))) return;
+    // Check room for the URL before allocating server storage.
+    const placeholder = `${LANE_LINK_ORIGIN}/v1/playlist-artwork/${"0".repeat(36)}?v=${"0".repeat(36)}`;
+    if (image && !canSyncCoverMarker(description, placeholder)) throw new Error("Playlist description has no room for a cover reference");
+    const coverUrl = image ? (await api.savePlaylistArtwork(playlistId, image)).url : undefined;
+    const latest = image ? (await api.getUserPlaylist(playlistId)).playlist.description : description;
+    if (!canSyncCoverMarker(latest, coverUrl)) throw new Error("Playlist description has no room for a cover reference");
+    const next = withCoverMarker(latest, coverUrl);
+    if (next !== (latest ?? "")) await api.updatePlaylist(playlistId, { description: next });
+    rememberServerCover(playlistId, coverUrl);
+    if (!legacy || getCustomPlaylistCover(playlistId) === image) {
+      try { setPlaylistCover(playlistId, null, { notify: false }); }
+      catch { /* The synchronized copy is already saved. */ }
+    }
+    if (!image && isHostedCover(existing)) await api.deletePlaylistArtwork(playlistId);
+  })();
+  pendingCoverUpdates.set(playlistId, update);
+  try { await update; }
+  finally {
+    if (pendingCoverUpdates.get(playlistId) === update) pendingCoverUpdates.delete(playlistId);
+  }
+}
+
+export function migratePlaylistCover(playlistId: string, syncedCover: string | undefined): Promise<void> | undefined {
+  const image = getCustomPlaylistCover(playlistId);
+  if (image && !isHostedCover(syncedCover)) return syncPlaylistCover(playlistId, image, true);
 }

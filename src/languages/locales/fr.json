@@ -75,6 +75,10 @@
     "sec": "s"
   },
   "common": {
+    "dont_recommend_track": "Ne pas recommander ce titre",
+    "dont_recommend_artist": "Ne pas recommander cet artiste",
+    "recommend_track_again": "Recommander à nouveau ce titre",
+    "recommend_artist_again": "Recommander à nouveau cet artiste",
     "enterFullscreen": "Passer en plein écran",
     "show_more": "Afficher plus",
     "pause": "Pause",
@@ -658,6 +662,7 @@
     "reorder_track": "Réorganiser le titre"
   },
   "playlist": {
+    "cover_local_only": "La pochette est enregistrée sur cet appareil. La synchronisation a échoué.",
     "description_too_long": "La description de la playlist est trop longue.",
     "likes_downloaded": "{done} sur {total} téléchargés",
     "select_tracks": "Sélectionner des titres",
@@ -795,6 +800,11 @@
       "description": "Comportement de la file d'attente, actions au clic et sortie audio."
     },
     "shortcuts": {
+      "volume_keys": "Touches de volume",
+      "volume_when_held": "Quand la touche est maintenue",
+      "volume_repeat": "Continuer le réglage",
+      "volume_once": "Un seul pas",
+      "volume_step": "Pas du volume",
       "reset_all_success": "Tous les raccourcis clavier ont été réinitialisés.",
       "description": "Personnalisez les raccourcis clavier globaux et ceux du lecteur.",
       "global_section": "Raccourcis globaux (système)",

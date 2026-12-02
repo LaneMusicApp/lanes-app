@@ -14,6 +14,7 @@ import {
 } from "../store/playerStore";
 import { playerRuntime } from "./playerRuntime";
 import { isRadioContext, NATIVE_QUEUE_AHEAD, shouldRefillRadio } from "./radioMode";
+import { canRecommend, useRecommendationPreferences } from "../store/recommendationPreferences";
 import { pitchShifter } from "./pitchShifter";
 import { isLocalTrackId } from "@/shared/media/local/localTracks";
 import { CUSTOM_LYRICS_EVENT, customLyricsCandidate, getCustomLyrics } from "@/shared/media/lyrics/customLyrics";
@@ -427,9 +428,14 @@ class PlayerEngine {
         }
       });
 
-      g.__playerEngineUnsub = unsub;
+      const unsubscribePreferences = useRecommendationPreferences.subscribe(() => this.pruneRecommendations());
+      g.__playerEngineUnsub = () => {
+        unsub();
+        unsubscribePreferences();
+      };
 
       const restoreLyricsForHydratedTrack = () => {
+        this.pruneRecommendations(true);
         const state = usePlayerStore.getState();
         const restoredTrack = state.currentTrack;
         if (restoredTrack) {
@@ -687,7 +693,8 @@ class PlayerEngine {
       if (mySession !== this.sessionId) return;
       const additions = response.items
         .map(toClientTrack)
-        .filter((item) => item.id !== track.id);
+        .filter(item => item.id !== track.id && canRecommend(item))
+        .map(item => ({ ...item, recommended: true }));
 
       if (additions.length > 0) {
         const latestStore = usePlayerStore.getState();
@@ -1049,6 +1056,7 @@ class PlayerEngine {
   }
 
   public playNext(track: Track): void {
+    track = { ...track, queuedByUser: true };
     const store = usePlayerStore.getState();
     const currentQueue = store.queue;
     const currentIndex = store.currentIndex;
@@ -1291,7 +1299,8 @@ class PlayerEngine {
 
     const queuedIds = new Set(state.queue.map((track) => track.id));
     const additions = (customTracks ?? (items ?? []).map(toClientTrack))
-      .filter((track) => !queuedIds.has(track.id));
+      .filter(track => !queuedIds.has(track.id) && canRecommend(track))
+      .map(track => ({ ...track, recommended: true }));
     if (additions.length === 0) return;
 
     const sample = additions.slice(0, 3).map((t) => `"${t.title}" by ${t.artists || 'Unknown'}`).join(', ');
@@ -1304,6 +1313,31 @@ class PlayerEngine {
     // the fresh state: `state` still holds the queue from before the append,
     // so the native look-ahead wouldn't see the new tracks
     this.preloadNextTrack(usePlayerStore.getState());
+  }
+
+  private pruneRecommendations(restoring = false): void {
+    const state = usePlayerStore.getState();
+    const legacyRadioQueue = restoring && isRadioContext(state.playbackContext);
+    const shouldRemove = (track: Track) =>
+      !track.queuedByUser && (track.recommended || legacyRadioQueue) && !canRecommend(track);
+    const upcoming = state.queue.slice(state.currentIndex + 1);
+    const excluded = new Set(upcoming.filter(shouldRemove));
+    const kept = upcoming.filter(track => !excluded.has(track));
+    const removed = new Set(Array.from(excluded, track => track.id));
+    const legacy = legacyRadioQueue && kept.some(track => !track.queuedByUser && !track.recommended);
+    if (!removed.size && !legacy) return;
+
+    const keepInBackup = (track: Track) => track.queuedByUser || !removed.has(track.id) || track.id === state.currentTrack?.id;
+    this.originalUpcomingQueue = this.originalUpcomingQueue.filter(keepInBackup);
+    this.masterPlaylist = this.masterPlaylist.filter(keepInBackup);
+    const queue = [
+      ...state.queue.slice(0, state.currentIndex + 1),
+      ...kept.map(track => legacy && !track.queuedByUser && !track.recommended ? { ...track, recommended: true } : track),
+    ];
+    state.setQueue(queue);
+    if (removed.size && state.currentTrack) {
+      this.maybeExtendQueue(this.sessionId, state.currentTrack.id, state.currentIndex, queue.length);
+    }
   }
 
   private async syncDiscordPresence(

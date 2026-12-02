@@ -94,7 +94,8 @@ export default function DropdownMenu({
   const menuRef = useRef<HTMLDivElement>(null);
   const dragControls = useDragControls();
   const reduceMotion = useReducedMotion();
-  const mobileSheet = Boolean(mobileSheetHeader) && typeof document !== "undefined"
+  const trackActions = Boolean(mobileSheetHeader);
+  const mobileSheet = trackActions && typeof document !== "undefined"
     && document.documentElement.classList.contains("lane-mobile");
 
   const [computedPos, setComputedPos] = useState<{
@@ -137,7 +138,7 @@ export default function DropdownMenu({
       if (isMobile && (!mobileSheet || !menuRef.current?.contains(e.target as Node))) e.preventDefault();
     };
     const onWheel = (e: WheelEvent) => {
-      if (!mobileSheet || !menuRef.current?.contains(e.target as Node)) e.preventDefault();
+      if ((!mobileSheet && !trackActions) || !menuRef.current?.contains(e.target as Node)) e.preventDefault();
     };
 
     document.addEventListener("mousedown", onMouseDown);
@@ -150,9 +151,9 @@ export default function DropdownMenu({
       document.removeEventListener("touchmove", onTouchMove, true);
       document.removeEventListener("wheel", onWheel, true);
     };
-  }, [open, setOpen, mobileSheet]);
+  }, [open, setOpen, mobileSheet, trackActions]);
 
-  const menuItemsContent = (
+  const menuItemsContent = open && (
     <div className="flex flex-col gap-0.5">
       {items.map((item) => (
         <div key={item.id}>
@@ -165,11 +166,11 @@ export default function DropdownMenu({
               setOpen(false);
               await item.onClick();
             }}
-            className={`${mobileSheet ? "min-h-[52px] gap-4 rounded-xl px-4 py-3 text-[16px]" : "min-h-[34px] gap-2.5 rounded-lg px-2.5 py-2 text-[13px]"} group flex w-full items-center font-normal tracking-tight transition-colors border-none bg-transparent text-left cursor-pointer select-none outline-none ${
+            className={`${mobileSheet ? "min-h-[44px] gap-3 rounded-lg px-3 py-2 text-[15px]" : trackActions ? "min-h-[30px] gap-2 rounded-md px-2 py-1 text-[13px]" : "min-h-[34px] gap-2.5 rounded-lg px-2.5 py-2 text-[13px]"} group flex w-full items-center font-normal tracking-tight transition-colors border-none bg-transparent text-left cursor-pointer select-none outline-none ${
               item.danger
                 ? mobileSheet ? "text-red-700 hover:bg-red-500/10 dark:text-red-400" : "text-red-400 hover:bg-red-500/10 hover:text-red-400"
                 : "text-text-primary hover:bg-border-alpha-14"
-            } disabled:pointer-events-none disabled:opacity-40`}
+             } focus-visible:bg-border-alpha-14 disabled:pointer-events-none disabled:opacity-40`}
             style={{ fontFamily: "var(--font-inter), sans-serif", opacity: item.info ? 1 : undefined }}
           >
             {item.icon && (
@@ -248,12 +249,12 @@ export default function DropdownMenu({
           data-dropdown-menu="true"
           variants={reduceMotion ? fadeMotion : popoverMotion[menuSide]}
           initial="initial" animate="animate" exit="exit"
-          className={`touch-none overflow-hidden rounded-xl border border-white/[0.07] bg-bg-elevated/95 shadow-none backdrop-blur-xl p-1.5 min-w-[180px] ${
+          className={`rounded-xl ${trackActions ? "max-h-[calc(100dvh-16px)] min-w-[220px] overflow-y-auto overscroll-contain bg-bg-elevated p-1" : "min-w-[180px] touch-none overflow-hidden border border-white/[0.07] bg-bg-elevated/95 p-1.5 backdrop-blur-xl"} ${
             isFixed ? "fixed z-[99999]" : side === "top" ? "absolute right-0 bottom-full mb-1 z-50" : "absolute right-0 top-full mt-1 z-50"
           }`}
           style={{ ...(isFixed ? fixedStyle : {}), transformOrigin: `${align === "end" ? "right" : "left"} ${menuSide === "top" ? "bottom" : "top"}` }}
           onClick={(e) => e.stopPropagation()}
-          onWheel={(e) => { e.preventDefault(); e.stopPropagation(); }}
+          onWheel={(e) => { if (!trackActions) e.preventDefault(); e.stopPropagation(); }}
         >
           {menuItemsContent}
         </motion.div>
@@ -266,14 +267,12 @@ export default function DropdownMenu({
       ref={containerRef}
       className="relative inline-flex"
       onClick={(e) => {
-        if (!position) {
-          e.stopPropagation();
-          setOpen(!open);
-        }
+        e.stopPropagation();
+        setOpen(!open);
       }}
     >
       {trigger}
-      {isFixed && typeof document !== "undefined"
+      {(isFixed || mobileSheet) && typeof document !== "undefined"
         ? createPortal(menuContent, document.body)
         : menuContent}
     </div>

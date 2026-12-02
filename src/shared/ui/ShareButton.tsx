@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LuEllipsis, LuShare2 } from "react-icons/lu";
+import { LuEllipsis } from "react-icons/lu";
+import { ShareForwardLine } from "@mingcute/react";
 import Button from "./Button";
 import type { ButtonProps } from "./Button";
 import { showToast } from "./Toast";
@@ -11,8 +12,8 @@ import type { DropdownMenuItem } from "./DropdownMenu";
 import { resolveApiErrorMessage } from "@/shared/api/api";
 import { resolveArtistAvatar } from "@/features/artist/hooks/artistAvatar";
 
-export default function ShareButton({ type, entityId, snapshot, menu = true, extraMenuItems = [], className = "", variant = "outline" }: {
-  type: ShareEntityType; entityId: string; snapshot: ShareSnapshot; menu?: boolean; extraMenuItems?: DropdownMenuItem[]; className?: string;
+export default function ShareButton({ type, entityId, snapshot, extraMenuItems = [], className = "", variant = "outline" }: {
+  type: ShareEntityType; entityId: string; snapshot: ShareSnapshot; extraMenuItems?: DropdownMenuItem[]; className?: string;
   variant?: ButtonProps["variant"];
 }) {
   const { t } = useTranslation();
@@ -32,24 +33,21 @@ export default function ShareButton({ type, entityId, snapshot, menu = true, ext
       showToast(resolveApiErrorMessage(error, t, "sharing.failed"), "error");
     } finally { setBusy(false); }
   };
-  if (menu) {
-    const items: DropdownMenuItem[] = [{
-      id: "share-artist", label: t("common.share"), icon: <LuShare2 size={15} />, disabled: busy,
-      onClick: handleShare,
-    }, ...extraMenuItems];
-    return <DropdownMenu
-      trigger={<Button variant={variant} size="icon" disabled={busy} title={t("common.more")} aria-label={t("common.more")}
-        className={`shrink-0 !p-0 flex items-center justify-center text-text-secondary hover:text-text-primary ${className}`}>
-        <LuEllipsis size={19} />
-      </Button>}
-      items={items}
-    />;
-  }
-  return <DropdownMenu
-    trigger={<Button variant={variant} size="icon" disabled={busy} title={t("common.more")} aria-label={t("common.more")}
-      className={`shrink-0 !p-0 flex items-center justify-center text-text-secondary hover:text-text-primary ${className}`}>
-      <LuEllipsis size={19} />
-    </Button>}
-    items={[{ id: "share-artist", label: t("common.share"), icon: <LuShare2 size={15} />, disabled: busy, onClick: handleShare }, ...extraMenuItems]}
-  />;
+  const buttonClass = `shrink-0 !p-0 flex items-center justify-center text-text-secondary hover:text-text-primary ${className}`;
+  return (
+    <>
+      <Button variant={variant} size="icon" disabled={busy} onClick={handleShare} title={t("common.share")}
+        aria-label={t("common.share")} className={buttonClass}>
+        <ShareForwardLine size={18} />
+      </Button>
+      {extraMenuItems.length > 0 && (
+        <DropdownMenu
+          trigger={<Button variant={variant} size="icon" title={t("common.more")} aria-label={t("common.more")} className={buttonClass}>
+            <LuEllipsis size={19} />
+          </Button>}
+          items={extraMenuItems}
+        />
+      )}
+    </>
+  );
 }

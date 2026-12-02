@@ -1,45 +1,14 @@
 import { memo } from "react";
 import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
-import AppImage from "@/features/covers/ui/AppImage";
 import { Link, useLocation } from "react-router-dom";
 import { navSectionOf, sidebarNavItems } from "../data/navigation";
-import logo from "@/assets/logo.svg";
-import spotifyLogo from "@/assets/branding/logo-spotify.svg";
-import discordLogo from "@/assets/branding/logo-discord.svg";
-import telegramLogo from "@/assets/branding/logo-telegram.svg";
-import auroraLogo from "@/assets/branding/logo-aurora.svg";
-import sunsetLogo from "@/assets/branding/logo-sunset.svg";
-import oceanLogo from "@/assets/branding/logo-ocean.svg";
-import forestLogo from "@/assets/branding/logo-forest.svg";
-import berryLogo from "@/assets/branding/logo-berry.svg";
-import carbonLogo from "@/assets/branding/logo-carbon.svg";
-import pixelLogo from "@/assets/branding/logo-pixel.svg";
-import scanlinesLogo from "@/assets/branding/logo-scanlines.svg";
-import vhsLogo from "@/assets/branding/logo-vhs.svg";
+import logo from "@/assets/logo.svg?inline";
 import { useTranslation } from "@/languages";
 import { useTheme } from "next-themes";
-import { usePlayerStore, type AccentVariant } from "@/features/player";
 import { useModalStore } from "@/features/library";
 import { useCustomizationStore, getBlockStyle } from "@/features/settings";
 import { Tooltip } from "@/shared/ui";
 import SidebarPins from "./SidebarPins";
-
-
-const brandingLogos: Record<Exclude<AccentVariant, "default">, string> = {
-  spotify: spotifyLogo,
-  discord: discordLogo,
-  telegram: telegramLogo,
-  aurora: auroraLogo,
-  sunset: sunsetLogo,
-  ocean: oceanLogo,
-  forest: forestLogo,
-  berry: berryLogo,
-  carbon: carbonLogo,
-  pixel: pixelLogo,
-  scanlines: scanlinesLogo,
-  vhs: vhsLogo,
-};
-
 interface SidebarProps {
   searchOpen: boolean;
   onSearchToggle: () => void;
@@ -52,14 +21,11 @@ interface SidebarProps {
 function Sidebar({ searchOpen, onSearchToggle, isEdgeToEdge = false, expanded, onToggleExpanded, hasMacWindowControls }: SidebarProps) {
   const { pathname, search } = useLocation();
   const { t } = useTranslation();
-  const accentVariant = usePlayerStore((state) => state.accentVariant);
   const settingsOpen = useModalStore((state) => state.settingsOpen);
   const toggleSettings = useModalStore((state) => state.toggleSettings);
   const toggleLabel = t(expanded ? "common.sidebar.collapse" : "common.sidebar.expand");
-  const rowWrapperClass = expanded ? "w-full min-w-0" : undefined;
-  const slotClass = `group flex h-[36px] shrink-0 items-center rounded-lg border-0 bg-transparent text-text-primary cursor-pointer hover:bg-border-alpha-14 active:scale-[0.96] transition-transform duration-100 ${
-    expanded ? "w-full min-w-0 justify-start gap-3 pl-[5px] pr-2" : "w-[36px] justify-center p-0"
-  }`;
+  const rowWrapperClass = "w-full min-w-0";
+  const slotClass = "group flex h-9 w-full min-w-0 shrink-0 cursor-pointer items-center gap-3 overflow-hidden rounded-lg border-0 bg-transparent pl-[5px] pr-2 text-text-primary hover:bg-border-alpha-14 active:scale-[0.96] transition-transform duration-100";
 
   const section = navSectionOf(pathname, search);
   const isItemActive = (id: string, href?: string) => {
@@ -87,7 +53,7 @@ function Sidebar({ searchOpen, onSearchToggle, isEdgeToEdge = false, expanded, o
               size={26}
               className={`shrink-0 transition-opacity duration-150 ${active ? "opacity-100" : "opacity-55 group-hover:opacity-90"}`}
             />
-            {expanded && <span className="truncate text-[13px] font-medium">{tooltipLabel}</span>}
+            <span aria-hidden="true" className="lane-sidebar-caption truncate text-[13px] font-medium">{tooltipLabel}</span>
           </>
         );
 
@@ -142,7 +108,7 @@ function Sidebar({ searchOpen, onSearchToggle, isEdgeToEdge = false, expanded, o
               settingsOpen ? "opacity-100" : "opacity-55 group-hover:opacity-90"
             }`}
           />
-          {expanded && <span className="truncate text-[13px] font-medium">{tooltipLabel}</span>}
+          <span aria-hidden="true" className="lane-sidebar-caption truncate text-[13px] font-medium">{tooltipLabel}</span>
         </button>
       </Tooltip>
     );
@@ -173,45 +139,40 @@ function Sidebar({ searchOpen, onSearchToggle, isEdgeToEdge = false, expanded, o
         } flex flex-col overflow-hidden`}
         style={sidebarStyle}
       >
-        <div className={`flex justify-center items-center pb-[16px] shrink-0 ${hasMacWindowControls ? "pt-[34px]" : "pt-[16px]"} ${expanded ? "px-[11px]" : ""}`}>
+         <div className={`flex items-center px-[11px] pb-[16px] shrink-0 ${hasMacWindowControls ? "pt-[34px]" : "pt-[16px]"}`}>
           <Tooltip content={toggleLabel} side="right" sideOffset={12} wrapperClassName={rowWrapperClass}>
             <button
               type="button"
               aria-label={toggleLabel}
               aria-expanded={expanded}
               onClick={onToggleExpanded}
-              className={`group relative flex h-[36px] items-center rounded-lg border-0 bg-transparent text-text-primary cursor-pointer ${expanded ? "w-full gap-2 py-0 pl-px pr-2 hover:bg-border-alpha-14" : "w-[36px] justify-center p-0"}`}
+               className="group relative flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent py-0 pl-px pr-2 text-text-primary hover:bg-border-alpha-14"
             >
-              <AppImage
+              <img
                 src={logo}
                 alt=""
                 width={34}
                 height={34}
-                className="w-[34px] h-[34px] shrink-0 theme-logo"
+                className="theme-logo size-[34px] min-w-[34px] shrink-0"
                 draggable={false}
               />
-              {expanded ? (
-                <>
-                  <span className="text-[14px] font-semibold">Lane</span>
-                  <LuChevronLeft size={13} aria-hidden className="ml-auto shrink-0 opacity-60" />
-                </>
-              ) : (
-                <LuChevronRight size={11} aria-hidden className="absolute -right-[8px] opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60" />
-              )}
+               <span aria-hidden="true" className="lane-sidebar-caption min-w-0 truncate text-[14px] font-semibold">Lane</span>
+               <span className="lane-sidebar-caption ml-auto shrink-0" aria-hidden="true"><LuChevronLeft size={13} className="opacity-60" /></span>
+               {!expanded && <LuChevronRight size={11} aria-hidden className="absolute -right-[8px] opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60" />}
             </button>
           </Tooltip>
         </div>
 
-        <nav className={`relative shrink-0 flex flex-col items-center gap-[12px] py-[12px] ${expanded ? "px-[11px]" : ""}`}>
+         <nav className="relative shrink-0 flex flex-col items-center gap-[12px] px-[11px] py-[12px]">
           {renderNavItems()}
         </nav>
 
         {/* pinned playlists / artists, under a line, filling the space down to settings */}
         <div className="flex min-h-0 flex-1 flex-col items-center">
-          <SidebarPins expanded={expanded} />
+          <SidebarPins />
         </div>
 
-        <div className={`py-[16px] shrink-0 flex justify-center items-center ${expanded ? "px-[11px]" : ""}`}>
+         <div className="px-[11px] py-[16px] shrink-0 flex items-center">
           {renderSettingsButton()}
         </div>
       </div>

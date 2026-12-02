@@ -1085,6 +1085,49 @@ html[data-hover-reset] [data-window-controls] button:hover {
   contain-intrinsic-size: auto 66px;
 }
 
+.lane-tooltip {
+  @apply relative rounded-[4px] border-0 bg-white px-2.5 py-1 text-[12px] font-medium leading-tight text-[#18181b] shadow-lg shadow-black/12 select-none dark:bg-[#1c1c1f] dark:text-white dark:shadow-black/50;
+}
+
+.lane-tooltip::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: inherit;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+[data-side="top"] > .lane-tooltip::after { top: 100%; left: var(--tooltip-arrow-x, 50%); }
+[data-side="bottom"] > .lane-tooltip::after { top: 0; left: var(--tooltip-arrow-x, 50%); }
+[data-side="left"] > .lane-tooltip::after { top: 50%; left: 100%; }
+[data-side="right"] > .lane-tooltip::after { top: 50%; left: 0; }
+
+.lane-sidebar-width {
+  transition: width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lane-sidebar-caption {
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 140ms ease-out, transform 180ms ease-out;
+}
+[data-sidebar-expanded] .lane-sidebar-caption {
+  opacity: 1;
+  transform: none;
+  transition-delay: 45ms;
+}
+@keyframes lane-playlist-view-enter {
+  from { opacity: 0.45; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.lane-playlist-view-enter {
+  animation: lane-playlist-view-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane-sidebar-width, .lane-sidebar-caption { transition: none; }
+  .lane-playlist-view-enter { animation: none; }
+}
+
 [data-sidebar-expanded] {
   --lane-expanded-sidebar-glass: linear-gradient(
     to right,
@@ -1143,35 +1186,42 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lane-eq-band::-moz-range-thumb { width: 14px; height: 10px; border: 0; border-radius: 4px; background: currentColor; }
 .lane-eq-band:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
 
-/* Desktop fullscreen frame: a continuous top edge with integrated control cutouts. */
+/* Desktop fullscreen frame: one glass rim with integrated control cutouts. */
 .lane-fs-player--desktop {
-  --lane-fs-glass: rgb(18 23 30 / 24%);
-  background: #171b20;
-  border-radius: 0;
-}
-.lane-fs-player--desktop .lane-fs-background {
-  inset: 0;
-  overflow: hidden;
+  background: #12171e;
   border-radius: 0;
 }
 .lane-fs-player--desktop .lane-fs-desktop-shade {
-  inset: 0;
-  border-radius: 0;
   background: linear-gradient(90deg, rgb(10 14 20 / 16%) 0%, rgb(10 14 20 / 42%) 48%, rgb(10 14 20 / 80%) 100%);
+}
+.lane-fs-chrome-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  /* The cover is already blurred; tint it without filtering the whole viewport again. */
+  background: rgb(18 23 30 / 24%);
+  -webkit-mask: var(--lane-fs-chrome-mask, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat;
+  mask: var(--lane-fs-chrome-mask, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat;
+}
+.lane-fs-player--desktop .lane-fs-close,
+.lane-fs-player--desktop .lane-fs-toolbar,
+[data-desktop-fullscreen="true"] [data-window-controls] {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .lane-fs-player--desktop .lane-fs-content { padding: 48px 0 24px; }
 .lane-fs-player--desktop .lane-fs-close {
   top: 0; left: 0; height: 36px; width: 40px;
-  border-radius: 0 0 16px 0; background: var(--lane-fs-glass);
-  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
+  border-radius: 0 0 16px 0;
   color: rgb(255 255 255 / 65%);
 }
 .lane-fs-player--desktop .lane-fs-close:hover { color: white; }
 .lane-fs-player--desktop .lane-fs-toolbar {
   height: 36px; min-height: 36px; gap: 3px; padding: 2px 10px 4px;
   flex-wrap: nowrap; border: 0; border-radius: 0 0 16px 16px;
-  background: var(--lane-fs-glass); box-shadow: none;
-  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
+  box-shadow: none;
 }
 .lane-fs-player--desktop .lane-fs-toolbar > button {
   width: 28px; height: 28px; border-radius: 8px; background: transparent;
@@ -1182,12 +1232,25 @@ html[data-hover-reset] [data-window-controls] button:hover {
   border: 0; border-radius: 8px; background: transparent; box-shadow: none; backdrop-filter: none;
 }
 .lane-fs-player--desktop .lane-fs-toolbar:empty { display: none; }
-[data-desktop-fullscreen="true"] [data-window-controls] {
-  height: 36px; min-height: 36px; max-height: 36px;
-  padding: 0 5px 2px; border: 0; border-radius: 0 0 0 16px;
-  position: relative; gap: 0; background: rgb(18 23 30 / 24%); box-shadow: none;
-  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
+[data-desktop-fullscreen="true"] .lane-fs-window-controls {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  margin-right: 6px;
+  padding: 6px 2px 0 6px;
 }
+.lane-window-controls { gap: 2px; }
+.lane-window-controls > button {
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  transition: background-color 150ms, color 150ms;
+}
+.lane-fs-window-controls > button { color: rgb(255 255 255 / 70%); }
+.lane-fs-window-controls > button:first-child { border-bottom-left-radius: 10px; }
+.lane-fs-window-controls > button:hover { color: white; }
+.lane-fs-window-controls > button:not(:last-child):hover { background-color: rgb(255 255 255 / 12%); }
 
 /* Floating menus sample the player itself, outside the solid top frame. */
 .lane-fs-popover {
@@ -1281,22 +1344,33 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lane-fs-quality-trigger[aria-expanded="true"] { background: rgb(255 255 255 / 10%) !important; color: white; }
 .lane-fs-quality-menu { width: 268px; }
 .lane-fs-quality-option { margin-top: 4px; background: rgb(255 255 255 / 10%); }
-/* Fade the complete lyric viewport so partially visible lines disappear before
-   the scroll boundary. A blur overlay alone leaves a hard rectangular edge. */
+/* Fade the scroll edges in one mask without re-filtering the animated cover. */
+@property --lane-lyrics-fade-top {
+  syntax: "<length-percentage>";
+  initial-value: 0px;
+  inherits: false;
+}
+@property --lane-lyrics-fade-bottom {
+  syntax: "<length-percentage>";
+  initial-value: 0px;
+  inherits: false;
+}
 .lane-fs-player--desktop .lane-lyrics-viewport {
-  --lane-lyrics-fade: min(120px, 14%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--lane-lyrics-fade), #000 calc(100% - var(--lane-lyrics-fade)), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--lane-lyrics-fade), #000 calc(100% - var(--lane-lyrics-fade)), transparent);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--lane-lyrics-fade-top), #000 calc(100% - var(--lane-lyrics-fade-bottom)), transparent);
+  transition: --lane-lyrics-fade-top 300ms ease-out, --lane-lyrics-fade-bottom 300ms ease-out;
 }
-.lane-lyrics-blur-edge {
-  position: absolute; left: 0; right: 0; height: min(100px, 18%); z-index: 2;
-  pointer-events: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+.lane-fs-player--desktop .lane-lyrics-viewport[data-fade-top] {
+  --lane-lyrics-fade-top: min(120px, 18%);
 }
-.lane-lyrics-blur-edge--top { top: 0; mask-image: linear-gradient(to bottom, black, transparent); }
-.lane-lyrics-blur-edge--bottom { bottom: 0; mask-image: linear-gradient(to top, black, transparent); }
-/* Lane karaoke: a crisp sung line over the moving cover, without changing plain lyrics. */
+.lane-fs-player--desktop .lane-lyrics-viewport[data-fade-bottom] {
+  --lane-lyrics-fade-bottom: min(160px, 26%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane-fs-player--desktop .lane-lyrics-viewport {
+    transition: none;
+  }
+}
+/* Lane karaoke defaults; the desktop view uses Braccato's word gradients. */
 .lane-lyrics-viewport[data-lyrics-mode="karaoke"] .blyrics-container[data-sync="richsync"] {
   --blyrics-font-weight: 575;
   --blyrics-line-height: 1.27;
@@ -1308,35 +1382,25 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lane-lyrics-viewport[data-lyrics-mode="karaoke"] .blyrics-container[data-sync="richsync"] .blyrics--line {
   letter-spacing: -0.014em;
 }
-.lane-fs-player[data-visual-quality="balanced"] {
-  --lane-lyric-glow-radius: 0.24em;
-  --lane-lyric-glow-opacity: 48%;
+.lane-fs-player--desktop .lane-lyrics-viewport[data-lyrics-mode] .blyrics-container {
+  --blyrics-lyric-inactive-color: rgb(255 255 255 / 30%);
+  --blyrics-lyric-highlight-fade-out-duration: 450ms;
+  --blyrics-lyric-highlight-fade-out-easing: ease-out;
 }
-.lane-fs-player[data-visual-quality="lite"] {
-  --lane-lyric-glow-radius: 0.16em;
-  --lane-lyric-glow-opacity: 36%;
+.lane-fs-player--desktop[data-visual-quality="balanced"] .blyrics-container {
+  --blyrics-highlight-glow-radius-from: 0.45rem;
 }
-
-/* Window buttons share the toolbar glass and cutout geometry. */
-[data-desktop-fullscreen="true"] [data-window-controls] { padding: 0 4px 2px; }
-[data-desktop-fullscreen="true"] [data-window-controls] > button {
-  width: 32px; min-width: 32px; max-width: 32px; height: 28px; min-height: 28px; max-height: 28px;
+.lane-fs-player--desktop:is([data-visual-quality="all"], [data-visual-quality="balanced"]) .lane-lyrics-viewport .blyrics-container {
+  --blyrics-animate-highlight-glow: 1;
 }
-
-/* Exactly one blur pass and one translucent fill across all header cutouts. */
-.lane-fs-chrome-glass {
-  position: absolute; top: 0; left: 0; right: 0; height: 36px; z-index: 25;
-  pointer-events: none; background: rgb(18 23 30 / 24%);
-  -webkit-backdrop-filter: blur(28px) saturate(1.3); backdrop-filter: blur(28px) saturate(1.3);
-  mask-repeat: no-repeat; mask-size: 100% 36px;
-  -webkit-mask-repeat: no-repeat; -webkit-mask-size: 100% 36px;
-  mask-image: var(--lane-fs-toolbar-mask, linear-gradient(transparent, transparent));
-  -webkit-mask-image: var(--lane-fs-toolbar-mask, linear-gradient(transparent, transparent));
+.lane-fs-player--desktop:is([data-visual-quality="lite"], [data-visual-quality="blur"]) .lane-lyrics-viewport .blyrics-container {
+  --blyrics-animate-highlight-glow: 0;
 }
-.lane-fs-player--desktop .lane-fs-close,
-.lane-fs-player--desktop .lane-fs-toolbar,
-[data-desktop-fullscreen="true"] [data-window-controls] {
-  background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+.lane-fs-player--desktop:is([data-visual-quality="lite"], [data-visual-quality="blur"]) .blyrics-word-highlight {
+  filter: none !important;
+}
+.lane-fs-player--desktop .lane-lyrics-viewport[data-playback-loading="true"] .blyrics-highlight-run {
+  visibility: hidden;
 }
 
 /* Keep storage labels and their controls on one line on phones. */

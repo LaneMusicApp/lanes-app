@@ -55,6 +55,32 @@ test("creates tables and links in D1 without a separate server, using verified s
   assert.equal(stored.sender_id, "owner-id"); assert.ok(!JSON.stringify(stored).includes("account-token")); assert.ok(!JSON.stringify(stored).includes("private@example.test"));
   assert.equal(state.calls[0].path, "/v1/me");
 });
+test("syncs a full cover by URL and allows only the playlist owner to replace or remove it", async t => {
+  const { env } = fixture(t);
+  const path = `/v1/me/playlist-artwork/liner/${playlistId}`;
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
+  const write = (method, authorization, image) => worker.fetch(request(path, {
+    method, headers: authorization ? { authorization } : {},
+    body: image && JSON.stringify({ image }),
+  }), env);
+  assert.equal((await write("PUT", undefined, `data:image/png;base64,${png}`)).status, 401);
+  assert.equal((await write("PUT", "Bearer other-token", `data:image/png;base64,${png}`)).status, 404);
+  assert.equal((await write("PUT", "Bearer account-token", "data:image/svg+xml;base64,PHN2Zz4=")).status, 400);
+
+  const saved = await write("PUT", "Bearer account-token", `data:image/png;base64,${png}`);
+  assert.equal(saved.status, 200);
+  const { url } = await saved.json();
+  const cover = await worker.fetch(new Request(url), env);
+  assert.equal(cover.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await cover.arrayBuffer()), Buffer.from(png, "base64"));
+  const second = await write("PUT", "Bearer account-token", `data:image/png;base64,${png}`);
+  const updated = (await second.json()).url;
+  assert.equal(new URL(updated).pathname, new URL(url).pathname);
+  assert.notEqual(updated, url);
+  assert.equal((await write("DELETE", "Bearer other-token")).status, 404);
+  assert.equal((await write("DELETE", "Bearer account-token")).status, 204);
+  assert.equal((await worker.fetch(new Request(url), env)).status, 404);
+});
 test("username lookup only exposes exact public profiles", async t => {
   const { state, env } = fixture(t);
   const lookup = (username, exact = "1") => worker.fetch(request(`/v1/public/profile-by-username?${new URLSearchParams({ username, exact })}`), env);

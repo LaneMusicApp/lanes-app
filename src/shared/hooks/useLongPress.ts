@@ -25,7 +25,7 @@ export function useLongPress(onLongPress: (point: { x: number; y: number }) => v
 
   const onTouchStart = useCallback(
     (e: React.TouchEvent) => {
-      if (!enabled || e.touches.length !== 1) return;
+      if (!enabled || e.touches.length !== 1 || !e.currentTarget.contains(e.target as Node)) return;
       const touch = e.touches[0];
       start.current = { x: touch.clientX, y: touch.clientY };
       fired.current = false;
@@ -47,7 +47,7 @@ export function useLongPress(onLongPress: (point: { x: number; y: number }) => v
     (e: React.TouchEvent) => {
       const origin = start.current;
       const touch = e.touches[0];
-      if (!origin || !touch) return;
+      if (!origin || !touch || !e.currentTarget.contains(e.target as Node)) return;
       if (Math.abs(touch.clientX - origin.x) > MOVE_TOLERANCE || Math.abs(touch.clientY - origin.y) > MOVE_TOLERANCE) {
         clear();
         start.current = null;
@@ -58,6 +58,7 @@ export function useLongPress(onLongPress: (point: { x: number; y: number }) => v
 
   const onTouchEnd = useCallback(
     (e: React.TouchEvent) => {
+      if (!e.currentTarget.contains(e.target as Node)) return;
       clear();
       start.current = null;
       // the press opened the menu: don't let the lift turn into a tap on the card
@@ -67,7 +68,7 @@ export function useLongPress(onLongPress: (point: { x: number; y: number }) => v
   );
 
   const onClickCapture = useCallback((e: React.MouseEvent) => {
-    if (!fired.current) return;
+    if (!fired.current || !e.currentTarget.contains(e.target as Node)) return;
     fired.current = false;
     e.preventDefault();
     e.stopPropagation();
@@ -75,7 +76,7 @@ export function useLongPress(onLongPress: (point: { x: number; y: number }) => v
 
   const onContextMenuCapture = useCallback((e: React.MouseEvent) => {
     // the web view's own long-press menu (copy link, open in new tab…)
-    if (fired.current || timer.current) e.preventDefault();
+    if ((fired.current || timer.current) && e.currentTarget.contains(e.target as Node)) e.preventDefault();
   }, []);
 
   return {

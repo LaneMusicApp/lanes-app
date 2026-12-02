@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef } from "react";
 import type { DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import SongCard from "./SongCard";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
@@ -16,6 +16,9 @@ export interface SongCardWithMenuProps {
   id?: string;
   title: string;
   artists: string;
+  hideArtists?: boolean;
+  subtitle?: React.ReactNode;
+  openMenuOnHold?: boolean;
   artistId?: string;
   artistList?: TrackArtist[];
   coverUrl: string;
@@ -59,6 +62,9 @@ function SongCardWithMenu({
   id,
   title,
   artists,
+  hideArtists,
+  subtitle,
+  openMenuOnHold,
   artistId,
   artistList,
   coverUrl,
@@ -138,12 +144,6 @@ function SongCardWithMenu({
 
   const menuItems = useMemo(() => [...baseMenuItems, ...(extraMenuItems ?? [])], [baseMenuItems, extraMenuItems]);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<{
-    x: number;
-    y: number;
-  } | null>(null);
-
   const { t } = useTranslation();
   const { toast } = useToast();
   const isLiked = useIsTrackLiked(id);
@@ -203,28 +203,15 @@ function SongCardWithMenu({
     }
   }, [id, isLiked, unlikeMutation, likeMutation, title, artists, coverUrl, resolvedDurationMs]);
 
-  const handleContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      if (menuItems.length === 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setMenuPosition({ x: e.clientX, y: e.clientY });
-      setMenuOpen(true);
-    },
-    [menuItems],
-  );
-
-  const handleMenuOpenChange = useCallback((isOpen: boolean) => {
-    setMenuOpen(isOpen);
-    if (!isOpen) setMenuPosition(null);
-  }, []);
-
   return (
     <SongCard
       id={id}
       title={title}
       highlight={highlight}
       artists={artists}
+      hideArtists={hideArtists}
+      subtitle={subtitle}
+      openMenuOnHold={openMenuOnHold}
       artistId={artistId}
       artistList={artistList}
       coverUrl={coverUrl}
@@ -245,10 +232,6 @@ function SongCardWithMenu({
       trackId={id}
       repostedBy={repostedBy}
       menuItems={hideMenuTrigger ? undefined : menuItems}
-      menuOpen={menuOpen}
-      onMenuOpenChange={handleMenuOpenChange}
-      onContextMenu={handleContextMenu}
-      menuPosition={menuPosition}
       onNavigate={onNavigate}
       onOpenArtist={onOpenArtist}
       compact={compact}

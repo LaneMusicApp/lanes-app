@@ -10,6 +10,7 @@ import type { Track } from "@/shared/types";
 import { useSongMenuItems } from "../hooks/useSongMenuItems";
 import { useIsTrackLiked, useLikeTrack, useUnlikeTrack } from "@/features/library/hooks";
 import { useTranslation } from "@/languages";
+import { useLongPress } from "@/shared/hooks/useLongPress";
 
 export interface TrackGridCardProps {
   track: Track;
@@ -71,19 +72,27 @@ function TrackGridCard({ track, coverFallback, isCurrent, playlistId, playlistTi
     }
   }, [isLiked, likeMutation, unlikeMutation, track]);
 
-  const onContextMenu = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setMenuPosition({ x: e.clientX, y: e.clientY });
+  const openMenuAt = (point: { x: number; y: number }) => {
+    setMenuPosition(point);
     setMenuOpen(true);
-  }, []);
+  };
+  const { style: touchStyle, onTouchStart, ...longPress } = useLongPress(openMenuAt, menuItems.length > 0);
 
   return (
     <div
       className={`group/track-card flex min-w-0 flex-col gap-[8px] cursor-pointer select-none ${track.onlyOnDevice ? "opacity-[0.42]" : ""}`}
-      style={{ contentVisibility: "auto", containIntrinsicSize: "auto 220px", fontFamily: "var(--font-inter), sans-serif" }}
+      style={{ ...touchStyle, contentVisibility: "auto", containIntrinsicSize: "auto 220px", fontFamily: "var(--font-inter), sans-serif" }}
+      {...longPress}
+      onTouchStart={event => {
+        if (!(event.target as HTMLElement).closest("a, button")) onTouchStart(event);
+      }}
       onClick={onPlay}
-      onContextMenu={onContextMenu}
+      onContextMenu={event => {
+        if (event.defaultPrevented || !menuItems.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openMenuAt({ x: event.clientX, y: event.clientY });
+      }}
     >
       <div className={`relative aspect-square w-full overflow-hidden ${variant === "shelf" ? "rounded-md bg-border-alpha-14" : "rounded-[16px] bg-bg-elevated"}`}>
         {coverUrl ? (
@@ -116,7 +125,7 @@ function TrackGridCard({ track, coverFallback, isCurrent, playlistId, playlistTi
             setMenuPosition({ x: r.left, y: r.bottom });
             setMenuOpen(true);
           }}
-          className="absolute top-[6px] right-[6px] inline-flex h-[28px] w-[28px] items-center justify-center rounded-full border-0 bg-black/45 text-white opacity-0 backdrop-blur-md transition-opacity group-hover/track-card:opacity-100 focus-visible:opacity-100 cursor-pointer"
+          className="absolute top-[6px] right-[6px] inline-flex h-[28px] w-[28px] items-center justify-center rounded-full border-0 bg-black/45 text-white opacity-0 transition-opacity group-hover/track-card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 cursor-pointer"
         >
           <More2Fill size={16} />
         </button>

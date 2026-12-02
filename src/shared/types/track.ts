@@ -15,6 +15,8 @@ export interface Track {
   coverUrl: string;
   durationMs: number;
   playCount: number;
+  /** Public play count reported by the catalog, when available. */
+  plays?: number;
   explicit?: boolean;
   musicVideoType?: string;
   catalogUnavailable?: boolean;
@@ -29,4 +31,6 @@ export interface Track {
   onlyOnDevice?: string;
   /** Marks a manual queue addition so the queue UI can group it separately. */
   queuedByUser?: boolean;
+  /** Marks automatically recommended entries in the playback queue. */
+  recommended?: boolean;
 }

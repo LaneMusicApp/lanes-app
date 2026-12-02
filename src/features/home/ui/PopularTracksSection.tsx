@@ -1,4 +1,5 @@
-import { memo, useState, useRef, useCallback } from "react";
+import { memo, useState, useRef, useCallback, useEffect } from "react";
+import { More2Fill } from "@mingcute/react";
 import { useNavigate } from "react-router-dom";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { playerEngine } from "@/features/player";
@@ -12,6 +13,13 @@ import ArtistLink from "@/features/artist/ui/ArtistLink";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import ExplicitBadge from "@/shared/ui/ExplicitBadge";
 import { useTranslation } from "@/languages";
+import { useLongPress } from "@/shared/hooks/useLongPress";
+import TrackMenuHeader from "@/features/player/ui/TrackMenuHeader";
+import { loadVerifiedRelease } from "@/features/collection/hooks/loadVerifiedRelease";
+import { toClientTrack } from "@/shared/api";
+import { showToast } from "@/shared/ui/Toast";
+import { shouldTryReleasePlayback } from "../hooks/weeklyReleases";
+import type { PopularAlbumItem } from "../hooks/usePopularTracks";
 
 export interface PopularTracksSectionProps {
   title: string;
@@ -24,6 +32,8 @@ export interface PopularTracksSectionProps {
   headingMarginTop?: string;
   rowClassName?: string;
   emptyMessage?: string;
+  loading?: boolean;
+  playSingles?: boolean;
 }
 
 function TrackCard({
@@ -70,16 +80,16 @@ function TrackCard({
     y: number;
   } | null>(null);
 
-  const handleContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      if (menuItems.length === 0) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setMenuPosition({ x: e.clientX, y: e.clientY });
-      setMenuOpen(true);
-    },
-    [menuItems],
-  );
+  const openMenuAt = (point: { x: number; y: number }) => {
+    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+    clickTimerRef.current = null;
+    setMenuPosition(point);
+    setMenuOpen(true);
+  };
+  const { onTouchStart, ...longPress } = useLongPress(openMenuAt, menuItems.length > 0);
+  useEffect(() => () => {
+    if (clickTimerRef.current) clearTimeout(clickTimerRef.current);
+  }, []);
 
   const handleMenuOpenChange = useCallback((isOpen: boolean) => {
     setMenuOpen(isOpen);
@@ -135,8 +145,17 @@ function TrackCard({
   return (
     <div
       className="group flex-shrink-0 w-[175px] cursor-pointer select-none"
+      {...longPress}
+      onTouchStart={event => {
+        if (!(event.target as HTMLElement).closest("a, button")) onTouchStart(event);
+      }}
       onClick={handleClick}
-      onContextMenu={handleContextMenu}
+      onContextMenu={event => {
+        if (event.defaultPrevented || !menuItems.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        openMenuAt({ x: event.clientX, y: event.clientY });
+      }}
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-md bg-border-alpha-14">
         {showRanks && (
@@ -166,6 +185,18 @@ function TrackCard({
             }`}
             onLoad={() => setImageLoaded(true)}
           />
+        )}
+        {menuItems.length > 0 && (
+          <button type="button" aria-label={t("common.more_options")} aria-expanded={menuOpen}
+            data-tooltip={t("common.more_options")}
+            className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg border-0 bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+            onClick={event => {
+              event.stopPropagation();
+              const { left, bottom } = event.currentTarget.getBoundingClientRect();
+              openMenuAt({ x: left, y: bottom + 4 });
+            }}>
+            <More2Fill size={18} />
+          </button>
         )}
       </div>
 
@@ -199,6 +230,8 @@ function TrackCard({
           open={menuOpen}
           onOpenChange={handleMenuOpenChange}
           position={menuPosition}
+          closeLabel={t("common.close")}
+          mobileSheetHeader={<TrackMenuHeader coverUrl={item.item.coverUrl} title={item.item.title} artists={item.item.artists} />}
         />
       )}
     </div>
@@ -209,10 +242,14 @@ function AlbumCard({
   item,
   index,
   showRanks,
+  onOpenRelease,
+  busy = false,
 }: {
   item: PopularItem & { type: "album" };
   index: number;
   showRanks?: boolean;
+  onOpenRelease?: (album: PopularAlbumItem) => void;
+  busy?: boolean;
 }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const navigate = useNavigate();
@@ -249,6 +286,11 @@ function AlbumCard({
   }, []);
 
   const handleClick = () => {
+    if (busy) return;
+    if (onOpenRelease) {
+      onOpenRelease(item.item);
+      return;
+    }
     navigate(
       `/collection?type=album&id=${encodeURIComponent(item.item.id)}`,
     );
@@ -257,7 +299,16 @@ function AlbumCard({
   return (
     <div
       className="group flex-shrink-0 w-[175px] cursor-pointer select-none"
+      role="button"
+      tabIndex={0}
+      aria-busy={busy}
       onClick={handleClick}
+      onKeyDown={event => {
+        if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          handleClick();
+        }
+      }}
       onContextMenu={handleContextMenu}
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-md bg-border-alpha-14">
@@ -487,16 +538,20 @@ function ArtistCard({ item }: { item: PopularItem & { type: "artist" } }) {
   );
 }
 
-function PopularItemCard({
+const PopularItemCard = memo(function PopularItemCard({
   item,
   index,
   showRanks,
   showTrackStats,
+  onOpenRelease,
+  busy,
 }: {
   item: PopularItem;
   index: number;
   showRanks?: boolean;
   showTrackStats?: boolean;
+  onOpenRelease?: (album: PopularAlbumItem) => void;
+  busy?: boolean;
 }) {
   switch (item.type) {
     case "track":
@@ -509,13 +564,13 @@ function PopularItemCard({
         />
       );
     case "album":
-      return <AlbumCard item={item} index={index} showRanks={showRanks} />;
+      return <AlbumCard item={item} index={index} showRanks={showRanks} onOpenRelease={onOpenRelease} busy={busy} />;
     case "playlist":
       return <PlaylistCard item={item} index={index} showRanks={showRanks} />;
     case "artist":
       return <ArtistCard item={item} />;
   }
-}
+});
 
 function PopularTracksSection({
   title,
@@ -528,7 +583,48 @@ function PopularTracksSection({
   headingMarginTop = "mt-[22px]",
   rowClassName = "",
   emptyMessage,
+  loading = false,
+  playSingles = false,
 }: PopularTracksSectionProps) {
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const activation = useRef(0);
+  const [busyRelease, setBusyRelease] = useState<string>();
+  useEffect(() => () => { activation.current++; }, []);
+  const openNewRelease = useCallback(async (album: PopularAlbumItem) => {
+    const revision = ++activation.current;
+    const openCollection = () => navigate(`/collection?type=album&id=${encodeURIComponent(album.id)}`);
+    if (!shouldTryReleasePlayback(album)) {
+      setBusyRelease(undefined);
+      openCollection();
+      return;
+    }
+
+    setBusyRelease(album.id);
+    try {
+      const release = await loadVerifiedRelease(album.id, album.title, album.artist);
+      if (revision !== activation.current) return;
+      if (!release && !album.totalTracks && album.albumType.toLowerCase() !== "single") {
+        openCollection();
+        return;
+      }
+      if (release && Math.max(release.trackCount ?? 0, release.tracks.length) > 1) {
+        openCollection();
+        return;
+      }
+      const recording = release?.tracks[0];
+      if (!recording || recording.catalogUnavailable) {
+        showToast(t("player.track_unavailable_title"), "error", { description: album.title });
+        return;
+      }
+      const track = toClientTrack(recording);
+      await playerEngine.playTrack(track, [track], `album:${album.id}`, album.coverUrl);
+    } catch {
+      if (revision === activation.current) showToast(t("player.track_unavailable_title"), "error", { description: album.title });
+    } finally {
+      if (revision === activation.current) setBusyRelease(undefined);
+    }
+  }, [navigate, t]);
   return (
     <div className="home-scroll-section flex flex-col">
       <div className={`${headingMarginTop} px-8 flex items-center justify-between`}>
@@ -562,9 +658,21 @@ function PopularTracksSection({
               index={index}
               showRanks={showRanks}
               showTrackStats={showTrackStats}
+              onOpenRelease={playSingles ? openNewRelease : undefined}
+              busy={item.type === "album" && item.item.id === busyRelease}
             />
           ))}
         </ScrollableRow>
+      ) : loading ? (
+        <div aria-busy="true" className={`mt-3 flex gap-7 overflow-hidden px-8 pb-0.5 ${rowClassName}`}>
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="w-[175px] shrink-0" aria-hidden="true">
+              <div className="skeleton-shimmer aspect-square rounded-md" />
+              <div className="skeleton-shimmer mt-2 h-3.5 w-3/4 rounded" />
+              <div className="skeleton-shimmer mt-1.5 h-3 w-1/2 rounded" />
+            </div>
+          ))}
+        </div>
       ) : emptyMessage && (
         <p className="m-0 mt-2 px-8 text-[13px] text-text-tertiary">{emptyMessage}</p>
       )}

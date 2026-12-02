@@ -75,6 +75,10 @@
     "sec": "sek"
   },
   "common": {
+    "dont_recommend_track": "Ne preporučuj ovu pjesmu",
+    "dont_recommend_artist": "Ne preporučuj ovog izvođača",
+    "recommend_track_again": "Ponovno preporučuj ovu pjesmu",
+    "recommend_artist_again": "Ponovno preporučuj ovog izvođača",
     "enterFullscreen": "Prijeđi na cijeli zaslon",
     "show_more": "Prikaži više",
     "pause": "Pauza",
@@ -669,6 +673,7 @@
     "reorder_track": "Promijeni redoslijed zapisa"
   },
   "playlist": {
+    "cover_local_only": "Naslovnica je spremljena na ovom uređaju. Sinkronizacija nije uspjela.",
     "description_too_long": "Opis playliste je predug.",
     "likes_downloaded": "{done} od {total} preuzeto",
     "select_tracks": "Odaberite pjesme",
@@ -806,6 +811,11 @@
       "description": "Ponašanje u redu čekanja, radnje klikova i audio izlaz."
     },
     "shortcuts": {
+      "volume_keys": "Tipke za glasnoću",
+      "volume_when_held": "Dok je tipka pritisnuta",
+      "volume_repeat": "Nastavi mijenjati",
+      "volume_once": "Jedan korak",
+      "volume_step": "Korak glasnoće",
       "reset_all_success": "Svi tipkovnički prečaci vraćeni su na zadane postavke.",
       "description": "Prilagodite globalne tipkovničke prečace za cijeli sustav i player.",
       "global_section": "Globalni prečaci (na razini cijelog sustava)",

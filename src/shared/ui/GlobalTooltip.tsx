@@ -32,7 +32,7 @@ function GlobalTooltipPortal({ text, targetRect, side: requestedSide }: TooltipT
     const width = tooltipRef.current.offsetWidth || 80;
     const height = tooltipRef.current.offsetHeight || 26;
     const margin = 8;
-    const sideOffset = 6;
+    const sideOffset = 8;
 
     let side = requestedSide;
     if (side === "top" && targetRect.top - height - sideOffset < margin) {
@@ -55,6 +55,8 @@ function GlobalTooltipPortal({ text, targetRect, side: requestedSide }: TooltipT
     const rawTop = side === "top" ? targetRect.top - height - sideOffset : targetRect.bottom + sideOffset;
     const finalTop = Math.round(rawTop);
 
+    tooltipRef.current.dataset.side = side;
+    tooltipRef.current.style.setProperty("--tooltip-arrow-x", `${Math.min(width - 8, Math.max(8, targetRect.left + targetRect.width / 2 - finalLeft))}px`);
     setCoords({ top: finalTop, left: finalLeft });
   }, [text, targetRect, requestedSide]);
 
@@ -69,11 +71,11 @@ function GlobalTooltipPortal({ text, targetRect, side: requestedSide }: TooltipT
     >
       <motion.div
         role="tooltip"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.08, ease: "easeOut" }}
-        className="rounded-lg border-0 bg-[#1c1c1f] px-2.5 py-1 text-[12px] font-medium text-white shadow-xl shadow-black/50 whitespace-nowrap leading-tight select-none subpixel-antialiased"
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.96 }}
+        transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        className="lane-tooltip whitespace-nowrap"
         style={{
           fontFamily: "var(--font-inter), sans-serif",
           textRendering: "geometricPrecision",
@@ -172,6 +174,7 @@ export function GlobalTooltip() {
     });
 
     const handlePointerOver = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       const rawTarget = e.target as HTMLElement | null;
       if (!rawTarget) return;
 
@@ -199,7 +202,7 @@ export function GlobalTooltip() {
       currentTargetRef.current = target;
 
       const show = () => {
-        if (currentTargetRef.current !== target) return;
+        if (currentTargetRef.current !== target || !target.isConnected) return;
         const rect = target.getBoundingClientRect();
         if (rect.width === 0 && rect.height === 0) return;
 
@@ -207,6 +210,7 @@ export function GlobalTooltip() {
           (target.getAttribute("data-tooltip-side") as "top" | "bottom") ||
           (rect.top < 38 ? "bottom" : "top");
 
+        if (warmTimerRef.current) clearTimeout(warmTimerRef.current);
         isWarmRef.current = true;
         setActiveTooltip({
           text: tooltipText.trim(),

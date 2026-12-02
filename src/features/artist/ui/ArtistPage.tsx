@@ -17,7 +17,7 @@ import AlbumCard from "@/features/collection/ui/AlbumCard";
 import ReleaseCard from "@/features/collection/ui/ReleaseCard";
 import CoverImage from "@/features/covers/ui/CoverImage";
 import { playerEngine } from "@/features/player";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Track } from "@/shared/types";
 import { useToast, StickyHeader } from "@/shared/ui";
 import { useTranslation } from "@/languages";
@@ -25,6 +25,7 @@ import { useModalStore } from "@/features/library";
 import { api, mediaUrl, toMaxQualityAvatarUrl, toClientTrack, type ApiTrack } from "@/shared/api";
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistProfileModal from "./ArtistProfileModal";
+import ArtistLink from "./ArtistLink";
 import { PinFill, PinLine } from "@mingcute/react";
 import { usePinsStore } from "@/features/navigation/store/pinsStore";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
@@ -126,6 +127,7 @@ function ArtistFallback({ id, name }: { id: string | null; name: string | null }
 function ArtistContent() {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   const hasCustomBg = useIsContentTransparent();
   const actionButtonVariant = hasCustomBg ? "glass-action" : "outline";
   const actionButtonClass = `!h-[38px] !w-[38px] !p-0 shrink-0 flex items-center justify-center transition-colors ${
@@ -146,6 +148,7 @@ function ArtistContent() {
   const [loadingMore] = useState(false);
   const [hasMore] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const heroArtRef = useRef<HTMLDivElement>(null);
   const tracksSectionRef = useRef<HTMLElement>(null);
 
   const decodedId = id ?? "";
@@ -193,6 +196,51 @@ function ArtistContent() {
     return <ArtistFallback id={requestedId} name={requestedName} />;
   }
 
+  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const full = new Intl.NumberFormat(locale);
+  const renderTrack = (track: Track) => {
+    if (!data) return null;
+    const artistName = data.title.trim().toLowerCase();
+    const credits = (track.artistList ?? []).filter(artist =>
+      artist.name.trim() && (!id || artist.id !== id) && artist.name.trim().toLowerCase() !== artistName,
+    );
+    const plays = track.plays;
+    const seconds = Math.floor(track.durationMs / 1000);
+    const playLabel = plays === 1 ? "home.chartPlay" : "home.chartPlays";
+    const subtitle = (credits.length > 0 || plays !== undefined) && (
+      <>
+        {credits.length > 0 && <ArtistLink name={credits.map(artist => artist.name).join(", ")} artistList={credits} />}
+        {credits.length > 0 && plays !== undefined && <span className="shrink-0 px-1.5">·</span>}
+        {plays !== undefined && (
+          <span className="shrink-0" data-tooltip={t(playLabel, { plays: full.format(plays) })}>
+            {t(playLabel, { plays: compact.format(plays) })}
+          </span>
+        )}
+      </>
+    );
+    return (
+      <SongCardWithMenu
+        key={track.id}
+        id={track.catalogUnavailable ? undefined : track.id}
+        title={track.title}
+        artists={track.artists}
+        artistId={track.artistId}
+        artistList={track.artistList}
+        coverUrl={track.coverUrl || data.coverUrl}
+        duration={seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : undefined}
+        durationMs={track.durationMs}
+        explicit={track.explicit}
+        hideArtists
+        subtitle={subtitle}
+        unavailableNote={track.catalogUnavailable ? t("player.track_unavailable_title") : undefined}
+        hideMenuTrigger={track.catalogUnavailable}
+        onPlay={track.catalogUnavailable ? undefined : () =>
+          playerEngine.playTrack(track, playableTracks, data.title, data.coverUrl)
+        }
+      />
+    );
+  };
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-transparent">
 
@@ -200,6 +248,11 @@ function ArtistContent() {
         ref={scrollRef}
         onScroll={(e) => {
           const container = e.currentTarget;
+          if (heroArtRef.current && !reduceMotion) {
+            const progress = Math.min(1, Math.max(0, container.scrollTop / 260));
+            heroArtRef.current.style.filter = `blur(${progress * 14}px)`;
+            heroArtRef.current.style.transform = `scale(${1 + progress * 0.06})`;
+          }
           let nextScrolled = false;
           if (tracksSectionRef.current) {
             const relativeTrackTop =
@@ -250,19 +303,22 @@ function ArtistContent() {
                     className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
                     style={{
                       maskImage:
-                        "linear-gradient(to bottom, black 0%, black 35%, transparent 100%)",
+                        "linear-gradient(to bottom, black 0%, black 42%, transparent 100%)",
                       WebkitMaskImage:
-                        "linear-gradient(to bottom, black 0%, black 35%, transparent 100%)",
+                        "linear-gradient(to bottom, black 0%, black 42%, transparent 100%)",
                     }}
                   >
-                    <CoverImage
-                      src={artistImage!}
-                      alt={data.title}
-                      fill
-                      sizes="100vw"
-                      className="object-cover object-center"
-                      draggable={false}
-                    />
+                     <div ref={heroArtRef} className="absolute inset-0">
+                       <CoverImage
+                         src={artistImage}
+                         alt={data.title}
+                         fill
+                         sizes="100vw"
+                         className="object-cover object-center"
+                         draggable={false}
+                       />
+                     </div>
+                     <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-bg-primary via-bg-primary/40 to-transparent" />
                   </div>
                 ) : (
                   <div
@@ -280,7 +336,7 @@ function ArtistContent() {
                 {/* drag strip starts right of the Back button: on Linux a later drag box would swallow its clicks */}
                 <div className="relative z-10 ml-[150px] pt-[56px]" data-window-drag />
 
-              <div className="relative z-10 px-[32px] pb-[20px] flex flex-col md:flex-row items-start md:items-end justify-between gap-[24px]">
+               <div className="relative z-10 px-[32px] pb-[20px]">
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-[8px] md:gap-[10px]">
                     <h1
@@ -331,7 +387,24 @@ function ArtistContent() {
                     </p>
                   ) : null}
 
-                  <YourArtistTracks id={id} name={data.title} />
+                   <YourArtistTracks id={id} name={data.title} />
+
+                   {data.description && (
+                     <div className="mt-[6px] flex max-w-[560px] flex-col items-start gap-[2px]">
+                       <p className="m-0 line-clamp-2 select-text text-[13px] leading-relaxed text-text-secondary">
+                         {stripMarkdown(data.description)}
+                       </p>
+                       {data.description.length > 120 && (
+                         <button
+                           type="button"
+                           onClick={() => setIsProfileModalOpen(true)}
+                           className="cursor-pointer border-0 bg-transparent p-0 text-[12px] font-medium text-text-tertiary transition-colors hover:text-text-primary"
+                         >
+                           {t("artist.show_all")}
+                         </button>
+                       )}
+                     </div>
+                   )}
 
                   <div className="mt-[16px] flex items-center gap-[8px]">
                     <Button
@@ -419,31 +492,6 @@ function ArtistContent() {
                   </div>
                 </div>
 
-                {data.description && (
-                  <div
-                    className={`w-full md:w-[340px] lg:w-[380px] shrink-0 rounded-md p-[16px] flex flex-col gap-[6px] border-0 !border-none ${
-                      hasCustomBg
-                        ? "apple-glass-pill !border-none text-text-primary"
-                        : "bg-bg-panel/85 backdrop-blur-xl text-text-primary border-0 !border-none"
-                    }`}
-                  >
-                    <span
-                      className="text-[15px] font-[600] tracking-[-0.01em] text-text-primary"
-                      style={{ fontFamily: "var(--font-inter), sans-serif" }}
-                    >
-                      {t("artist.about_artist")}
-                    </span>
-                    <p
-                      className="m-0 text-[13px] leading-[1.5] text-text-secondary font-[400] select-text line-clamp-3"
-                      style={{ fontFamily: "var(--font-inter), sans-serif" }}
-                    >
-                      {stripMarkdown(data.description)}
-                    </p>
-                    {data.description.length > 120 && (
-                      <SectionExpandButton label={t("artist.show_all")} onClick={() => setIsProfileModalOpen(true)} />
-                    )}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -459,38 +507,7 @@ function ArtistContent() {
                     </h2>
                   </div>
                   <div className="flex flex-col -mt-[14px] -mx-[8px]">
-                    {data.tracks.slice(0, 5).map((track) => (
-                      <SongCardWithMenu
-                        key={track.id}
-                        id={track.catalogUnavailable ? undefined : track.id}
-                        title={track.title}
-                        artists={track.artists}
-                        artistId={track.artistId}
-                        artistList={track.artistList}
-                        coverUrl={track.coverUrl || data.coverUrl}
-                        duration={
-                          track.durationMs
-                            ? `${Math.floor(track.durationMs / 60000)}:${Math.floor(
-                                (track.durationMs % 60000) / 1000,
-                              )
-                                .toString()
-                                .padStart(2, "0")}`
-                            : undefined
-                        }
-                        durationMs={track.durationMs}
-                        explicit={track.explicit}
-                        unavailableNote={track.catalogUnavailable ? t("player.track_unavailable_title") : undefined}
-                        hideMenuTrigger={track.catalogUnavailable}
-                        onPlay={track.catalogUnavailable ? undefined : () =>
-                          playerEngine.playTrack(
-                            track,
-                            playableTracks,
-                            data.title,
-                            data.coverUrl,
-                          )
-                        }
-                      />
-                    ))}
+                     {data.tracks.slice(0, 5).map(renderTrack)}
 
                     <AnimatePresence initial={false}>
                       {showAllTracks && (
@@ -502,33 +519,7 @@ function ArtistContent() {
                           transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
                           className="overflow-hidden flex flex-col"
                         >
-                          {data.tracks.slice(5).map((track) => (
-                            <SongCardWithMenu
-                              key={track.id}
-                              id={track.catalogUnavailable ? undefined : track.id}
-                              title={track.title}
-                              artists={track.artists}
-                              artistId={track.artistId}
-                              artistList={track.artistList}
-                              coverUrl={track.coverUrl || data.coverUrl}
-                              duration={
-                                track.durationMs
-                                  ? `${Math.floor(track.durationMs / 60000)}:${Math.floor(
-                                      (track.durationMs % 60000) / 1000,
-                                    )
-                                      .toString()
-                                      .padStart(2, "0")}`
-                                  : undefined
-                              }
-                              durationMs={track.durationMs}
-                              explicit={track.explicit}
-                              unavailableNote={track.catalogUnavailable ? t("player.track_unavailable_title") : undefined}
-                              hideMenuTrigger={track.catalogUnavailable}
-                              onPlay={track.catalogUnavailable ? undefined : () =>
-                                playerEngine.playTrack(track, playableTracks, data.title, data.coverUrl)
-                              }
-                            />
-                          ))}
+                           {data.tracks.slice(5).map(renderTrack)}
                         </motion.div>
                       )}
                     </AnimatePresence>

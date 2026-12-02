@@ -29,7 +29,7 @@ function Tooltip({
 }: TooltipProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const [pos, setPos] = useState({ top: 0, left: 0, side });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
 
@@ -53,6 +53,7 @@ function Tooltip({
     const margin = 8;
     let top = 0;
     let left = 0;
+    let placement = side;
 
     if (side === "top" || side === "bottom") {
       left =
@@ -71,11 +72,13 @@ function Tooltip({
         // flip below if there is no room above
         if (top - need < margin) {
           top = rect.bottom + sideOffset;
+          placement = "bottom";
         }
       } else {
         top = rect.bottom + sideOffset;
         if (top + need > window.innerHeight - margin) {
           top = rect.top - sideOffset;
+          placement = "top";
         }
       }
     } else {
@@ -84,7 +87,7 @@ function Tooltip({
       left = side === "right" ? rect.right + sideOffset : rect.left - sideOffset;
     }
 
-    setPos({ top: Math.round(top), left: Math.round(left) });
+    setPos({ top: Math.round(top), left: Math.round(left), side: placement });
     setIsOpen(true);
   };
 
@@ -120,20 +123,20 @@ function Tooltip({
   const show = isOpen && !disabled && content;
 
   const transform =
-    side === "top"
+    pos.side === "top"
       ? "translate(-50%, -100%)"
-      : side === "bottom"
+      : pos.side === "bottom"
         ? "translate(-50%, 0)"
-        : side === "right"
+        : pos.side === "right"
           ? "translate(0, -50%)"
           : "translate(-100%, -50%)";
 
   const animOffset =
-    side === "top"
+    pos.side === "top"
       ? { y: 4 }
-      : side === "bottom"
+      : pos.side === "bottom"
         ? { y: -4 }
-        : side === "right"
+        : pos.side === "right"
           ? { x: -4 }
           : { x: 4 };
 
@@ -155,15 +158,16 @@ function Tooltip({
             {show && (
               <div
                 className="pointer-events-none fixed left-0 top-0 z-[300]"
+                data-side={pos.side}
                 style={{ top: pos.top, left: pos.left, transform }}
               >
                 <motion.div
                   role="tooltip"
-                  initial={{ opacity: 0, ...animOffset }}
-                  animate={{ opacity: 1, x: 0, y: 0 }}
-                  exit={{ opacity: 0, ...animOffset }}
-                  transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                  className={`rounded-md border border-border-primary bg-bg-elevated px-3 py-2 text-[13px] font-medium text-text-primary select-none ${
+                  initial={{ opacity: 0, scale: 0.96, ...animOffset }}
+                  animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, ...animOffset }}
+                  transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  className={`lane-tooltip ${
                     multiline
                       ? "whitespace-normal min-w-[180px] max-w-[240px] leading-snug"
                       : "whitespace-nowrap leading-none"

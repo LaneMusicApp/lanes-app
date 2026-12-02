@@ -35,6 +35,7 @@ import {
   ResetIcon,
 } from "@/features/shortcuts";
 import { ShortcutRecorder } from "@/features/shortcuts/ui/ShortcutRecorder";
+import { VOLUME_SHORTCUT_STEPS } from "@/features/shortcuts/store/shortcutsStore";
 
 const font = { fontFamily: "var(--font-inter), sans-serif" } as const;
 
@@ -48,6 +49,10 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
   const [localSearchQuery, setLocalSearchQuery] = useState("");
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const volumeStep = useShortcutsStore(state => state.volumeStep);
+  const volumeHoldRepeats = useShortcutsStore(state => state.volumeHoldRepeats);
+  const setVolumeStep = useShortcutsStore(state => state.setVolumeStep);
+  const setVolumeHoldRepeats = useShortcutsStore(state => state.setVolumeHoldRepeats);
 
   useEffect(() => {
     if (!recordingId) return;
@@ -758,6 +763,40 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
           )}
         </motion.div>
       </AnimatePresence>
+
+      {!isSearching && (
+        <section className="mt-5" aria-labelledby="lane-volume-shortcuts">
+          <h3 id="lane-volume-shortcuts" className="mb-2 text-sm font-semibold text-text-primary">
+            {t("settings.shortcuts.volume_keys")}
+          </h3>
+          <div className="lane-shortcut-card flex flex-col gap-4 rounded-xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm text-text-primary">{t("settings.shortcuts.volume_when_held")}</span>
+              <div role="group" aria-label={t("settings.shortcuts.volume_when_held")} className="flex gap-1 rounded-lg bg-bg-toolbox p-1">
+                {[true, false].map(repeat => (
+                  <button key={String(repeat)} type="button" aria-pressed={volumeHoldRepeats === repeat}
+                    className="rounded-md px-2 py-1 text-[13px] text-text-secondary hover:bg-bg-toolbox aria-pressed:bg-bg-toolbox-active aria-pressed:text-text-primary"
+                    onClick={() => setVolumeHoldRepeats(repeat)}>
+                    {t(repeat ? "settings.shortcuts.volume_repeat" : "settings.shortcuts.volume_once")}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm text-text-primary">{t("settings.shortcuts.volume_step")}</span>
+              <div role="group" aria-label={t("settings.shortcuts.volume_step")} className="flex gap-1 rounded-lg bg-bg-toolbox p-1">
+                {VOLUME_SHORTCUT_STEPS.map(step => (
+                  <button key={step} type="button" aria-pressed={volumeStep === step}
+                    className="rounded-md px-2 py-1 text-[13px] text-text-secondary hover:bg-bg-toolbox aria-pressed:bg-bg-toolbox-active aria-pressed:text-text-primary"
+                    onClick={() => setVolumeStep(step)}>
+                    {step}%
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── Global Reset Confirmation Modal ── */}
       <Dialog
