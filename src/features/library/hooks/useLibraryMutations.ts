@@ -168,7 +168,7 @@ export function useLikeTrack() {
     try {
       const result = await api.likeTrack(trackId, snapshot);
       if (!snapshot) void loadLikedTracks(true);
-      notifyLibraryChanged();
+      notifyLibraryChanged("likes");
       return result;
     } catch (err) {
       rollback();
@@ -218,13 +218,13 @@ export function useUnlikeTrack() {
     const rollback = applyOptimisticUnlike(trackId);
     try {
       const result = await api.unlikeTrack(trackId);
-      notifyLibraryChanged();
+      notifyLibraryChanged("likes");
       return result;
     } catch (err) {
       // the reply can get lost even though the like is gone (phones): only
       // put the heart back when the server still has the like
       if (!(await isStillLiked(trackId))) {
-        notifyLibraryChanged();
+        notifyLibraryChanged("likes");
         return undefined as unknown as Awaited<ReturnType<typeof api.unlikeTrack>>;
       }
       rollback();

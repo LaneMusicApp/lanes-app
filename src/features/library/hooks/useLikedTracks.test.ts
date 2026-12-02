@@ -1,13 +1,19 @@
 import { expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ listLikedTracks: vi.fn(), getTrack: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  listLikedTracks: vi.fn(),
+  getLikedTracksRevision: vi.fn(),
+  getTrack: vi.fn(),
+  getLikedSnapshot: vi.fn(async () => null as { tracks: { id: string; title: string }[]; revision: string } | null),
+  getAuthSession: vi.fn(() => ({ accessToken: "test-token", user: { id: "test-user" }, authBackend: "legacy" })),
+}));
 
 vi.mock("@/shared/storage/linerDb", () => ({
-  linerDb: { getLikedSnapshot: async () => null, putLikedSnapshot: async () => undefined },
+  linerDb: { getLikedSnapshot: mocks.getLikedSnapshot, putLikedSnapshot: async () => undefined },
 }));
 vi.mock("@/shared/api", () => ({
   api: mocks,
-  getAuthSession: () => ({ accessToken: "test-token", user: { id: "test-user" } }),
+  getAuthSession: mocks.getAuthSession,
   toClientTrack: (track: unknown) => track,
 }));
 vi.mock("@/shared/media/local/localTracks", () => ({
@@ -78,4 +84,23 @@ it("recovers ID-only favorites and keeps their saved date and order", async () =
   await loadLikedTracks(true);
   expect(mocks.getTrack.mock.calls).toEqual([["unavailable"]]);
   expect(likedTracksSnapshot().find(({ id }) => id === "missing")?.title).toBe("Recovered");
+});
+
+it("uses the saved snapshot for an unchanged revision and fetches fresh pages after deletion", async () => {
+  const { loadLikedTracks, likedTracksSnapshot } = await import("./useLikedTracks");
+  mocks.listLikedTracks.mockClear();
+  mocks.getAuthSession.mockReturnValue({ accessToken: "token", user: { id: "revision-user" }, authBackend: "hyprr" });
+  mocks.getLikedSnapshot.mockResolvedValueOnce({ revision: "5", tracks: [{ id: "saved", title: "Saved track" }] });
+  mocks.getLikedTracksRevision
+    .mockResolvedValueOnce({ revision: "5", localLikesDescription: null })
+    .mockResolvedValueOnce({ revision: "6", localLikesDescription: null });
+  mocks.listLikedTracks.mockResolvedValueOnce({ items: [], nextCursor: null });
+
+  await loadLikedTracks();
+  expect(mocks.listLikedTracks).not.toHaveBeenCalled();
+  expect(likedTracksSnapshot().map(track => track.id)).toEqual(["saved"]);
+
+  await loadLikedTracks(true);
+  expect(mocks.listLikedTracks).toHaveBeenCalledExactlyOnceWith(100, undefined, true);
+  expect(likedTracksSnapshot()).toEqual([]);
 });

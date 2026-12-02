@@ -77,8 +77,11 @@ async function loadPlaylistPreview(id: string) {
 }
 
 const EMPTY: PlaylistList = { playlists: [], total: 0 };
+const LIST_REFRESH_MIN_AGE_MS = 5 * 60_000;
 let cache = EMPTY;
 let loaded = false;
+let listOwner: string | null = null;
+let lastListRefresh = 0;
 let request: Promise<void> | null = null;
 let refreshQueued = false;
 let listConsumers = 0;
@@ -118,8 +121,8 @@ export function registerImportedPlaylist(
   notifyLibraryChanged();
 }
 
-export function notifyLibraryChanged() {
-  window.dispatchEvent(new Event("library:changed"));
+export function notifyLibraryChanged(scope?: "likes") {
+  window.dispatchEvent(new CustomEvent("library:changed", { detail: { scope } }));
   // a change made on this device: Lane Connect tells the user's other devices
   window.dispatchEvent(new Event("library:local-change"));
 }
@@ -153,20 +156,22 @@ function snapshot() {
 const SERVER_SNAPSHOT = { data: EMPTY, error: undefined as unknown, isLoading: true };
 
 function load(force = false): Promise<void> {
+  const owner = playlistLibraryOwner();
+  if (listOwner !== owner) {
+    listOwner = owner;
+    cache = EMPTY;
+    loaded = false;
+    lastListRefresh = 0;
+    emit();
+  }
+  if (!owner || !getAuthSession()?.accessToken) return Promise.resolve();
   if (request) {
     if (force) refreshQueued = true;
     return request;
   }
-  const session = getAuthSession();
-  if (!session?.accessToken) {
-    cache = EMPTY;
-    loaded = false;
-    emit();
-    return Promise.resolve();
-  }
   if (loaded && !force) return Promise.resolve();
-  const owner = playlistLibraryOwner();
   const generation = playlistRemovalGeneration();
+  lastListRefresh = Date.now();
 
   if (!loaded) {
     view = { data: cache, error: undefined, isLoading: true };
@@ -291,6 +296,7 @@ function load(force = false): Promise<void> {
     confirmPlaylistRemovals("owned", new Set(listed.items.map(playlist => playlist.id)), generation, owner);
   })()
     .catch((err) => {
+      if (owner !== playlistLibraryOwner()) return;
       if (!loaded) cache = EMPTY;
       loaded = true;
       view.error = err;
@@ -305,23 +311,24 @@ function load(force = false): Promise<void> {
   return request;
 }
 
+function refreshListIfStale() {
+  if (!listConsumers || document.visibilityState !== "visible" || request ||
+      Date.now() - lastListRefresh < LIST_REFRESH_MIN_AGE_MS) return;
+  void load(true);
+}
+
 if (typeof window !== "undefined") {
-  const handleRefresh = () => {
-    const session = getAuthSession();
-    if (!session?.accessToken) {
-      cache = EMPTY;
-      loaded = false;
-      emit();
-    } else {
+  window.addEventListener("library:changed", (event) => {
+    if (event instanceof CustomEvent && event.detail?.scope === "likes") return;
+    void load(true);
+  });
+  window.addEventListener("auth:changed", () => {
+    if (listOwner !== playlistLibraryOwner()) {
       void load(true);
     }
-  };
-  window.addEventListener("library:changed", handleRefresh);
-  window.addEventListener("auth:changed", handleRefresh);
-  window.addEventListener("focus", handleRefresh);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") handleRefresh();
   });
+  window.addEventListener("focus", refreshListIfStale);
+  document.addEventListener("visibilitychange", refreshListIfStale);
 }
 
 function toTrack(item: ApiUserPlaylistItem): Track {
@@ -380,9 +387,7 @@ export function usePlaylistsList() {
     void load();
     listConsumers += 1;
     if (listRefreshTimer === null) {
-      listRefreshTimer = window.setInterval(() => {
-      void load(true);
-      }, 60_000);
+      listRefreshTimer = window.setInterval(refreshListIfStale, 60_000);
     }
     return () => {
       listConsumers = Math.max(0, listConsumers - 1);

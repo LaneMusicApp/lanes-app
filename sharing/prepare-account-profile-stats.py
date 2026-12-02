@@ -14,6 +14,7 @@ import shutil
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", default="/tmp/opencode/lane-account-profile-stats")
+parser.add_argument("--with-likes-revision", action="store_true", help="Include the likes revision endpoint")
 args = parser.parse_args()
 destination = Path(args.output)
 if destination.exists():
@@ -113,6 +114,32 @@ if source.count(target_query) == 1:
     source = source.replace(target_query, "SELECT *, CURRENT_TIMESTAMP AS profile_read_at FROM users WHERE id::text=$1 OR username=$1")
 elif "CURRENT_TIMESTAMP AS profile_read_at" not in source:
     raise SystemExit("Public profile lookup changed; manual review required.")
+if args.with_likes_revision and 'path === "/v1/me/library/likes-revision"' not in source:
+    likes_handler = '  if (path === "/v1/me/library/tracks" && req.method === "GET") {'
+    if source.count(likes_handler) != 1:
+        raise SystemExit("Likes list handler changed; manual review required.")
+    revision_handler = '''  if (path === "/v1/me/library/likes-revision" && req.method === "GET") {
+    const bearer = req.headers.authorization?.match(/^Bearer\\s+(.+)$/i)?.[1];
+    const userId = bearer ? decodeAccessToken(bearer) : null;
+    const revision = userId ? await readLikesRevision(database, userId) : null;
+    if (!revision) {
+      fail(res, 401, "UNAUTHORIZED", "Sign in to continue.");
+      return;
+    }
+    json(res, 200, revision);
+    return;
+  }
+'''
+    source = 'import { readLikesRevision } from "./likes-revision.mjs";\n' + source.replace(
+        likes_handler, revision_handler + likes_handler
+    )
+    likes_query = '`SELECT track_id, track, liked_at FROM liked_tracks WHERE user_id=$1'
+    if source.count(likes_query) != 1:
+        raise SystemExit("Likes list query changed; manual review required.")
+    source = source.replace(
+        likes_query,
+        '`SELECT track_id, track, liked_at${url.searchParams.get("fresh") === "1" ? ", CURRENT_TIMESTAMP AS observed_at" : ""} FROM liked_tracks WHERE user_id=$1',
+    )
 config["main"] = main
 destination.mkdir(parents=True)
 (destination / "original.multipart").write_bytes(raw)
@@ -121,6 +148,8 @@ for name, data in modules.items():
     (destination / name).write_bytes(source.encode() if name == main else data)
 shutil.copyfile(Path(__file__).with_name("account-profile-stats.mjs"), destination / "profile-stats.mjs")
 shutil.copyfile(Path(__file__).with_name("account-profile-relations.mjs"), destination / "profile-relations.mjs")
+if args.with_likes_revision:
+    shutil.copyfile(Path(__file__).with_name("account-likes-revision.mjs"), destination / "likes-revision.mjs")
 (destination / "wrangler.json").write_text(json.dumps(config, indent=2))
 print("Prepared:", destination / "wrangler.json")
 print("Existing modules, account bindings and secrets are preserved. No deployment performed.")

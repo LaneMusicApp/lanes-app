@@ -1,7 +1,7 @@
 {
   "name": "lane",
-  "version": "1.8.15",
-  "androidVersionCode": 10814,
+  "version": "1.8.16",
+  "androidVersionCode": 10815,
   "type": "module",
   "private": true,
   "description": "Lane Music Player",
