@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { canRecommend, useRecommendationPreferences } from "@/features/player/store/recommendationPreferences";
 import { api, toClientTrack, mediaUrl } from "@/shared/api";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
@@ -281,5 +282,21 @@ export function useDailyMixes() {
     };
   }, [owner]);
 
-  return { data, isLoading };
+  const preferences = useRecommendationPreferences();
+  const visibleMixes = useMemo(() => data.flatMap(mix => {
+    const tracks = mix.tracks.filter(track => canRecommend(track, preferences));
+    if (!tracks.length) return [];
+    const recommendedTracks = tracks.map(track => ({ ...track, recommended: true }));
+    return [{
+      ...mix,
+      tracks: recommendedTracks,
+      trackCount: tracks.length,
+      ...(tracks.length !== mix.tracks.length ? {
+        clusterArtists: getDailyMixArtists([], tracks, 4),
+        coverUrl: tracks[0].coverUrl,
+        mosaic: mixMosaic(tracks),
+      } : {}),
+    }];
+  }), [data, preferences]);
+  return { data: visibleMixes, isLoading };
 }

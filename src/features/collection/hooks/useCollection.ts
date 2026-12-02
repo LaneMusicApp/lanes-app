@@ -1,6 +1,7 @@
 import { readCoverMarker, stripCoverMarker } from "@/features/library/services/playlistCoverMarker";
 import { youtubePlaylistArtwork } from "@/shared/media/youtube/account/playlistArtwork";
 import { useEffect, useMemo, useState } from "react";
+import { canRecommend, useRecommendationPreferences } from "@/features/player/store/recommendationPreferences";
 import { api, mediaUrl, toClientTrack } from "@/shared/api";
 import { queryCache } from "@/shared/cache/queryCache";
 import type { Track } from "@/shared/types";
@@ -273,8 +274,15 @@ export function useCollection(
   }, [type, id, cacheKey, fallbackTitle, fallbackArtist, isRelease, owner]);
 
   // Artwork is a UI choice, so stale catalog/cache covers must not override it.
-  const displayed = useMemo(() => data && type === "playlist" && id
-    ? { ...data, coverUrl: youtubePlaylistArtwork(decodeURIComponent(id), data.coverUrl) }
-    : data, [data, type, id]);
+  const preferences = useRecommendationPreferences();
+  const displayed = useMemo(() => {
+    if (!data || type !== "playlist" || !id) return data;
+    const coverUrl = youtubePlaylistArtwork(decodeURIComponent(id), data.coverUrl);
+    if (!data.isDailyMix) return { ...data, coverUrl };
+    const tracks = data.tracks
+      .filter(track => canRecommend(track, preferences))
+      .map(track => ({ ...track, recommended: true }));
+    return { ...data, coverUrl, tracks };
+  }, [data, type, id, preferences]);
   return { data: displayed, loading };
 }

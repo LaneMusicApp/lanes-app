@@ -66,29 +66,19 @@ export const KawarpWrapper = memo(function KawarpWrapper({ src, quality = "all",
     if (!container || !canvas) return;
 
     let settleTimer: ReturnType<typeof setTimeout> | null = null;
-    let surfaceWidth = 0;
-    let surfaceHeight = 0;
-
-    const surfaceSize = () => {
-      const rect = container.getBoundingClientRect();
-      // Size the GPU buffer to the actual player, not the user's whole monitor.
-      return { width: Math.round(rect.width), height: Math.round(rect.height) };
-    };
 
     const applySize = () => {
-      const { width, height } = surfaceSize();
-      if (width <= 0 || height <= 0) return;
-      if (width === surfaceWidth && height === surfaceHeight) return;
-      surfaceWidth = width;
-      surfaceHeight = height;
-      canvas.width = Math.max(1, Math.round(width * KAWARP_RENDER_SCALE));
-      canvas.height = Math.max(1, Math.round(height * KAWARP_RENDER_SCALE));
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const width = Math.max(1, Math.round(rect.width * KAWARP_RENDER_SCALE));
+      const height = Math.max(1, Math.round(rect.height * KAWARP_RENDER_SCALE));
+      if (canvas.width === width && canvas.height === height) return;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       engineRef.current?.resize();
     };
 
     const scheduleSize = () => {
-      const { width, height } = surfaceSize();
-      if (width === surfaceWidth && height === surfaceHeight) return;
       if (settleTimer) clearTimeout(settleTimer);
       settleTimer = setTimeout(() => {
         settleTimer = null;

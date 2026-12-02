@@ -149,13 +149,13 @@ export function OverlayPlayer() {
       // Sound up / down shortcuts
       if (matchesShortcut(e, miniplayer.volumeUp)) {
         e.preventDefault();
-        sendAction({ type: "volumeUp" });
+        sendAction({ type: "volumeUp", payload: { repeat: e.repeat } });
         return;
       }
 
       if (matchesShortcut(e, miniplayer.volumeDown)) {
         e.preventDefault();
-        sendAction({ type: "volumeDown" });
+        sendAction({ type: "volumeDown", payload: { repeat: e.repeat } });
         return;
       }
 

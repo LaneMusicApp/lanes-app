@@ -75,6 +75,10 @@
     "sec": "Sek."
   },
   "common": {
+    "dont_recommend_track": "Diesen Titel nicht empfehlen",
+    "dont_recommend_artist": "Diesen Künstler nicht empfehlen",
+    "recommend_track_again": "Diesen Titel wieder empfehlen",
+    "recommend_artist_again": "Diesen Künstler wieder empfehlen",
     "enterFullscreen": "Vollbild aktivieren",
     "show_more": "Mehr anzeigen",
     "pause": "Pause",
@@ -658,6 +662,7 @@
     "reorder_track": "Titel verschieben"
   },
   "playlist": {
+    "cover_local_only": "Das Cover wurde auf diesem Gerät gespeichert. Es konnte nicht synchronisiert werden.",
     "description_too_long": "Die Beschreibung der Playlist ist zu lang.",
     "likes_downloaded": "{done} von {total} heruntergeladen",
     "select_tracks": "Titel auswählen",
@@ -1241,6 +1246,11 @@
       "signed_in": "Verbunden"
     },
     "shortcuts": {
+      "volume_keys": "Lautstärketasten",
+      "volume_when_held": "Beim Gedrückthalten",
+      "volume_repeat": "Weiter ändern",
+      "volume_once": "Ein Schritt",
+      "volume_step": "Lautstärkeschritt",
       "reset_all_success": "Alle Tastenkürzel wurden auf die Standardeinstellungen zurückgesetzt.",
       "play_pause": "Wiedergabe / Pause",
       "search": "Musik suchen",

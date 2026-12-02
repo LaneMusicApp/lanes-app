@@ -68,3 +68,9 @@ it("uses a learned display name only for the confirmed account and name", () => 
   expect(nativeArtistName("one", "Unrelated")).toBe("Unrelated");
   expect(nativeArtistName("two", "Roman Yaniv")).toBe("Roman Yaniv");
 });
+
+it("keeps the original Billie Eilish spelling even when the channel title is localized", () => {
+  rememberArtistDisplayName("billie", "Billie Eilish", "Билли Эйлиш");
+  expect(nativeArtistName("billie", "Billie Eilish")).toBe("Billie Eilish");
+  expect(nativeArtistName("billie", "Билли Эйлиш")).toBe("Billie Eilish");
+});

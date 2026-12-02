@@ -166,19 +166,6 @@ function classifyAll(tracks: Track[]): () => void {
   return () => controller.abort();
 }
 
-let warmed = "";
-/**
- * Start tagging the liked songs right after launch, so the tags are ready by
- * the time the list is opened (not only while it's open).
- */
-export function warmTrackTags(tracks: Track[]): void {
-  const todo = tracks.filter((t) => t.id && !t.id.startsWith("local:") && !(t.id in tags));
-  const key = `${tracks.length}:${todo.length}`;
-  if (todo.length === 0 || warmed === key || running) return;
-  warmed = key;
-  classifyAll(tracks);
-}
-
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

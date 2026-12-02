@@ -11,7 +11,19 @@ import {
 import { normalizeShortcutToEnglish } from "../utils/shortcutMatching";
 import { useOverlaySettingsStore } from "@/features/overlay/store/overlaySettingsStore";
 
+export const VOLUME_SHORTCUT_STEPS = [1, 2, 5, 10] as const;
+type VolumeShortcutStep = typeof VOLUME_SHORTCUT_STEPS[number];
+const volumeDefaults = { volumeStep: 5 as VolumeShortcutStep, volumeHoldRepeats: true };
+
+export function stepShortcutVolume(level: number, direction: 1 | -1, step: VolumeShortcutStep): number {
+  return Math.min(100, Math.max(0, Math.round(level * 100) + direction * step)) / 100;
+}
+
 interface ShortcutsStoreState extends ShortcutsSettings {
+  volumeStep: VolumeShortcutStep;
+  volumeHoldRepeats: boolean;
+  setVolumeStep: (step: VolumeShortcutStep) => void;
+  setVolumeHoldRepeats: (repeat: boolean) => void;
   isRecording: boolean;
   setIsRecording: (recording: boolean) => void;
   setGlobalShortcut: (action: keyof GlobalShortcutsSettings, rawShortcut: string) => void;
@@ -35,7 +47,10 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
   persist(
     (set, get) => ({
       ...DEFAULT_SHORTCUTS,
+      ...volumeDefaults,
       isRecording: false,
+      setVolumeStep: volumeStep => set({ volumeStep }),
+      setVolumeHoldRepeats: volumeHoldRepeats => set({ volumeHoldRepeats }),
 
       setIsRecording: (recording: boolean) => {
         set({ isRecording: recording });
@@ -113,6 +128,7 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
           global: { ...DEFAULT_SHORTCUTS.global },
           mainApp: { ...DEFAULT_SHORTCUTS.mainApp },
           miniplayer: { ...DEFAULT_SHORTCUTS.miniplayer },
+          ...volumeDefaults,
         });
         notifyElectronGlobalShortcuts(DEFAULT_SHORTCUTS.global);
         useOverlaySettingsStore.setState({ shortcut: DEFAULT_SHORTCUTS.global.toggleOverlay });
@@ -136,9 +152,13 @@ export const useShortcutsStore = create<ShortcutsStoreState>()(
         global: state.global,
         mainApp: state.mainApp,
         miniplayer: state.miniplayer,
+        volumeStep: state.volumeStep,
+        volumeHoldRepeats: state.volumeHoldRepeats,
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
+        if (!VOLUME_SHORTCUT_STEPS.includes(state.volumeStep)) state.volumeStep = volumeDefaults.volumeStep;
+        if (typeof state.volumeHoldRepeats !== "boolean") state.volumeHoldRepeats = volumeDefaults.volumeHoldRepeats;
 
         // Ensure newly added actions have defaults
         state.global = {

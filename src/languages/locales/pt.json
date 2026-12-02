@@ -75,6 +75,10 @@
     "sec": "s"
   },
   "common": {
+    "dont_recommend_track": "Não recomendar esta faixa",
+    "dont_recommend_artist": "Não recomendar este artista",
+    "recommend_track_again": "Voltar a recomendar esta faixa",
+    "recommend_artist_again": "Voltar a recomendar este artista",
     "enterFullscreen": "Entrar em tela cheia",
     "show_more": "Mostrar mais",
     "pause": "Pausar",
@@ -658,6 +662,7 @@
     "reorder_track": "Reordenar faixa"
   },
   "playlist": {
+    "cover_local_only": "A capa foi salva neste dispositivo. Não foi possível sincronizá-la.",
     "description_too_long": "A descrição da playlist é longa demais.",
     "likes_downloaded": "{done} de {total} baixadas",
     "select_tracks": "Selecionar faixas",
@@ -795,6 +800,11 @@
       "description": "Comportamento da fila, ações de clique e saída de áudio."
     },
     "shortcuts": {
+      "volume_keys": "Teclas de volume",
+      "volume_when_held": "Ao manter a tecla pressionada",
+      "volume_repeat": "Continuar ajustando",
+      "volume_once": "Um passo",
+      "volume_step": "Passo do volume",
       "reset_all_success": "Todos os atalhos de teclado foram restaurados para o padrão.",
       "description": "Personalize os atalhos globais do sistema e os do player.",
       "global_section": "Atalhos globais (em todo o sistema)",

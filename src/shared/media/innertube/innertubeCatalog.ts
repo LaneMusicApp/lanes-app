@@ -130,6 +130,11 @@ async function getAlbum(albumId: string, signal?: AbortSignal): Promise<AlbumDet
   return album;
 }
 
+async function getAlbumReleaseInfo(id: string, signal?: AbortSignal) {
+  const album = mapInnertubeAlbumDetails(id, await browse(id, undefined, signal));
+  return { releaseDate: album?.releaseDate, firstTrackId: album?.tracks.find(track => !isVideoTrack(track))?.id };
+}
+
 async function getTrackReleaseDate(videoId: string, signal?: AbortSignal): Promise<string | undefined> {
   const body = await postInnertube("next", { videoId: videoId.replace(/^yt:/, "") }, {
     profile: YOUTUBE_WEB_PROFILE,
@@ -177,16 +182,20 @@ function mergeReleases<T extends { id: string }>(primary: T[], extra: T[]): T[] 
 }
 
 function mergeArtistTracks(...groups: Track[][]): Track[] {
-  const seen = new Set<string>();
-  return groups.flat().filter((track) => {
-    if (isVideoTrack(track)) return false;
+  const tracks = new Map<string, Track>();
+  for (const track of groups.flat()) {
+    if (isVideoTrack(track)) continue;
     const title = track.title.toLocaleLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, "");
     const artists = track.artists.map((artist) => artist.name.toLocaleLowerCase().replace(/ё/g, "е")).sort().join("|");
     const key = `${title}:${artists}`;
-    if (!title || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+    if (!title) continue;
+    const previous = tracks.get(key);
+    if (!previous) tracks.set(key, track);
+    else if (previous.id === track.id && previous.plays === undefined && track.plays !== undefined) {
+      tracks.set(key, { ...previous, plays: track.plays });
+    }
+  }
+  return [...tracks.values()];
 }
 
 async function loadAllTopSongs(
@@ -341,6 +350,7 @@ export const innertubeCatalog = {
   getArtistImage,
   getArtistReleaseShelves,
   getAlbum,
+  getAlbumReleaseInfo,
   getPlaylist,
   getTrack,
   getTrackReleaseDate,

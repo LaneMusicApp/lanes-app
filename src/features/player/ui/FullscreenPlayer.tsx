@@ -59,10 +59,10 @@ interface BraccatoLyricsViewProps {
   lyrics: ReturnType<typeof fullscreenLyricsForMode>;
   karaoke: boolean;
   offsetMs: number;
-  blurEdges?: boolean;
+  desktop: boolean;
 }
 
-const BraccatoLyricsView = memo(function BraccatoLyricsView({ lyrics, karaoke, offsetMs, blurEdges = false }: BraccatoLyricsViewProps) {
+const BraccatoLyricsView = memo(function BraccatoLyricsView({ lyrics, karaoke, offsetMs, desktop }: BraccatoLyricsViewProps) {
   const player = usePlayerStore(useShallow(s => ({ status: s.status })));
   const elementRef = useRef<BraccatoLyricsElement | null>(null);
   const offsetRef = useRef(offsetMs);
@@ -304,9 +304,39 @@ const BraccatoLyricsView = memo(function BraccatoLyricsView({ lyrics, karaoke, o
 
   useEffect(() => {
     const element = elementRef.current;
-    if (!karaoke || !element) return;
+    if (desktop || !karaoke || !element) return;
     return attachLetterAnimation(element);
-  }, [karaoke]);
+  }, [desktop, karaoke]);
+
+  useEffect(() => {
+    const element = elementRef.current;
+    const viewport = element?.parentElement;
+    if (!desktop || !element || !viewport) return;
+
+    const updateEdges = () => {
+      const { scrollTop, scrollHeight, clientHeight } = element;
+      viewport.toggleAttribute("data-fade-top", scrollTop > 1);
+      viewport.toggleAttribute("data-fade-bottom", scrollHeight - clientHeight - scrollTop > 1);
+    };
+    const observer = new ResizeObserver(updateEdges);
+    const watchLyrics = () => {
+      observer.disconnect();
+      observer.observe(element);
+      const lines = element.querySelector(".blyrics-container");
+      if (lines) observer.observe(lines);
+      updateEdges();
+    };
+    watchLyrics();
+    element.addEventListener("scroll", updateEdges, { passive: true });
+    element.addEventListener("braccato:lyrics-loaded", watchLyrics);
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", updateEdges);
+      element.removeEventListener("braccato:lyrics-loaded", watchLyrics);
+      viewport.removeAttribute("data-fade-top");
+      viewport.removeAttribute("data-fade-bottom");
+    };
+  }, [desktop]);
 
   useEffect(() => {
     latestLyricsRef.current = lyrics;
@@ -360,7 +390,7 @@ const BraccatoLyricsView = memo(function BraccatoLyricsView({ lyrics, karaoke, o
   }, []);
 
   return (
-    <div data-lyrics-mode={karaoke ? "karaoke" : "source"} className="lane-lyrics-viewport relative flex flex-col flex-1 w-full h-full min-h-0">
+    <div data-lyrics-mode={karaoke ? "karaoke" : "source"} data-playback-loading={player.status === "loading" ? "true" : undefined} className="lane-lyrics-viewport relative flex flex-col flex-1 w-full h-full min-h-0">
       {createElement(BRACCATO_TAG, {
         ref: setElement,
         className: "block flex-1 w-full h-full px-6",
@@ -371,7 +401,6 @@ const BraccatoLyricsView = memo(function BraccatoLyricsView({ lyrics, karaoke, o
           scrollbarWidth: "none",
         },
       })}
-      {blurEdges && <><div aria-hidden className="lane-lyrics-blur-edge lane-lyrics-blur-edge--top" /><div aria-hidden className="lane-lyrics-blur-edge lane-lyrics-blur-edge--bottom" /></>}
     </div>
   );
 });
@@ -386,7 +415,7 @@ export function FullscreenPlayer({
   onClose,
 }: FullscreenPlayerProps) {
   const { t } = useTranslation();
-  const player = usePlayerStore(useShallow(s => ({ currentTrack: s.currentTrack, queue: s.queue, currentIndex: s.currentIndex, isEqEnabled: s.isEqEnabled, eqGains: s.eqGains })));
+  const currentTrack = usePlayerStore(s => s.currentTrack);
   const isMobile = useIsMobile();
   const fullscreenRoot = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
@@ -403,9 +432,9 @@ export function FullscreenPlayer({
       const bar = controls.getBoundingClientRect();
       // The toolbar animates its width. Updating just the mask avoids rendering
       // the entire fullscreen player again at every intermediate size.
-      const mask = fullscreenChromeMask(box.width, bar.left - box.left, bar.width);
-      if (glass.style.getPropertyValue("--lane-fs-toolbar-mask") !== mask) {
-        glass.style.setProperty("--lane-fs-toolbar-mask", mask);
+      const mask = fullscreenChromeMask(box.width, box.height, bar.left - box.left, bar.width);
+      if (glass.style.getPropertyValue("--lane-fs-chrome-mask") !== mask) {
+        glass.style.setProperty("--lane-fs-chrome-mask", mask);
       }
     };
     measure();
@@ -436,25 +465,25 @@ export function FullscreenPlayer({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [lyricsEditor, setLyricsEditor] = useState<{ id: string; title: string } | null>(null);
   const openLyricsEditor = useCallback(() => {
-    const track = player.currentTrack;
-    if (track) setLyricsEditor({ id: track.id, title: track.title });
-  }, [player.currentTrack]);
+    if (currentTrack) setLyricsEditor({ id: currentTrack.id, title: currentTrack.title });
+  }, [currentTrack]);
   const commentsAccount = useTrackCommentsAccount();
-  const commentsTrack = isMobile && commentsAccount && player.currentTrack && supportsTrackComments(player.currentTrack.id)
-    ? player.currentTrack
+  const commentsTrack = isMobile && commentsAccount && currentTrack && supportsTrackComments(currentTrack.id)
+    ? currentTrack
     : null;
   const speedSheetDragControls = useDragControls();
   const speedChanged = usePlayerStore(
-    (s) => Math.abs((s.playbackRate ?? 1) - 1) > 0.001 || Math.abs(s.pitchSemitones ?? 0) > 0.001,
+    s => isMobile && (Math.abs((s.playbackRate ?? 1) - 1) > 0.001 || Math.abs(s.pitchSemitones ?? 0) > 0.001),
   );
-  const coverUrl = player.currentTrack?.coverUrl;
+  const equalizerActive = usePlayerStore(s => isMobile && isEqActive(s.isEqEnabled, s.eqGains));
+  const coverUrl = currentTrack?.coverUrl;
   const kawarpSrc = useCoverSrc(coverUrl);
 
   useEffect(() => {
-    if (!player.currentTrack) {
+    if (!currentTrack) {
       onClose();
     }
-  }, [player.currentTrack, onClose]);
+  }, [currentTrack, onClose]);
 
   const {
     braccatoLyrics,
@@ -490,16 +519,25 @@ export function FullscreenPlayer({
     if (quality === "blur" || !effectsReady) setKawarpShown(false);
   }, [quality, effectsReady]);
 
-  const nextCoverUrl = player.queue[player.currentIndex + 1]?.coverUrl;
+  const nextCoverUrl = usePlayerStore(s => s.queue[s.currentIndex + 1]?.coverUrl);
   useEffect(() => {
     void preloadCoverArt(coverUrl);
     void preloadCoverArt(nextCoverUrl);
   }, [coverUrl, nextCoverUrl]);
 
-  const currentTrackId = player.currentTrack?.id;
+  const currentTrackId = currentTrack?.id;
   const isMatchingTrack = Boolean(currentTrackId && currentLyricsTrackId === currentTrackId);
   const hasLyrics = isMatchingTrack && braccatoLyrics.length > 0;
-  const trackDurationMs = player.currentTrack?.durationMs;
+  const lyricsPending = !isMatchingTrack || lyricsLoading;
+  const compactForTrack = !hasLyrics;
+  // Keep the last confirmed layout during a track change.
+  const [desktopCompact, setDesktopCompact] = useState(compactForTrack);
+  if (!lyricsPending && desktopCompact !== compactForTrack) {
+    setDesktopCompact(compactForTrack);
+  }
+  const isCompactLayout = isMobile || !lyricsPending ? compactForTrack : desktopCompact;
+  const desktopLayoutDependency = isMobile ? undefined : isCompactLayout;
+  const trackDurationMs = currentTrack?.durationMs;
   const displayLyrics = useMemo(
     () => fullscreenLyricsForMode(braccatoLyrics, rawFormat, displayMode, trackDurationMs),
     [rawFormat, braccatoLyrics, displayMode, trackDurationMs],
@@ -561,16 +599,18 @@ export function FullscreenPlayer({
 
 
       <div
-        className={`lane-fs-content absolute inset-0 z-10 flex ${isMobile ? "flex-col" : ""}`}
+        className={`lane-fs-content absolute ${isMobile ? "inset-0" : "inset-1.5"} z-10 flex ${isMobile ? "flex-col" : ""}`}
         style={isMobile ? { paddingTop: "calc(var(--lane-safe-top, 0px) + 48px)", paddingBottom: "var(--lane-safe-bottom, 0px)" } : undefined}
       >
-        <div className={`[container-type:inline-size] min-w-0 flex-1 flex flex-col items-center justify-center gap-[clamp(10px,3dvh,24px)] ${isMobile && mobileLyrics ? "hidden" : ""}`}>
-          <PlayerUiElements onClose={onClose} />
-        </div>
+        <motion.div layout layoutDependency={desktopLayoutDependency} className={`[container-type:inline-size] min-w-0 ${isCompactLayout && !isMobile ? "w-full" : "flex-1"} flex flex-col items-center justify-center gap-[clamp(10px,3dvh,24px)] ${isMobile && mobileLyrics ? "hidden" : ""}`} transition={{ layout: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } }}>
+          <PlayerUiElements onClose={onClose} layout={isCompactLayout ? "horizontal" : "vertical"} />
+        </motion.div>
 
-        <div
+        <motion.div
+          layout
+          layoutDependency={desktopLayoutDependency}
           className={`flex-1 h-full min-h-0 flex flex-col relative ${isMobile ? "px-[12px]" : "pl-2 pr-6"} ${
-            isMobile && !mobileLyrics ? "hidden" : ""
+            (isCompactLayout && !isMobile) || (isMobile && !mobileLyrics) ? "hidden" : ""
           }`}
         >
           <div
@@ -589,35 +629,14 @@ export function FullscreenPlayer({
                   transition={{ duration: isMobile ? 0.22 : 0, ease: "easeInOut" }}
                   className="absolute inset-0 flex flex-col"
                 >
-                  <BraccatoLyricsView lyrics={displayLyrics} karaoke={karaoke} offsetMs={offsetMs} blurEdges={quality === "all"} />
+                  <BraccatoLyricsView lyrics={displayLyrics} karaoke={karaoke} offsetMs={offsetMs} desktop={!isMobile} />
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
           <AnimatePresence mode="wait">
-            {!hasLyrics && lyricsLoading ? (
-              <motion.div
-                key="skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 flex flex-col items-center justify-center"
-              >
-                <div className="flex flex-col gap-5 w-full max-w-[500px]">
-                  {[80, 65, 45, 70, 55, 85, 60, 50, 75, 40, 65, 55].map(
-                    (w, i) => (
-                      <div
-                        key={i}
-                        className="h-5 rounded animate-pulse bg-border-alpha-14"
-                        style={{ width: `${w}%` }}
-                      />
-                    ),
-                  )}
-                </div>
-              </motion.div>
-            ) : !hasLyrics && isInstrumental ? (
+            {!hasLyrics && (isMobile ? lyricsLoading : lyricsPending) ? null : !hasLyrics && isInstrumental ? (
               <motion.div
                 key="instrumental"
                 initial={{ opacity: 0 }}
@@ -672,7 +691,7 @@ export function FullscreenPlayer({
               </motion.div>
             ) : null}
           </AnimatePresence>
-        </div>
+        </motion.div>
       </div>
 
       <AnimatePresence>
@@ -843,7 +862,7 @@ export function FullscreenPlayer({
         )}
         {isMobile && <button type="button" aria-label={t("player.equalizer")}
           onClick={() => { setAudioSheet("eq"); setSpeedOpen(true); }}
-          className={`inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border-none backdrop-blur-xl cursor-pointer ${isEqActive(player.isEqEnabled, player.eqGains) ? "bg-white text-black" : "bg-black/45 text-white/85"}`}>
+          className={`inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border-none backdrop-blur-xl cursor-pointer ${equalizerActive ? "bg-white text-black" : "bg-black/45 text-white/85"}`}>
           <Settings6Line size={18} />
         </button>}
         {isMobile && (

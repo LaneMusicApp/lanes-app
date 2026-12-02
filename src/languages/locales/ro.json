@@ -75,6 +75,10 @@
     "sec": "sec"
   },
   "common": {
+    "dont_recommend_track": "Nu recomanda piesa",
+    "dont_recommend_artist": "Nu recomanda acest artist",
+    "recommend_track_again": "Recomandă din nou piesa",
+    "recommend_artist_again": "Recomandă din nou acest artist",
     "enterFullscreen": "Intră în modul ecran complet",
     "show_more": "Arată mai multe",
     "pause": "Pauză",
@@ -669,6 +673,7 @@
     "reorder_track": "Reordonați piesa"
   },
   "playlist": {
+    "cover_local_only": "Coperta a fost salvată pe acest dispozitiv. Sincronizarea nu a reușit.",
     "description_too_long": "Descrierea playlistului este prea lungă.",
     "likes_downloaded": "{done} din {total} descărcat",
     "select_tracks": "Selectează piesele",
@@ -806,6 +811,11 @@
       "description": "Comportament în coadă, acțiuni de clic și ieșire audio."
     },
     "shortcuts": {
+      "volume_keys": "Taste de volum",
+      "volume_when_held": "Când ții tasta apăsată",
+      "volume_repeat": "Continuă modificarea",
+      "volume_once": "Un singur pas",
+      "volume_step": "Pasul de volum",
       "reset_all_success": "Toate comenzile rapide au fost readuse la setările implicite.",
       "description": "Personalizați comenzile rapide de la tastatură la nivel global de sistem și de jucător.",
       "global_section": "Comenzi rapide globale (la nivelul întregului sistem)",

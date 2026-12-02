@@ -4,7 +4,7 @@ import { useIsMobile } from "@/shared/hooks/useIsMobile";
 import { useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo, Suspense } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import PlaylistPageSkeleton from "./PlaylistPageSkeleton";
+import TrackListPageSkeleton from "@/shared/ui/TrackListPageSkeleton";
 import { useToast, ReorderDropPlaceholder, FloatingDragCard, EntitySidebar, SIDEBAR_TITLE_CLASS, SIDEBAR_SUBTITLE_CLASS } from "@/shared/ui";
 import {
   AddLine,
@@ -17,7 +17,7 @@ import {
   GridLine,
   MenuLine,
 } from "@mingcute/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LuPencil, LuTrash2, LuText, LuShuffle, LuExternalLink, LuX, LuMusic, LuDownload } from "react-icons/lu";
 import { useAuthStore } from "@/features/auth";
 import { useOfflineLibraryStore } from "../offline/offlineLibraryStore";
@@ -29,9 +29,10 @@ import SegmentedTabs from "@/shared/ui/SegmentedTabs";
 import TrackGridCard from "@/features/player/ui/TrackGridCard";
 import { getImportedPlaylistMeta } from "../services/import/importedPlaylistMeta";
 import { addYandexPlaylistToLikes } from "../services/import/sources/yandexMusic/yandexMusicImport";
-import { canSyncCoverMarker, readCoverMarker, readPlaylistSource, stripCoverMarker, withCoverMarker, withDescriptionText } from "../services/playlistCoverMarker";
+import { readPlaylistSource, stripCoverMarker, withDescriptionText } from "../services/playlistCoverMarker";
 import { playlistDisplayTitle } from "../services/playlistDisplayTitle";
-import { fullSizePlaylistCover, getCustomPlaylistCover, getPlaylistCover, hasCustomPlaylistCover, imageFileToCover, setPlaylistCover } from "../services/playlistCovers";
+import { fullSizePlaylistCover, getPlaylistCover, hasCustomPlaylistCover, imageFileToCover, setPlaylistCover, syncPlaylistCover } from "../services/playlistCovers";
+import { notifyLibraryChanged } from "../hooks/usePlaylists";
 import { diag } from "@/shared/platform/diag";
 import Button from "@/shared/ui/Button";
 import Dialog from "@/shared/ui/Dialog";
@@ -61,6 +62,7 @@ import {
 } from "./TrackSearch";
 
 interface TrackItemProps {
+  viewIndex?: number;
   track: Track;
   playlistId?: string;
   playlistTitle: string;
@@ -144,6 +146,7 @@ function formatLikedDateRelative(value: Track["likedAt"], locale: string): strin
 }
 
 const TrackItem = memo(function TrackItem({
+  viewIndex,
   track,
   playlistId,
   playlistTitle,
@@ -202,6 +205,7 @@ const TrackItem = memo(function TrackItem({
         playlistTitle={playlistTitle}
         showLikeButton={Boolean(playlistId) && !hideMenuTrigger}
         hideMenuTrigger={hideMenuTrigger}
+        openMenuOnHold={!onSelectTrack}
         showReorderHandle={showReorderHandle}
         onGrabStart={onGrabStart}
         highlight={highlight}
@@ -231,6 +235,7 @@ const TrackItem = memo(function TrackItem({
       {...(onSelectTrack ? hold : undefined)}
       style={onSelectTrack ? { ...style, ...holdStyle } : style}
       data-reorder-item
+      data-track-view-index={viewIndex}
       onTouchStart={onSelectTrack ? (event) => {
         if (!(event.target as Element).closest("button, a, [data-prevent-drag]")) onTouchStart(event);
       } : undefined}
@@ -254,6 +259,7 @@ function LibraryPlaylistContent() {
   const decodedId = id ? decodeURIComponent(id) : null;
   const scrollRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const hasCustomBg = useIsContentTransparent();
 
@@ -318,12 +324,8 @@ function LibraryPlaylistContent() {
       return "list";
     }
   });
-  const setTrackView = useCallback((view: "list" | "grid") => {
-    setTrackViewState(view);
-    try {
-      localStorage.setItem("lane_tracks_view", view);
-    } catch {}
-  }, []);
+  const [viewAnimating, setViewAnimating] = useState(false);
+  const viewAnchor = useRef<number | null>(null);
 
   const { records: localRecords } = useLocalTracks();
 
@@ -534,7 +536,8 @@ function LibraryPlaylistContent() {
     const toolbarThreshold = filters
       ? filters.offsetTop + filters.offsetHeight + 38
       : 64;
-    setShowScrollToolbar((container?.scrollTop ?? 0) > toolbarThreshold);
+    const scrollTop = container?.scrollTop ?? 0;
+    setShowScrollToolbar(previous => scrollTop > toolbarThreshold + (previous ? -8 : 8));
     if (rafIdRef.current === null) targetScrollTopRef.current = null;
   }, [isMobile]);
 
@@ -623,29 +626,49 @@ function LibraryPlaylistContent() {
       index,
   });
 
-  const savePlaylistCover = useCallback(async (playlistId: string, cover: string | null): Promise<boolean> => {
-    // User playlists do not have a dedicated cover field in the API. Keep the
-    // compact image in their synced description metadata instead.
-    setPlaylistCover(playlistId, cover, { notify: false });
-    window.dispatchEvent(new Event("library:changed"));
-    diag(`[Lane][PlaylistCover] saved locally, syncing ${JSON.stringify({ playlistId, bytes: cover?.length ?? 0 })}`);
-    try {
-      const detail = await api.getUserPlaylist(playlistId);
-      const nextDescription = withCoverMarker(detail.playlist.description, cover ?? undefined);
-      if (!canSyncCoverMarker(detail.playlist.description, cover ?? undefined)) {
-        diag(`[Lane][PlaylistCover] retained locally; server description is full ${JSON.stringify({ playlistId })}`);
-        return true;
+  const setTrackView = useCallback((view: "list" | "grid") => {
+    if (view === trackView) return;
+    const scroller = scrollRef.current;
+    viewAnchor.current = null;
+    if (scroller && scroller.scrollTop > 1) {
+      const top = scroller.getBoundingClientRect().top;
+      const firstVisible = Array.from(scroller.querySelectorAll<HTMLElement>("[data-track-view-index]"))
+        .find(item => item.getBoundingClientRect().bottom > top + 1);
+      const index = Number(firstVisible?.dataset.trackViewIndex);
+      if (Number.isInteger(index) && (view === "list" || index < Math.max(gridLimit, GRID_PAGE * 3))) {
+        viewAnchor.current = index;
+        if (view === "grid") setGridLimit(limit => Math.max(limit, index + GRID_PAGE));
       }
-      await api.updatePlaylist(playlistId, {
-        description: nextDescription,
-      });
-      diag(`[Lane][PlaylistCover] server sync complete ${JSON.stringify({ playlistId })}`);
-      return true;
-    } catch (error) {
-      diag(`[Lane][PlaylistCover] server sync failed ${error instanceof Error ? error.message : String(error)}`);
-      return false;
     }
-  }, []);
+    setViewAnimating(!reduceMotion);
+    setTrackViewState(view);
+    try { localStorage.setItem("lane_tracks_view", view); } catch {}
+  }, [trackView, gridLimit, reduceMotion]);
+
+  useLayoutEffect(() => {
+    const index = viewAnchor.current;
+    viewAnchor.current = null;
+    const scroller = scrollRef.current;
+    if (index === null || !scroller) return;
+    if (trackView === "list") {
+      rowVirtualizer.scrollToIndex(index, { align: "start" });
+    } else {
+      const card = scroller.querySelector(`[data-track-view-index="${index}"]`);
+      if (card) scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    }
+  }, [trackView, rowVirtualizer]);
+
+  const savePlaylistCover = useCallback(async (playlistId: string, cover: string | null) => {
+    try {
+      await syncPlaylistCover(playlistId, cover);
+    } catch (error) {
+      if (!cover) throw error;
+      setPlaylistCover(playlistId, cover, { notify: false });
+      toast(t("playlist.cover_local_only"), "info");
+    } finally {
+      notifyLibraryChanged();
+    }
+  }, [t, toast]);
 
   const targetScrollTopRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
@@ -690,78 +713,7 @@ function LibraryPlaylistContent() {
     };
   }, []);
 
-  const urlsToPreload = useMemo(() => {
-    if (!viewData) return [];
-    const urls = new Set<string>();
-    if (viewData.coverUrl) urls.add(viewData.coverUrl);
-    if (viewData.coverUrls) {
-      for (const u of viewData.coverUrls) {
-        if (u) urls.add(u);
-      }
-    }
-    return Array.from(urls);
-  }, [viewData]);
-
-  const [imagesLoaded, setImagesLoaded] = useState(false);
-  const [skeletonExited, setSkeletonExited] = useState(false);
-
-  useEffect(() => {
-    if (isLoading || !viewData) {
-      setImagesLoaded(false);
-      setSkeletonExited(false);
-      return;
-    }
-    if (urlsToPreload.length === 0) {
-      setImagesLoaded(true);
-      return;
-    }
-    let active = true;
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (active && !settled) {
-        settled = true;
-        setImagesLoaded(true);
-      }
-    }, 150);
-
-    const promises = urlsToPreload.map(
-      (url) =>
-        new Promise<void>((resolve) => {
-          const img = new Image();
-          img.src = url;
-          if (img.complete) {
-            resolve();
-            return;
-          }
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-        }),
-    );
-
-    Promise.all(promises).then(() => {
-      if (active && !settled) {
-        settled = true;
-        clearTimeout(timer);
-        setImagesLoaded(true);
-      }
-    });
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [isLoading, viewData, urlsToPreload]);
-
-  const isReady = !isLoading && !!viewData && imagesLoaded;
-
-  useEffect(() => {
-    if (isReady && !skeletonExited) {
-      const timer = setTimeout(() => {
-        setSkeletonExited(true);
-      }, 250);
-      return () => clearTimeout(timer);
-    }
-  }, [isReady, skeletonExited]);
+  const isReady = !isLoading && !!viewData;
 
   const canEditOrder = !isLikesMode && Boolean(decodedId) && !isFiltering
     && currentTracks.some((track) => track.playlistItemId && !isLocalPlaylistItemId(track.playlistItemId));
@@ -850,10 +802,10 @@ function LibraryPlaylistContent() {
         {!isMobile && showScrollToolbar && viewData && (
           <motion.div
             key="playlist-scroll-toolbar"
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+            transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
             className="absolute inset-x-0 top-0 z-20 flex h-[56px] items-center gap-[8px] border-b border-border-primary bg-bg-overlay px-[14px] pr-[116px] shadow-sm backdrop-blur-xl md:pl-[32px] md:pr-[148px]"
             style={{ top: 0, height: 56 }}
             data-no-window-drag
@@ -895,10 +847,7 @@ function LibraryPlaylistContent() {
            if (!file || !decodedId || coverSaving) return;
            setCoverSaving(true);
           try {
-            const synced = await savePlaylistCover(decodedId, await imageFileToCover(file));
-             if (!synced) {
-               diag(`[Lane][PlaylistCover] cover kept locally; retry scheduled`);
-             }
+             await savePlaylistCover(decodedId, await imageFileToCover(file));
              setCoverDialogOpen(false);
           } catch (error) {
             diag(`[Lane][PlaylistCover] cover processing failed ${error instanceof Error ? error.message : String(error)}`);
@@ -962,7 +911,10 @@ function LibraryPlaylistContent() {
                   height: !isMobile && showScrollToolbar ? 56 : "auto",
                   opacity: !isMobile && showScrollToolbar ? 0 : 1,
                 }}
-                transition={{ duration: 0.22, ease: "easeInOut" }}
+                 transition={reduceMotion ? { duration: 0 } : {
+                   height: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+                   opacity: { duration: showScrollToolbar ? 0.14 : 0.22 },
+                 }}
                 className="w-full shrink-0 overflow-hidden"
                 aria-hidden={!isMobile && showScrollToolbar}
                 style={{ pointerEvents: !isMobile && showScrollToolbar ? "none" : "auto" }}
@@ -1266,7 +1218,7 @@ function LibraryPlaylistContent() {
                             <CheckLine size={17} />
                           </Button>
                         ) : (
-                           <ShareButton menu type="playlist" entityId={decodedId} snapshot={{ title: viewData.title, coverUrl: viewData.coverUrl }} variant={hasCustomBg ? "glass-action" : "outline"} className="!text-text-primary" extraMenuItems={[
+                            <ShareButton type="playlist" entityId={decodedId} snapshot={{ title: viewData.title, coverUrl: viewData.coverUrl }} variant={hasCustomBg ? "glass-action" : "outline"} className="!text-text-primary" extraMenuItems={[
                               ...(isMobile ? [{
                                 id: "edit-order",
                                 icon: <LuPencil size={15} />,
@@ -1346,7 +1298,8 @@ function LibraryPlaylistContent() {
                     : `min-w-0 w-full flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden rounded-t-[14px] px-[8px] pt-[16px] pb-[24px] overscroll-contain ${currentTracks.length > 0 ? "bg-black/[0.03] dark:bg-white/[0.04] backdrop-blur-xl" : "bg-transparent"}`
                 }`}
                 style={{
-                  willChange: "scroll-position",
+                   willChange: "scroll-position",
+                   overflowAnchor: isMobile ? undefined : "none",
                   marginTop: isMobile ? undefined : 8,
                   paddingBottom:
                     isMobile
@@ -1430,31 +1383,35 @@ function LibraryPlaylistContent() {
                 <TrackSearchEmpty query={search.activeQuery} onClear={() => search.setQuery("")} />
               ) : trackView === "grid" && !isMobile && !selecting && !isPlaylistEditMode ? (
                 <div
-                  className="grid gap-x-[16px] gap-y-[18px] px-[8px] pb-[8px]"
+                   className={`grid gap-x-[16px] gap-y-[18px] px-[8px] pb-[8px] ${viewAnimating ? "lane-playlist-view-enter" : ""}`}
+                   onAnimationEnd={event => {
+                     if (event.target === event.currentTarget) setViewAnimating(false);
+                   }}
                   style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}
                 >
-                  {visibleTracks.slice(0, gridLimit).map(({ track, index }) => (
-                    <TrackGridCard
-                      key={track.playlistItemId ?? `${track.id}-${index}`}
-                      track={track}
-                      coverFallback={viewData.coverUrl}
-                      isCurrent={currentTrackId === track.id}
-                      playlistId={isLikesMode ? undefined : (decodedId ?? undefined)}
-                      playlistTitle={viewData.title}
-                      showLikeButton={!isLikesMode}
-                      onPlay={() =>
-                        track.onlyOnDevice
-                          ? toast(t("local.only_on_device_toast", { device: track.onlyOnDevice }), "info", {
-                              description: track.title,
-                            })
-                          : playerEngine.playTrack(
-                              track,
-                              playableTracks,
-                              decodedId ? `playlist:${decodedId}` : viewData.title,
-                              viewData.coverUrl,
-                            )
-                      }
-                    />
+                  {visibleTracks.slice(0, gridLimit).map(({ track, index }, viewIndex) => (
+                    <div key={track.playlistItemId ?? `${track.id}-${index}`} data-track-view-index={viewIndex} className="min-w-0">
+                      <TrackGridCard
+                        track={track}
+                        coverFallback={viewData.coverUrl}
+                        isCurrent={currentTrackId === track.id}
+                        playlistId={isLikesMode ? undefined : (decodedId ?? undefined)}
+                        playlistTitle={viewData.title}
+                        showLikeButton={!isLikesMode}
+                        onPlay={() =>
+                          track.onlyOnDevice
+                            ? toast(t("local.only_on_device_toast", { device: track.onlyOnDevice }), "info", {
+                                description: track.title,
+                              })
+                            : playerEngine.playTrack(
+                                track,
+                                playableTracks,
+                                decodedId ? `playlist:${decodedId}` : viewData.title,
+                                viewData.coverUrl,
+                              )
+                        }
+                      />
+                    </div>
                   ))}
                   {gridLimit < visibleTracks.length && (
                     <div ref={gridSentinelRef} className="col-span-full h-[1px]" aria-hidden />
@@ -1474,7 +1431,10 @@ function LibraryPlaylistContent() {
                 onPointerUp={selecting ? endSelectionDrag : undefined}
                 onPointerCancel={selecting ? endSelectionDrag : undefined}
                 onLostPointerCapture={selecting ? endSelectionDrag : undefined}
-                className="relative"
+                 className={`relative ${viewAnimating ? "lane-playlist-view-enter" : ""}`}
+                 onAnimationEnd={event => {
+                   if (event.target === event.currentTarget) setViewAnimating(false);
+                 }}
                 style={{
                   height: `${rowVirtualizer.getTotalSize()}px`,
                 }}
@@ -1568,7 +1528,8 @@ function LibraryPlaylistContent() {
                   );
 
                   return (
-                    <TrackItem
+                     <TrackItem
+                       viewIndex={virtualRow.index}
                       key={
                         track.playlistItemId ?? `${track.id}-${index}`
                       }
@@ -1646,16 +1607,7 @@ function LibraryPlaylistContent() {
             </div>
         )}
 
-        {!skeletonExited && (
-          <div
-            className={`col-start-1 row-start-1 w-full h-full z-10 transition-opacity duration-200 ease-out overflow-hidden pointer-events-none ${
-              isReady ? "opacity-0" : "opacity-100"
-            }`}
-            onTransitionEnd={() => setSkeletonExited(true)}
-          >
-            <PlaylistPageSkeleton />
-          </div>
-        )}
+        {!isReady && <div className="col-start-1 row-start-1 h-full overflow-hidden"><TrackListPageSkeleton library grid={trackView === "grid"} /></div>}
       </div>
       {selectionToolbar}
     </div>
@@ -1664,7 +1616,7 @@ function LibraryPlaylistContent() {
 
 export default function LibraryPlaylistPage() {
   return (
-    <Suspense fallback={<PlaylistPageSkeleton />}>
+    <Suspense fallback={<TrackListPageSkeleton library />}>
       <LibraryPlaylistContent />
     </Suspense>
   );

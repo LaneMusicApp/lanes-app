@@ -1,4 +1,4 @@
-import { compactPlaylistCover, getCustomPlaylistCover, getPlaylistCover, rememberServerCover } from "../services/playlistCovers";
+import { getPlaylistCover, migratePlaylistCover, rememberServerCover } from "../services/playlistCovers";
 import { canSyncCoverMarker, readCoverMarker, readLocalEntries, withCoverMarker, withLocalEntries } from "../services/playlistCoverMarker";
 import { buildLocalPlaylistEntry, localEntrySnapshot, localEntryToTrack } from "@/features/local/localPlaylistTracks";
 import { isLocalLikesPlaylist } from "@/features/local/localLikesSync";
@@ -259,18 +259,6 @@ function load(force = false): Promise<void> {
     for (const playlist of playlists) {
       const fromServer = readCoverMarker(playlist.description);
       rememberServerCover(playlist.id, fromServer);
-      const customCover = getCustomPlaylistCover(playlist.id);
-      if (customCover) {
-        // Older app versions kept user-picked covers locally. Compress and
-        // attach them to the playlist so every signed-in device can restore it.
-        void compactPlaylistCover(customCover)
-          .then((cover) => {
-            if (owner !== playlistLibraryOwner() || isPlaylistRemoved(playlist.id, owner)) return;
-            if (cover === fromServer || !canSyncCoverMarker(playlist.description, cover)) return;
-            return api.updatePlaylist(playlist.id, { description: withCoverMarker(playlist.description, cover) });
-          })
-          .catch(() => undefined);
-      }
       const local = getImportedPlaylistMeta(playlist.id)?.coverUrl;
       if (local && !fromServer && canSyncCoverMarker(playlist.description, local)) {
         // imported on this device before the cover was synced: send it up once
@@ -459,17 +447,7 @@ export function usePlaylist(id: string | null) {
         rememberServerCover(id, syncedCover);
         const playlistCover = getPlaylistCover(id, response.playlist.description);
         if (!playlistCover) void recoverSpotifyPlaylistCover(id);
-        const localCover = getCustomPlaylistCover(id) ?? getImportedPlaylistMeta(id)?.coverUrl;
-        if (localCover && localCover !== syncedCover) {
-          void compactPlaylistCover(localCover)
-            .then((cover) => {
-              if (cover !== syncedCover && canSyncCoverMarker(response.playlist.description, cover)) {
-                return api.updatePlaylist(id, { description: withCoverMarker(response.playlist.description, cover) });
-              }
-              return undefined;
-            })
-            .catch(() => undefined);
-        }
+        void migratePlaylistCover(id, syncedCover)?.catch(() => undefined);
 
         const coverCache = readCoverCache();
         coverCache[id] = {

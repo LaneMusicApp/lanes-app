@@ -11,7 +11,9 @@ const RTL = "blyrics-rtl";
 const SPLIT_ATTR = "data-lane-letters";
 const GLOW_ATTR = "data-lane-letter-glow";
 const LIT = "lane-ch-lit";
-const FINISH_HOLD_S = 0.65;
+// Clear the previous line as soon as its final word ends. A long hold leaves
+// two lyric lines visibly lit during normal line changes.
+const FINISH_HOLD_S = 0;
 const PREPARE_AHEAD_S = 0.18;
 const FRAME_MS = isLowEndDevice() ? 40 : 32;
 const MAX_PREPARED_LINES = 8;
@@ -192,6 +194,21 @@ export function attachLetterAnimation(host: LyricsHost): () => void {
 
   const frame = (timestamp: number) => {
     raf = requestAnimationFrame(frame);
+    if (host.closest(".lane-lyrics-viewport")?.getAttribute("data-playback-loading") === "true") {
+      for (const line of active) {
+        for (const word of line.words ?? []) {
+          if (word.glowing) {
+            word.glowing = false;
+            word.element.removeAttribute(GLOW_ATTR);
+          }
+          setCount(word, 0);
+        }
+      }
+      active.clear();
+      next.clear();
+      lastTime = NaN;
+      return;
+    }
     if (needsIndex) {
       indexLines();
       lastFrame = -Infinity;

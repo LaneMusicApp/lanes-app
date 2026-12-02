@@ -16,6 +16,10 @@ const localizedArtistNames = new Map([
   ["антонина петровна матвиенко", "tonya matvienko"],
 ]);
 
+const officialDisplayNames = new Map([
+  ["billie eilish", "Billie Eilish"],
+]);
+
 function normalizedArtistName(name: string): string {
   const normalized = normalize(name);
   return localizedArtistNames.get(normalized) ?? normalized;
@@ -76,6 +80,8 @@ export function rememberArtistDisplayName(id: string, catalogName: string, displ
 }
 
 export function nativeArtistName(id: string, name: string): string {
+  const official = officialDisplayNames.get(normalizedArtistName(name));
+  if (official) return official;
   const observed = observedArtistNames.get(id) ?? observedArtistNames.get(artistAliases.get(id) ?? "");
   return observed && (sameArtistName(name, observed.catalogName) || sameArtistName(name, observed.displayName))
     ? observed.displayName : name;

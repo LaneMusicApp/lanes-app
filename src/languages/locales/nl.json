@@ -75,6 +75,10 @@
     "sec": "sec"
   },
   "common": {
+    "dont_recommend_track": "Dit nummer niet aanbevelen",
+    "dont_recommend_artist": "Deze artiest niet aanbevelen",
+    "recommend_track_again": "Dit nummer weer aanbevelen",
+    "recommend_artist_again": "Deze artiest weer aanbevelen",
     "enterFullscreen": "Volledig scherm inschakelen",
     "show_more": "Laat meer zien",
     "pause": "Pauze",
@@ -669,6 +673,7 @@
     "reorder_track": "Nummer opnieuw ordenen"
   },
   "playlist": {
+    "cover_local_only": "De hoes is opgeslagen op dit apparaat. Synchroniseren is mislukt.",
     "description_too_long": "De beschrijving van de afspeellijst is te lang.",
     "likes_downloaded": "{done} of {total} gedownload",
     "select_tracks": "Nummers selecteren",
@@ -806,6 +811,11 @@
       "description": "Wachtrijgedrag, klikacties en audio-uitvoer."
     },
     "shortcuts": {
+      "volume_keys": "Volumetoetsen",
+      "volume_when_held": "Bij ingedrukt houden",
+      "volume_repeat": "Blijven aanpassen",
+      "volume_once": "Eén stap",
+      "volume_step": "Volumestap",
       "reset_all_success": "Alle sneltoetsen zijn teruggezet naar de standaardinstellingen.",
       "description": "Pas algemene systeembrede sneltoetsen en sneltoetsen voor de speler aan.",
       "global_section": "Systeembrede sneltoetsen",

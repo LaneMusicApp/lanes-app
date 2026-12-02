@@ -178,6 +178,7 @@ export function mapInnertubeArtistDetails(id: string, body: unknown): ArtistDeta
   const name = getText(header?.title);
   if (!name) return null;
   const monthlyListeners = parseMonthlyListeners(header);
+  const bio = getText(header?.description) ?? getText(findFirst(body, "musicDescriptionShelfRenderer")?.description);
   const cover = microformatCover(body, true) ?? coverFromThumbnail(header?.thumbnail, { isArtist: true });
   const releases = mapArtistReleases(body);
   return {
@@ -187,6 +188,7 @@ export function mapInnertubeArtistDetails(id: string, body: unknown): ArtistDeta
     verified: isVerifiedArtist(monthlyListeners),
     ...(cover ? { cover } : {}),
     ...(monthlyListeners ? { monthlyListeners } : {}),
+    ...(bio ? { bio } : {}),
     tracks: mapInnertubeBrowseTracks(body, [{ id, name }], true),
     albums: releases.albums,
     singles: releases.singles,

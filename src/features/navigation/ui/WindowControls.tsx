@@ -1,5 +1,5 @@
 import { useTranslation } from "@/languages";
-import { LuMaximize2, LuMinimize2, LuMinus, LuSquare, LuX } from "react-icons/lu";
+import { LuMaximize2, LuMinimize2, LuMinus, LuX } from "react-icons/lu";
 import { useIsContentTransparent } from "@/features/settings/store/customizationStore";
 import { useWindowState } from "../hooks/useWindowState";
 import { useWindowAnimationStore } from "@/shared/ui";
@@ -9,6 +9,26 @@ export interface WindowControlsProps {
   variant?: "default" | "glass" | "island";
   style?: React.CSSProperties;
   isFullscreen?: boolean;
+}
+
+function WindowGlyph({ kind }: { kind: "minimize" | "maximize" | "restore" | "close" }) {
+  const shape = {
+    minimize: <path d="M2.5 8h11" />,
+    maximize: <rect x="2.5" y="2.5" width="11" height="11" rx="2.2" />,
+    restore: (
+      <>
+        <rect x="2.5" y="5" width="8.5" height="8.5" rx="2" />
+        <path d="M5.5 2.5h6a2 2 0 0 1 2 2v6" />
+      </>
+    ),
+    close: <path d="m3 3 10 10M13 3 3 13" />,
+  }[kind];
+  return (
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {shape}
+    </svg>
+  );
 }
 
 // the window goes away right under the cursor (minimize / into the overlay), so
@@ -124,7 +144,7 @@ export default function WindowControls({
         data-no-window-drag
         data-no-tooltip="true"
         data-window-controls
-        className={`flex items-center h-[30px] min-h-[30px] max-h-[30px] box-border px-[2px] gap-0 rounded-lg pointer-events-auto transition-colors ${
+        className={`lane-window-controls flex items-center h-[30px] min-h-[30px] max-h-[30px] box-border px-[2px] rounded-lg pointer-events-auto transition-colors ${
           isFullscreen
             ? "lane-fs-window-controls text-white"
             : isGlass
@@ -166,7 +186,7 @@ export default function WindowControls({
           }`}
           aria-label={t("common.minimize")}
         >
-          <LuMinus size={13} />
+          <WindowGlyph kind="minimize" />
         </button>
         <button
           type="button"
@@ -187,7 +207,7 @@ export default function WindowControls({
           }`}
           aria-label={maximizeLabel}
         >
-          {exitFullscreenWithMaximize ? <LuMinimize2 size={12} /> : <LuSquare size={11} />}
+          <WindowGlyph kind={isWindowMaximized || isWindowFullScreen ? "restore" : "maximize"} />
         </button>
         <button
           type="button"
@@ -205,11 +225,9 @@ export default function WindowControls({
           }`}
           aria-label={t("common.close")}
         >
-          <LuX size={13} />
+          <WindowGlyph kind="close" />
         </button>
       </div>
     </div>
   );
 }
-
-

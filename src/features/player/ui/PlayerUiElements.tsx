@@ -65,6 +65,7 @@ export function PlayPauseIcon({ status }: { status: string }) {
 interface PlayerUiElementsProps {
   onDuration?: (duration: number) => void;
   onClose?: () => void;
+  layout?: "vertical" | "horizontal";
 }
 
 function PlaybackTimeline({ width }: { width: string }) {
@@ -76,6 +77,7 @@ function PlaybackTimeline({ width }: { width: string }) {
 export const PlayerUiElements = memo(function PlayerUiElements({
   onDuration: _onDuration,
   onClose,
+  layout = "vertical",
 }: PlayerUiElementsProps) {
   const player = usePlayerStore(useShallow(s => ({ currentTrack: s.currentTrack, queue: s.queue, currentIndex: s.currentIndex, status: s.status, repeat: s.repeat, shuffle: s.shuffle, playbackContext: s.playbackContext })));
 
@@ -191,9 +193,10 @@ export const PlayerUiElements = memo(function PlayerUiElements({
 
   const { t } = useTranslation();
 
+  const horizontal = layout === "horizontal" && !isMobile;
   const S = isMobile
     ? "min(80cqw, 40dvh, 336px)"
-    : "min(calc(100cqw - 44px), 54dvh, 460px)";
+    : horizontal ? "min(28dvh, 26vw, 340px)" : "min(calc(100cqw - 44px), 54dvh, 460px)";
   const iconButtonClass = "inline-flex size-11 items-center justify-center text-white opacity-70 transition-all duration-150 ease-out hover:opacity-100 active:scale-[0.94] shrink-0 border-none bg-transparent cursor-pointer";
   const likeButton = (
     <button
@@ -209,7 +212,11 @@ export const PlayerUiElements = memo(function PlayerUiElements({
   );
 
   return (
-    <>
+    <motion.div
+      layout
+      transition={{ layout: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } }}
+      className={horizontal ? "flex w-max max-w-full flex-row items-center justify-center gap-[clamp(24px,4vw,56px)]" : "flex flex-col"}
+    >
       {/* Artwork: grows with the window */}
       <div
         style={{ width: S, height: S, touchAction: "pan-y" }}
@@ -275,8 +282,9 @@ export const PlayerUiElements = memo(function PlayerUiElements({
         </AnimatePresence>
       </div>
 
+      <motion.div layout transition={{ layout: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } }} className={`flex min-w-0 flex-col items-center ${horizontal ? "shrink-0" : "mt-6"}`} style={horizontal ? { width: "min(46vw, 544px)" } : undefined}>
       {/* Track info */}
-      <div style={{ width: S }} className="flex min-w-0 items-center gap-3">
+      <div style={{ width: horizontal ? "100%" : S }} className="flex min-w-0 items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-[2px] text-left">
           <p
             className="m-0 text-[22px] leading-[1.2] font-[650] text-white flex items-center gap-[6px] max-w-full"
@@ -307,7 +315,7 @@ export const PlayerUiElements = memo(function PlayerUiElements({
       </div>
 
       {/* Timeline (Compact, with smooth spring pill, no thumb) */}
-      <PlaybackTimeline width={S} />
+      <PlaybackTimeline width={horizontal ? "100%" : S} />
 
       {/* Primary Playback Controls */}
       <div className={`flex items-center ${isMobile ? "gap-[clamp(5px,2.5cqw,15px)]" : "gap-[clamp(2px,1.5cqw,10px)]"}`}>
@@ -373,12 +381,14 @@ export const PlayerUiElements = memo(function PlayerUiElements({
 
       </div>
 
-      {!isMobile && (
+      {!isMobile && !horizontal && (
         <VolumePicker size="md" showThumb={false} trackClassName="!h-[6px]" fillColor="#fff"
           iconClassName="text-white/80 outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70"
           style={{ width: `min(204px, calc(${S} * 0.6))` }} />
       )}
-    </>
+      {horizontal && <div className="mt-5 flex w-full justify-center"><VolumePicker size="sm" showThumb={false} trackClassName="!h-[6px]" fillColor="#fff" style={{ width: "60%" }} /></div>}
+      </motion.div>
+    </motion.div>
   );
 });
 

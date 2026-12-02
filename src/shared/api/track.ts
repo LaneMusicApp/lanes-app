@@ -118,6 +118,7 @@ export function toClientTrack(source: any): Track {
     coverUrl,
     durationMs: source.durationMs ?? source.duration_ms ?? 0,
     playCount: source.playCount ?? 0,
+    ...(Number.isFinite(source.plays) && source.plays >= 0 ? { plays: source.plays } : {}),
     explicit: source.explicit,
     musicVideoType: typeof source.musicVideoType === "string" ? source.musicVideoType : undefined,
     ...(source.catalogUnavailable === true ? { catalogUnavailable: true } : {}),

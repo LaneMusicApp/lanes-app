@@ -203,15 +203,25 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const lite = isNativeApp() || window.innerWidth < 700;
     const weak = weakDevice;
-    const frameMs = weak ? 66 : lite ? 50 : 0;
+    const frameMs = weak ? 66 : lite ? 50 : 1000 / 60;
     const curvePoints = weak ? 32 : lite ? 40 : 72;
     const gradientStops = weak ? 10 : lite ? 14 : 36;
+    const directions = Array.from({ length: curvePoints }, (_, i) => {
+      const angle = (i / curvePoints) * Math.PI * 2;
+      return { angle, x: Math.cos(angle), y: Math.sin(angle) * 0.9 };
+    });
+    const pointX = new Float64Array(curvePoints);
+    const pointY = new Float64Array(curvePoints);
+    const lightStops = new Float64Array(gradientStops + 1);
+    let lightTime = Number.NaN;
     const tracker = new BeatTracker();
     let palette: VibePalette = live.current.target;
     let raf = 0;
     let scrollResumeTimer: ReturnType<typeof setTimeout> | null = null;
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    let needsResize = false;
     let last = performance.now();
-    let lastDraw = 0;
+    let nextDraw = 0;
     let time = Math.random() * 100;
     let visible = true;
     let scrolling = false;
@@ -241,7 +251,14 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
       sizeCanvas(silkCanvas, silkScale);
     };
     resize();
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(() => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        resizeTimer = null;
+        needsResize = true;
+        syncAnimation();
+      }, 100);
+    });
     ro.observe(glowCanvas);
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
@@ -256,27 +273,22 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
     };
 
     /** one smooth closed curve (quadratic through midpoints: no corners) */
-    const strand = (c: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number, b: number) => {
+    const strand = (cx: number, cy: number, r: number, t: number, b: number) => {
       const n = curvePoints;
-      const pts: [number, number][] = [];
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        const rr = r * ringRadius(a, t, b);
-        pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.9]);
+        const { angle, x, y } = directions[i];
+        const radius = r * ringRadius(angle, t, b);
+        pointX[i] = cx + x * radius;
+        pointY[i] = cy + y * radius;
       }
-      c.beginPath();
-      const mid = (i: number) => {
-        const [x0, y0] = pts[i % n];
-        const [x1, y1] = pts[(i + 1) % n];
-        return [(x0 + x1) / 2, (y0 + y1) / 2] as const;
-      };
-      const [sx, sy] = mid(n - 1);
-      c.moveTo(sx, sy);
+      const path = new Path2D();
+      path.moveTo((pointX[n - 1] + pointX[0]) / 2, (pointY[n - 1] + pointY[0]) / 2);
       for (let i = 0; i < n; i++) {
-        const [mx, my] = mid(i);
-        c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        const next = (i + 1) % n;
+        path.quadraticCurveTo(pointX[i], pointY[i], (pointX[i] + pointX[next]) / 2, (pointY[i] + pointY[next]) / 2);
       }
-      c.closePath();
+      path.closePath();
+      return path;
     };
 
     /** colour that brightens and fades around the circle, smoothly (conic gradient) */
@@ -284,8 +296,12 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
       if (typeof c.createConicGradient !== "function") return rgba(color(0.7), alpha * 0.7);
       const g = c.createConicGradient(0, cx, cy);
       const stops = gradientStops;
+      if (lightTime !== t) {
+        lightTime = t;
+        for (let i = 0; i <= stops; i++) lightStops[i] = light((i / stops) * Math.PI * 2, t);
+      }
       for (let i = 0; i <= stops; i++) {
-        const k = light((i / stops) * Math.PI * 2, t);
+        const k = lightStops[i];
         g.addColorStop(i / stops, rgba(color(k), Math.min(1, alpha * k)));
       }
       return g;
@@ -300,11 +316,15 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
     function frame(now: number) {
       raf = 0;
       if (!canAnimate()) return;
-      if (frameMs && now - lastDraw < frameMs) {
+      if (now + 1 < nextDraw) {
         raf = requestAnimationFrame(frame);
         return;
       }
-      lastDraw = now;
+      nextDraw = Math.max(nextDraw + frameMs, now);
+      if (needsResize) {
+        needsResize = false;
+        resize();
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
@@ -347,21 +367,18 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
         gc.fillRect(px - R, py - R, R * 2, R * 2);
       }
       // a broad band of light along the edge of the dark shape
-      strand(gc, cx, cy, R * 1.02, time + 0.6, b);
       gc.strokeStyle = lit(gc, cx, cy, time, (k) => blend(main, hi, k), 1);
       gc.lineWidth = R * 0.34;
-      gc.stroke();
+      gc.stroke(strand(cx, cy, R * 1.02, time + 0.6, b));
       if (pulse > 0.02) {
         // the like: a wave of light running outward
-        strand(gc, cx, cy, R * (1.1 + (1 - pulse) * 0.6), time, 0);
         gc.strokeStyle = rgba(hi, pulse);
         gc.lineWidth = R * 0.18;
-        gc.stroke();
+        gc.stroke(strand(cx, cy, R * (1.1 + (1 - pulse) * 0.6), time, 0));
       }
       gc.globalCompositeOperation = "destination-out";
-      strand(gc, cx, cy, R * 0.92, time, b);
       gc.fillStyle = "rgba(0,0,0,0.97)";
-      gc.fill();
+      gc.fill(strand(cx, cy, R * 0.92, time, b));
       gc.globalCompositeOperation = "source-over";
 
       // Fine neon tubes with a white-hot core and a blurred bloom layer.
@@ -384,19 +401,18 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
         const fade = 1 - spread * 0.72;
         const thick = i % 3 === 0 ? 1.6 : 1; // a few stronger tubes among fine threads
 
-        strand(bc, ox, oy, r, t, b);
-        bc.strokeStyle = lit(bc, cx, cy, t, (k) => blend(main, hi, k * 0.6), 0.75 * fade);
-        bc.lineWidth = 10 * thick;
-        bc.stroke();
+        const path = strand(ox, oy, r, t, b);
+        bc.strokeStyle = lit(bc, cx, cy, t, (k) => blend(main, hi, k * 0.6), 0.95 * fade);
+        bc.lineWidth = 14 * thick;
+        bc.stroke(path);
 
-        strand(sc, ox, oy, r, t, b);
         sc.strokeStyle = lit(sc, cx, cy, t, (k) => blend(main, hi, k), 0.9 * fade);
         sc.lineWidth = 3.2 * thick;
-        sc.stroke();
+        sc.stroke(path);
         // white-hot core
         sc.strokeStyle = lit(sc, cx, cy, t, (k) => blend(hi, white, k), 0.95 * fade);
         sc.lineWidth = 1.4 * thick;
-        sc.stroke();
+        sc.stroke(path);
       }
       sc.globalCompositeOperation = "source-over";
       bc.globalCompositeOperation = "source-over";
@@ -405,7 +421,7 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
     }
 
     function canAnimate() {
-      return visible && isWindowVisible() && document.hasFocus() && !scrolling && !live.current.covered;
+      return visible && isWindowVisible() && !scrolling && !live.current.covered;
     }
 
     function syncAnimation() {
@@ -414,6 +430,7 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
         raf = 0;
       } else if (!raf) {
         last = performance.now();
+        nextDraw = last;
         raf = requestAnimationFrame(frame);
       }
     }
@@ -439,6 +456,7 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
     return () => {
       cancelAnimationFrame(raf);
       if (scrollResumeTimer) clearTimeout(scrollResumeTimer);
+      if (resizeTimer) clearTimeout(resizeTimer);
       ro.disconnect();
       io.disconnect();
       resumeRef.current = () => {};
@@ -593,6 +611,7 @@ export default function MyVibeHero({ liked, recent, trending, expanded = false, 
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label={t("home.vibe.settings")}
+            data-tooltip={t("home.vibe.settings")}
             className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[12px] border-0 bg-bg-toolbox-active text-text-primary hover:bg-border-alpha-33 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Settings6Line size={18} />

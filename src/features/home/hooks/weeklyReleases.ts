@@ -7,6 +7,10 @@ const DAY_MS = 86_400_000;
 
 export type ReleaseArtist = { id?: string; name: string };
 
+export function shouldTryReleasePlayback(release: Pick<PopularAlbumItem, "albumType" | "totalTracks">): boolean {
+  return !/^(?:e\.?p\.?|episode)$/i.test(release.albumType.trim()) && release.totalTracks <= 1;
+}
+
 export function likedReleaseArtists(tracks: Track[]): ReleaseArtist[] {
   const byId = new Map<string, ReleaseArtist>();
   const byName = new Map<string, ReleaseArtist>();

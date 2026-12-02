@@ -75,6 +75,10 @@
     "sec": "sek"
   },
   "common": {
+    "dont_recommend_track": "Nedoporučovat tuto skladbu",
+    "dont_recommend_artist": "Nedoporučovat tohoto interpreta",
+    "recommend_track_again": "Znovu doporučovat tuto skladbu",
+    "recommend_artist_again": "Znovu doporučovat tohoto interpreta",
     "enterFullscreen": "Přejít na celou obrazovku",
     "show_more": "Zobrazit více",
     "pause": "Pauza",
@@ -669,6 +673,7 @@
     "reorder_track": "Změnit pořadí skladby"
   },
   "playlist": {
+    "cover_local_only": "Obal je uložený v tomto zařízení. Nepodařilo se ho synchronizovat.",
     "description_too_long": "Popis playlistu je příliš dlouhý.",
     "likes_downloaded": "{done} z {total} staženo",
     "select_tracks": "Vyberte skladby",
@@ -806,6 +811,11 @@
       "description": "Chování ve frontě, akce kliknutí a zvukový výstup."
     },
     "shortcuts": {
+      "volume_keys": "Klávesy hlasitosti",
+      "volume_when_held": "Při podržení klávesy",
+      "volume_repeat": "Měnit dál",
+      "volume_once": "Jeden krok",
+      "volume_step": "Krok hlasitosti",
       "reset_all_success": "Všechny klávesové zkratky byly obnoveny na výchozí nastavení.",
       "description": "Přizpůsobte si globální klávesové zkratky pro celý systém a hráče.",
       "global_section": "Globální zkratky (v celém systému)",

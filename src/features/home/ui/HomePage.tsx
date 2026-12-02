@@ -1,5 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
-import { warmTrackTags } from "@/features/library/services/trackTags";
+import { useMemo, useState } from "react";
 import LikedCover from "@/features/library/ui/LikedCover";
 import { useNavigate } from "react-router-dom";
 import PopularTracksSection from "./PopularTracksSection";
@@ -35,20 +34,20 @@ export default function HomePage() {
   const hasCustomBg = useIsContentTransparent();
   const { data: likedData, isLoading: likedLoading } = useLikedTracks();
 
-  const { data: popularItems } = usePopular(100);
-  const { data: popularTracksOnly } =
+  const { data: popularItems, isLoading: popularLoading } = usePopular(100);
+  const { data: popularTracksOnly, isLoading: recentChartsLoading } =
     usePopularTracksOnly(20);
-  const { data: popularTracksAllTime } =
+  const { data: popularTracksAllTime, isLoading: allTimeLoading } =
     usePopularTracksAllTime(20);
   const { data: recentlyPlayed } =
     useRecentlyPlayed(20);
   const { data: dailyMixes } = useDailyMixes();
   const { items: newReleases, isLoading: releasesLoading, hasError: releasesError } = useNewReleases(likedData.tracks, likedLoading);
 
-  const popularAlbums =
-    popularItems?.filter((it) => it.type === "album") ?? [];
-  const popularPlaylists =
-    popularItems?.filter((it) => it.type === "playlist") ?? [];
+  const popularAlbums = useMemo(() => popularItems?.filter((it) => it.type === "album") ?? [], [popularItems]);
+  const popularPlaylists = useMemo(() => popularItems?.filter((it) => it.type === "playlist") ?? [], [popularItems]);
+  const likedThumbs = useMemo(() => likedData.tracks
+    .filter(track => Boolean(track.coverUrl)).slice(0, 3).map(track => track.coverUrl!), [likedData.tracks]);
 
   // seeds for "My Vibe"
   const vibeRecent = useMemo(
@@ -62,13 +61,6 @@ export default function HomePage() {
       ),
     [popularTracksOnly, popularTracksAllTime],
   );
-
-  // liked songs get their tags (genre, pace) in the background from the start
-  useEffect(() => {
-    if (!likedData?.tracks?.length) return;
-    const timer = setTimeout(() => warmTrackTags(likedData.tracks), 1800);
-    return () => clearTimeout(timer);
-  }, [likedData?.tracks]);
 
   // desktop: "My Vibe" can fill the whole page (arrow next to its settings)
   const [vibeExpanded, setVibeExpanded] = useState(false);
@@ -119,10 +111,7 @@ export default function HomePage() {
                     sub: likedLoading
                       ? `${t("common.loading")} · ${t("common.songs", { count: likedData.total })}`
                       : `${likedData.total} ${likedData.total === 1 ? t("library.song") : t("library.songs")}`,
-                    thumbs: likedData.tracks
-                      .filter((tr) => Boolean(tr.coverUrl))
-                      .slice(0, 3)
-                      .map((tr) => tr.coverUrl!),
+                     thumbs: likedThumbs,
                   },
                   {
                     key: "history",
@@ -195,49 +184,53 @@ export default function HomePage() {
             title={t("home.newReleases")}
             icon={<AlbumFill className="w-5 h-5 text-sky-400" />}
             items={newReleases}
-            emptyMessage={releasesLoading
-              ? t("common.loading")
-              : releasesError ? t("home.newReleasesError") : t("home.newReleasesEmpty")}
+            loading={releasesLoading}
+            playSingles
+            emptyMessage={releasesError ? t("home.newReleasesError") : t("home.newReleasesEmpty")}
           />
 
           {/* Listening Right Now (Trending Chart) */}
-          {popularTracksOnly && popularTracksOnly.length > 0 && (
+          {(recentChartsLoading || !!popularTracksOnly?.length) && (
             <PopularTracksSection
               title={t("home.whatEveryonesOn")}
               icon={<FireFill className="w-5 h-5 text-amber-500" />}
-              items={popularTracksOnly}
+              items={popularTracksOnly ?? []}
+              loading={recentChartsLoading}
               showTrackStats
               headingMarginTop="mt-[22px]"
             />
           )}
 
           {/* Most Listened of All Time */}
-          {popularTracksAllTime && popularTracksAllTime.length > 0 && (
+          {(allTimeLoading || !!popularTracksAllTime?.length) && (
             <PopularTracksSection
               title={t("home.mostListened")}
               icon={<TrophyFill className="w-5 h-5 text-yellow-500" />}
-              items={popularTracksAllTime}
+              items={popularTracksAllTime ?? []}
+              loading={allTimeLoading}
               showTrackStats
               headingMarginTop="mt-[22px]"
             />
           )}
 
           {/* Top Albums */}
-          {popularAlbums && popularAlbums.length > 0 && (
+          {(popularLoading || popularAlbums.length > 0) && (
             <PopularTracksSection
               title={t("home.popularAlbums")}
               icon={<AlbumFill className="w-5 h-5 text-emerald-400" />}
               items={popularAlbums}
+              loading={popularLoading}
               headingMarginTop="mt-[22px]"
             />
           )}
 
           {/* Popular Playlists */}
-          {popularPlaylists && popularPlaylists.length > 0 && (
+          {(popularLoading || popularPlaylists.length > 0) && (
             <PopularTracksSection
               title={t("home.popularPlaylists")}
               icon={<PlaylistFill className="w-5 h-5 text-rose-400" />}
               items={popularPlaylists}
+              loading={popularLoading}
               headingMarginTop="mt-[22px]"
             />
           )}

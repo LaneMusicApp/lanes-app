@@ -12,9 +12,8 @@ import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useModalStore } from "../../store/modalStore";
 import { useImportStore } from "../../store/importStore";
-import { api, resolveApiErrorMessage } from "@/shared/api";
-import { imageFileToCover, setPlaylistCover } from "../../services/playlistCovers";
-import { canSyncCoverMarker, withCoverMarker } from "../../services/playlistCoverMarker";
+import { resolveApiErrorMessage } from "@/shared/api";
+import { imageFileToCover, setPlaylistCover, syncPlaylistCover } from "../../services/playlistCovers";
 import { diag } from "@/shared/platform/diag";
 import { nativePlatform } from "@/shared/platform/native";
 import { detectImportSource } from "../../services/import/detectImportSource";
@@ -104,17 +103,15 @@ export default function CreatePlaylistModal() {
       });
       if (cover) {
         try {
-          setPlaylistCover(playlist.id, cover, { notify: false });
-          diag(`[Lane][PlaylistCover] syncing newly created cover ${JSON.stringify({ playlistId: playlist.id, bytes: cover.length })}`);
-          if (canSyncCoverMarker(playlist.description, cover)) {
-            await api.updatePlaylist(playlist.id, { description: withCoverMarker(playlist.description, cover) });
-            diag(`[Lane][PlaylistCover] new cover sync complete ${JSON.stringify({ playlistId: playlist.id })}`);
-          } else {
-            diag(`[Lane][PlaylistCover] new cover kept locally; description limit reached ${JSON.stringify({ playlistId: playlist.id })}`);
-          }
+          await syncPlaylistCover(playlist.id, cover);
         } catch (error) {
           diag(`[Lane][PlaylistCover] new cover sync failed ${JSON.stringify({ playlistId: playlist.id, error: error instanceof Error ? error.message : String(error) })}`);
-          // The playlist is already created; a storage failure must not undo it.
+          try {
+            setPlaylistCover(playlist.id, cover, { notify: false });
+            toast(t("playlist.cover_local_only"), "info");
+          } catch {
+            toast(t("playlist.cover_failed"), "error");
+          }
         }
       }
       notifyLibraryChanged();

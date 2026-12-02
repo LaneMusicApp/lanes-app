@@ -75,6 +75,10 @@
     "sec": "s"
   },
   "common": {
+    "dont_recommend_track": "No recomendar esta canción",
+    "dont_recommend_artist": "No recomendar este artista",
+    "recommend_track_again": "Volver a recomendar esta canción",
+    "recommend_artist_again": "Volver a recomendar este artista",
     "enterFullscreen": "Entrar en pantalla completa",
     "show_more": "Mostrar más",
     "pause": "Pausa",
@@ -658,6 +662,7 @@
     "reorder_track": "Reordenar canción"
   },
   "playlist": {
+    "cover_local_only": "La portada se guardó en este dispositivo. No se pudo sincronizar.",
     "description_too_long": "La descripción de la lista es demasiado larga.",
     "likes_downloaded": "{done} de {total} descargadas",
     "select_tracks": "Seleccionar canciones",
@@ -1268,6 +1273,11 @@
       "open_folder": "Abrir carpeta de guardado"
     },
     "shortcuts": {
+      "volume_keys": "Teclas de volumen",
+      "volume_when_held": "Al mantener pulsada la tecla",
+      "volume_repeat": "Seguir cambiando",
+      "volume_once": "Un paso",
+      "volume_step": "Paso de volumen",
       "reset_all_success": "Se han restaurado todos los atajos de teclado predeterminados.",
       "description": "Personaliza los atajos de teclado globales del sistema y del reproductor.",
       "global_section": "Atajos globales (en todo el sistema)",

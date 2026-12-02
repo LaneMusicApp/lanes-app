@@ -49,11 +49,13 @@ export function mapSoundCloudCatalogTrack(rawTrack: unknown): ApiTrack | null {
   const artist = mapSoundCloudArtist(track.user);
   const publisher = asRecord(track.publisher_metadata);
   const cover = soundCloudCover(track.artwork_url) ?? soundCloudCover(asRecord(track.user)?.avatar_url);
+  const plays = numberValue(track.playback_count);
   return {
     id: soundCloudTrackId(id),
     title,
     artists: artist ? [artist] : [],
     durationMs: numberValue(track.duration) ?? 0,
+    ...(plays !== undefined && plays >= 0 ? { plays } : {}),
     ...(cover ? { cover } : {}),
     ...(publisher?.explicit === true ? { explicit: true } : {}),
   };

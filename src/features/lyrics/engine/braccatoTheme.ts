@@ -1,6 +1,6 @@
 export const braccatoThemeCss = `
 .blyrics-container {
-  --blyrics-font-family: "Satoshi", var(--font-inter), system-ui, sans-serif;
+  --blyrics-font-family: var(--font-inter), system-ui, sans-serif;
   --blyrics-font-size: 2rem;
   --blyrics-font-weight: 600;
   --blyrics-line-height: 1.4;
@@ -36,15 +36,14 @@ export const braccatoThemeCss = `
   transform: none !important;
 }
 
-.blyrics--word[data-long-word],
-.blyrics--word[data-long-word]::after,
-.blyrics--word[data-long-word] > .blyrics-word-highlight {
-  --blyrics-glow-color: color(display-p3 1 1 1 / 1);
-  --blyrics-highlight-color: color(display-p3 1 1 1 / 1);
-  transform: none !important;
+.lane-lyrics-viewport[data-lyrics-mode="karaoke"] .blyrics-word-highlight:not([data-lane-letters]) {
+  --blyrics-glow-color: rgb(228 236 255 / 75%);
 }
 
 /* Lane's original letter sweep. Unsplit words keep Braccato's own highlight. */
+.lane-lyrics-viewport[data-playback-loading="true"] .blyrics--active {
+  color: var(--blyrics-lyric-inactive-color) !important;
+}
 .blyrics-word-highlight[data-lane-letters] {
   background-image: none !important;
   color: transparent;

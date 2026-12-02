@@ -1,8 +1,9 @@
 import ShareButton from "@/shared/ui/ShareButton";
+import { sameArtistName } from "@/shared/media/artistIdentity";
 import { useIsMobile } from "@/shared/hooks/useIsMobile";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useState, useMemo, useRef, Suspense } from "react";
-import CollectionPageSkeleton from "./CollectionPageSkeleton";
+import TrackListPageSkeleton from "@/shared/ui/TrackListPageSkeleton";
 import {
   AddLine,
   PlayFill,
@@ -83,73 +84,8 @@ function CollectionContent() {
       ? savedAlbums.some((album) => album.id === decodedId)
       : savedPlaylists.some((playlist) => playlist.id === decodedId);
 
-  const [imagesLoaded, setImagesLoaded] = useState(false);
-  const [skeletonExited, setSkeletonExited] = useState(false);
-
-  const urlsToPreload = useMemo(() => {
-    if (!data) return [];
-    const urls = new Set<string>();
-    if (data.coverUrl) urls.add(data.coverUrl);
-    return Array.from(urls);
-  }, [data]);
-
-  useEffect(() => {
-    if (loading || !data) {
-      setImagesLoaded(false);
-      setSkeletonExited(false);
-      return;
-    }
-    if (urlsToPreload.length === 0) {
-      setImagesLoaded(true);
-      return;
-    }
-    let active = true;
-    let settled = false;
-    const timer = setTimeout(() => {
-      if (active && !settled) {
-        settled = true;
-        setImagesLoaded(true);
-      }
-    }, 150);
-
-    const promises = urlsToPreload.map(
-      (url) =>
-        new Promise<void>((resolve) => {
-          const img = new Image();
-          img.src = url;
-          if (img.complete) {
-            resolve();
-            return;
-          }
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-        }),
-    );
-
-    Promise.all(promises).then(() => {
-      if (active && !settled) {
-        settled = true;
-        clearTimeout(timer);
-        setImagesLoaded(true);
-      }
-    });
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [loading, data, urlsToPreload]);
-
-  const isReady = !loading && !!data && imagesLoaded;
-
-  useEffect(() => {
-    if (isReady && !skeletonExited) {
-      const timer = setTimeout(() => {
-        setSkeletonExited(true);
-      }, 250);
-      return () => clearTimeout(timer);
-    }
-  }, [isReady, skeletonExited]);
+  const isReady = !loading && !!data;
+  const albumArtists = data?.artists?.map(artist => artist.name).join(", ") || data?.author;
 
   const playbackContext = id ? `${entityType}:${decodedId}` : (data?.title || null);
 
@@ -535,20 +471,15 @@ function CollectionContent() {
                         <TrackSearchButton search={search} glass={hasCustomBg} disabled={!data || data.tracks.length === 0} />
 
                         {!isDailyMix && (
-                          <ShareButton menu type={type} entityId={decodedId} snapshot={{ title: data.title, subtitle: data.author, coverUrl: data.coverUrl }} extraMenuItems={[
-                            {
-                                id: "library",
-                                icon: inLibrary ? (
-                                  <FolderCheckFill size={16} />
-                                ) : (
-                                  <NewFolderLine size={16} />
-                                ),
-                                label: inLibrary
-                                  ? t("common.remove_from_library")
-                                  : t("common.save_to_library"),
-                                onClick: handleSaveToLibrary,
-                            },
-                          ]} />
+                          <>
+                            <Button size="icon" variant={hasCustomBg ? "glass-action" : "outline"} onClick={handleSaveToLibrary}
+                              aria-label={t(inLibrary ? "common.remove_from_library" : "common.save_to_library")}
+                              title={t(inLibrary ? "common.remove_from_library" : "common.save_to_library")}>
+                              {inLibrary ? <FolderCheckFill size={16} /> : <NewFolderLine size={16} />}
+                            </Button>
+                            <ShareButton type={type} entityId={decodedId} variant={hasCustomBg ? "glass-action" : "outline"}
+                              snapshot={{ title: data.title, subtitle: data.author, coverUrl: data.coverUrl }} />
+                          </>
                         )}
                       </div>
                     </div>
@@ -590,7 +521,8 @@ function CollectionContent() {
                       key={track.id}
                        id={track.catalogUnavailable ? undefined : track.id}
                       title={track.title}
-                      artists={track.artists}
+                       artists={track.artists}
+                       hideArtists={isAlbum && !!albumArtists && sameArtistName(track.artists, albumArtists)}
                       artistId={track.artistId}
                       artistList={track.artistList}
                       coverUrl={track.coverUrl || data.coverUrl}
@@ -630,25 +562,17 @@ function CollectionContent() {
           </div>
         )}
 
-        {/* Direct Crossfade Skeleton Layer */}
-        {!skeletonExited && (
-          <div
-            className={`col-start-1 row-start-1 w-full h-full z-10 transition-opacity duration-200 ease-out overflow-hidden pointer-events-none ${
-              isReady ? "opacity-0" : "opacity-100"
-            }`}
-            onTransitionEnd={() => setSkeletonExited(true)}
-          >
-            <CollectionPageSkeleton isAlbum={isAlbum} mixSidebar={mixSidebar} />
-          </div>
-        )}
+        {!isReady && <div className="col-start-1 row-start-1 h-full overflow-hidden"><TrackListPageSkeleton isAlbum={isAlbum} mixSidebar={mixSidebar} /></div>}
       </div>
     </div>
   );
 }
 
 export default function CollectionPage() {
+  const [params] = useSearchParams();
+  const isAlbum = params.get("type") !== "playlist";
   return (
-    <Suspense fallback={<CollectionPageSkeleton />}>
+    <Suspense fallback={<TrackListPageSkeleton isAlbum={isAlbum} />}>
       <CollectionContent />
     </Suspense>
   );

@@ -75,6 +75,10 @@
     "sec": "sn"
   },
   "common": {
+    "dont_recommend_track": "Bu parçayı önerme",
+    "dont_recommend_artist": "Bu sanatçıyı önerme",
+    "recommend_track_again": "Bu parçayı tekrar öner",
+    "recommend_artist_again": "Bu sanatçıyı tekrar öner",
     "enterFullscreen": "Tam ekrana geç",
     "show_more": "Daha fazla göster",
     "pause": "Duraklat",
@@ -658,6 +662,7 @@
     "reorder_track": "Parçayı taşı"
   },
   "playlist": {
+    "cover_local_only": "Kapak bu cihaza kaydedildi. Eşitlenemedi.",
     "description_too_long": "Çalma listesinin açıklaması çok uzun.",
     "likes_downloaded": "{total} parçadan {done} tanesi indirildi",
     "select_tracks": "Parçaları seç",
@@ -795,6 +800,11 @@
       "description": "Sıra davranışı, tıklama eylemleri ve ses çıkışı."
     },
     "shortcuts": {
+      "volume_keys": "Ses tuşları",
+      "volume_when_held": "Tuşu basılı tutunca",
+      "volume_repeat": "Değiştirmeye devam et",
+      "volume_once": "Tek adım",
+      "volume_step": "Ses düzeyi adımı",
       "reset_all_success": "Tüm klavye kısayolları varsayılan ayarlarına döndürüldü.",
       "description": "Sistem genelindeki ve oynatıcıdaki klavye kısayollarını özelleştir.",
       "global_section": "Genel Kısayollar (Sistem genelinde)",

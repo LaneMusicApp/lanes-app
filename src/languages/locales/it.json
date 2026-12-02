@@ -75,6 +75,10 @@
     "sec": "s"
   },
   "common": {
+    "dont_recommend_track": "Non consigliare questo brano",
+    "dont_recommend_artist": "Non consigliare questo artista",
+    "recommend_track_again": "Consiglia di nuovo questo brano",
+    "recommend_artist_again": "Consiglia di nuovo questo artista",
     "enterFullscreen": "Attiva schermo intero",
     "show_more": "Mostra altro",
     "pause": "Pausa",
@@ -658,6 +662,7 @@
     "reorder_track": "Riordina brano"
   },
   "playlist": {
+    "cover_local_only": "Copertina salvata su questo dispositivo. Impossibile sincronizzarla.",
     "description_too_long": "La descrizione della playlist è troppo lunga.",
     "likes_downloaded": "{done} di {total} scaricati",
     "select_tracks": "Seleziona brani",
@@ -795,6 +800,11 @@
       "description": "Comportamento della coda, azioni al clic e uscita audio."
     },
     "shortcuts": {
+      "volume_keys": "Tasti del volume",
+      "volume_when_held": "Quando tieni premuto il tasto",
+      "volume_repeat": "Continua a cambiare",
+      "volume_once": "Un solo passo",
+      "volume_step": "Passo del volume",
       "reset_all_success": "Tutte le scorciatoie da tastiera sono state ripristinate.",
       "description": "Personalizza le scorciatoie da tastiera globali e del player.",
       "global_section": "Scorciatoie globali (di sistema)",

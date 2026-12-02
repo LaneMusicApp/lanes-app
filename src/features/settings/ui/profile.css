@@ -10,7 +10,12 @@
 .lane-profile-banner-upload { display: block; width: 100%; border: 0; padding: 0; }
 .lane-profile-upload-hint { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; padding: 10px; background: #0009; color: #fff; opacity: 0; transition: opacity .18s ease; font-size: 12px; text-align: center; pointer-events: none; }
 .lane-profile-avatar-editor { flex-shrink: 0; }
+.lane-profile-avatar-wrap { position: relative; flex-shrink: 0; }
+.lane-profile-share-avatar { position: absolute; right: 2px; bottom: 2px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 2px solid var(--profile-surface) !important; border-radius: 50%; background: var(--profile-control); color: var(--text-primary); }
+.lane-profile-share-avatar:hover:not(:disabled) { filter: brightness(1.15); }
+.lane-profile .lane-profile-share-avatar:disabled { opacity: 1; }
 .lane-profile-avatar-upload { display: block; position: relative; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.lane-profile .lane-profile-avatar-upload:disabled { opacity: 1; }
 .lane-profile-avatar-upload .lane-profile-upload-hint { border-radius: 50%; inset: 5px; font-size: 10px; }
 .lane-profile-banner-upload:focus-visible .lane-profile-upload-hint, .lane-profile-avatar-upload:focus-visible .lane-profile-upload-hint { opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
@@ -104,10 +109,11 @@
 .lane-profile-field input:focus, .lane-profile-field textarea:focus { border-color: var(--text-tertiary); }
 .lane-profile-field input::placeholder, .lane-profile-field textarea::placeholder { color: var(--text-tertiary); }
 .lane-profile-field textarea { min-height: 100px; resize: none; overflow: hidden; line-height: 1.5; }
-.lane-profile-privacy { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 4px; }
+.lane-profile-privacy { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; padding: 18px 20px; border-radius: 16px; background: var(--profile-surface); }
 .lane-profile-privacy > div { min-width: 0; }
 .lane-profile-privacy strong { font-size: 14px; font-weight: 600; }
 .lane-profile-privacy p { margin: 5px 0 0; color: var(--text-tertiary); font-size: 12px; line-height: 1.6; }
+.lane-profile-identity h2[contenteditable="true"], .lane-profile-identity p[contenteditable="true"], .lane-profile-bio[contenteditable="true"] { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)); border-radius: 4px; outline: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--text-primary) 8%, var(--bg-primary)); }
 .lane-profile-editor-footer { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .lane-profile-editor-banner { height: 120px; border-radius: 16px; }
 .lane-profile-look h4 { font-size: 14px; margin: 20px 0 0; }

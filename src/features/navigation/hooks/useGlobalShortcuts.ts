@@ -1,19 +1,15 @@
 import { useEffect, useRef } from "react";
 import { playerEngine, usePlayerStore, toVolumeGain, toVolumeLevel } from "@/features/player";
 import { DEFAULT_SEARCH_ALTERNATE, DEFAULT_SHORTCUTS, useShortcutsStore, matchesShortcut } from "@/features/shortcuts";
+import { stepShortcutVolume } from "@/features/shortcuts/store/shortcutsStore";
 import {
   isBlockingOverlayOpen,
   isKeyHandledByFocusedControl,
   isTypingTarget,
 } from "../utils/shortcutGuards";
 
-const VOLUME_STEP = 0.05;
 const SEEK_STEP_MS = 5_000;
 const DEFAULT_UNMUTE_LEVEL = 0.7;
-
-function roundToPercent(level: number): number {
-  return Math.round(level * 100) / 100;
-}
 
 const REPEATABLE_CODES = new Set([
   "ArrowUp",
@@ -63,7 +59,9 @@ export function useGlobalShortcuts(options: GlobalShortcutsOptions): void {
       }
 
       const { code } = event;
-      if (event.repeat && !REPEATABLE_CODES.has(code)) return;
+      const { mainApp } = useShortcutsStore.getState();
+      if (event.repeat && !REPEATABLE_CODES.has(code) &&
+          !matchesShortcut(event, mainApp.volumeUp) && !matchesShortcut(event, mainApp.volumeDown)) return;
 
       if (code === "Escape" || event.key === "Escape") {
         if (isBlockingOverlayOpen()) return;
@@ -93,7 +91,6 @@ export function useGlobalShortcuts(options: GlobalShortcutsOptions): void {
       }
 
       if (event.isComposing || isBlockingOverlayOpen()) return;
-      const { mainApp } = useShortcutsStore.getState();
       const usesDefaultSearch = mainApp.search === DEFAULT_SHORTCUTS.mainApp.search;
       const isSearchShortcut = matchesShortcut(event, mainApp.search);
       const isSearchAlternate = usesDefaultSearch && matchesShortcut(event, DEFAULT_SEARCH_ALTERNATE) &&
@@ -187,19 +184,13 @@ export function useGlobalShortcuts(options: GlobalShortcutsOptions): void {
         return;
       }
 
-      if (matchesShortcut(event, mainApp.volumeUp)) {
+      const increaseVolume = matchesShortcut(event, mainApp.volumeUp);
+      if (increaseVolume || matchesShortcut(event, mainApp.volumeDown)) {
         event.preventDefault();
+        const { volumeHoldRepeats, volumeStep } = useShortcutsStore.getState();
+        if (event.repeat && !volumeHoldRepeats) return;
         const level = toVolumeLevel(usePlayerStore.getState().volume);
-        const nextLevel = roundToPercent(Math.min(1, level + VOLUME_STEP));
-        playerEngine.setVolume(toVolumeGain(nextLevel));
-        if (nextLevel > 0) lastUnmutedLevelRef.current = nextLevel;
-        return;
-      }
-
-      if (matchesShortcut(event, mainApp.volumeDown)) {
-        event.preventDefault();
-        const level = toVolumeLevel(usePlayerStore.getState().volume);
-        const nextLevel = roundToPercent(Math.max(0, level - VOLUME_STEP));
+        const nextLevel = stepShortcutVolume(level, increaseVolume ? 1 : -1, volumeStep);
         playerEngine.setVolume(toVolumeGain(nextLevel));
         if (nextLevel > 0) lastUnmutedLevelRef.current = nextLevel;
         return;

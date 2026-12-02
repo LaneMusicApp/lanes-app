@@ -48,7 +48,7 @@ function PinCover({ pin, active }: { pin: SidebarPin; active: boolean }) {
   );
 }
 
-export default function SidebarPins({ expanded }: { expanded: boolean }) {
+export default function SidebarPins() {
   const { t } = useTranslation();
   const tr = (key: string, fallback: string) => {
     const v = t(key);
@@ -72,12 +72,12 @@ export default function SidebarPins({ expanded }: { expanded: boolean }) {
 
   return (
     <>
-      <div className={`mb-[12px] h-px shrink-0 bg-border-primary ${expanded ? "mx-[11px] self-stretch" : "mx-auto w-[36px]"}`} role="separator" />
+      <div className="mx-[11px] mb-[12px] h-px shrink-0 self-stretch bg-border-primary" role="separator" />
       <Reorder.Group
         axis="y"
         values={order}
         onReorder={setLocalOrder}
-        className={`flex min-h-0 w-full flex-1 flex-col gap-[10px] overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden list-none m-0 pb-[4px] ${expanded ? "px-[11px]" : "items-center px-0"}`}
+        className="m-0 flex min-h-0 w-full flex-1 list-none flex-col gap-[10px] overflow-y-auto overflow-x-hidden px-[11px] pb-[4px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {order.map((pin) => {
           const active = samePlace(pin.href, pathname, search);
@@ -98,12 +98,12 @@ export default function SidebarPins({ expanded }: { expanded: boolean }) {
                 }, 0);
               }}
             >
-              <Tooltip content={pin.title} side="right" sideOffset={12} wrapperClassName={expanded ? "w-full min-w-0" : undefined}>
+              <Tooltip content={pin.title} side="right" sideOffset={12} wrapperClassName="w-full min-w-0">
                 <button
                   type="button"
                   aria-current={active ? "page" : undefined}
                   aria-label={pin.title}
-                  className={`group flex h-[36px] shrink-0 items-center border-0 bg-transparent p-0 text-text-primary cursor-pointer active:scale-[0.96] transition-transform duration-100 ${expanded ? "w-full justify-start gap-2 rounded-lg pr-2 hover:bg-border-alpha-14" : "w-[36px] justify-center"}`}
+                   className="group flex h-9 w-full shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-lg border-0 bg-transparent p-0 pr-2 text-text-primary transition-transform duration-100 hover:bg-border-alpha-14 active:scale-[0.96]"
                   onClick={() => {
                     if (!dragged.current) navigate(pin.href);
                   }}
@@ -113,7 +113,7 @@ export default function SidebarPins({ expanded }: { expanded: boolean }) {
                   }}
                 >
                   <PinCover pin={pin} active={active} />
-                  {expanded && <span className="truncate text-[13px] font-medium">{pin.title}</span>}
+                   <span aria-hidden="true" className="lane-sidebar-caption truncate text-[13px] font-medium">{pin.title}</span>
                 </button>
               </Tooltip>
             </Reorder.Item>

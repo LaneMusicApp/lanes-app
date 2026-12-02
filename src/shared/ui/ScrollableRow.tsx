@@ -44,7 +44,7 @@ export function ScrollableRow({
   }, [showLeftShadow, showRightShadow]);
 
   return (
-    <div data-scrollable-row className="relative group min-w-0 max-w-full overflow-hidden">
+    <div data-scrollable-row className="relative min-w-0 max-w-full overflow-hidden">
       <div
         ref={scrollRef}
         {...handlers}

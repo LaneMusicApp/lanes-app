@@ -1,13 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddLine, CloseLine, Edit2Line, ExitLine, Share2Line } from "@mingcute/react";
+import { AddLine, ExitLine, Share2Line } from "@mingcute/react";
 import { useAuthStore } from "@/features/auth";
 import { useTranslation } from "@/languages";
-import { onAndroidBack } from "@/shared/platform/androidBack";
-import { useIsMobile } from "@/shared/hooks/useIsMobile";
-import UserAvatar from "@/shared/ui/UserAvatar";
-import Dialog from "@/shared/ui/Dialog";
 import ToggleSwitch from "@/shared/ui/ToggleSwitch";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { shareEntity } from "@/shared/utils/share";
 import { showToast } from "@/shared/ui/Toast";
 import { resolveApiErrorMessage } from "@/shared/api/api";
@@ -30,7 +27,6 @@ export default function ProfileTab() {
 }
 
 function ProfileContent({ owner }: { owner: string | null }) {
-  const isMobile = useIsMobile();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const user = useAuthStore(state => state.user);
@@ -42,12 +38,10 @@ function ProfileContent({ owner }: { owner: string | null }) {
   const [stats, setStats] = useState(() => readProfileCache(owner, "stats"));
   const [statsFailed, setStatsFailed] = useState(false);
   const [statsReload, setStatsReload] = useState(0);
-  const [editor, setEditor] = useState(false);
-  const [name, setName] = useState("");
-  const [username, setUsername] = useState("");
-  const [bio, setBio] = useState("");
-  const [isPublic, setIsPublic] = useState(false);
-  const bioInput = useRef<HTMLTextAreaElement>(null);
+  const [editing, setEditing] = useState<"name" | "username" | "bio" | null>(null);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const usernameRef = useRef<HTMLParagraphElement>(null);
+  const bioRef = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
   const mutation = useRef(false);
   const [sharing, setSharing] = useState(false);
@@ -106,29 +100,45 @@ function ProfileContent({ owner }: { owner: string | null }) {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    const input = bioInput.current;
-    if (!input) return;
-    const resize = () => {
-      input.style.height = "auto";
-      input.style.height = `${input.scrollHeight}px`;
-    };
-    resize();
-    const observer = new ResizeObserver(resize);
-    observer.observe(input.parentElement!);
-    return () => observer.disconnect();
-  }, [bio, editor]);
-
-  const openEditor = () => {
-    setName(user?.displayName || ""); setUsername(user?.username || ""); setBio(user?.bio || "");
-    setIsPublic(!!user?.isPublic);
-    setError(""); setEditor(true);
+  const saveField = async (field: "name" | "username" | "bio", value: string) => {
+    if (!user || busy) return;
+    const normalized = value.trim();
+    if (field === "username" && !/^[a-z0-9_]{3,30}$/.test(normalized)) {
+      setError(t("settings.profile.username_hint")); return;
+    }
+    setEditing(null);
+    if ((field === "name" && normalized === (user.displayName || "")) ||
+        (field === "username" && normalized === (user.username || "")) ||
+        (field === "bio" && normalized === (user.bio || ""))) return;
+    setError(""); setBusy(true); mutation.current = true;
+    try {
+      await useAuthStore.getState().updateProfile({
+        displayName: field === "name" ? normalized || null : user.displayName || null,
+        username: field === "username" ? normalized : user.username || "",
+        bio: field === "bio" ? normalized || null : user.bio || null,
+        isPublic: !!user.isPublic,
+      });
+    } catch { setError(t("settings.profile.save_failed")); }
+    finally { setBusy(false); mutation.current = false; }
   };
   useEffect(() => {
-    if (!editor) return;
-    // Keep drafts open: dismiss explicitly with Close or the sheet swipe.
-    return onAndroidBack(() => true);
-  }, [editor]);
+    const target = editing === "name" ? nameRef.current : editing === "username" ? usernameRef.current : editing === "bio" ? bioRef.current : null;
+    if (!target) return;
+    target.focus();
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    range.collapse(false);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+  }, [editing]);
+  const savePrivacy = async (next: boolean) => {
+    if (!user || busy || mutation.current) return;
+    mutation.current = true; setBusy(true); setError("");
+    try {
+      await useAuthStore.getState().updateProfile({ isPublic: next });
+    } catch { setError(t("settings.profile.save_failed")); }
+    finally { mutation.current = false; setBusy(false); }
+  };
 
   const saveCustomization = async (patch: Partial<ProfileCustomization>) => {
     if (!owner || mutation.current || loading || loadFailed) throw new Error("Profile unavailable");
@@ -158,19 +168,6 @@ function ProfileContent({ owner }: { owner: string | null }) {
     finally { if (active.current) setBusy(false); }
   };
 
-  const saveAbout = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!user || busy) return;
-    setError("");
-    if (!/^[a-z0-9_]{3,30}$/.test(username)) { setError(t("settings.profile.username_hint")); return; }
-    setBusy(true); mutation.current = true;
-    try {
-      await useAuthStore.getState().updateProfile({ displayName: name.trim() || null, username, bio: bio.trim() || null, isPublic });
-      setEditor(false);
-    } catch { setError(t("settings.profile.save_failed")); }
-    finally { setBusy(false); mutation.current = false; }
-  };
-
   const unavailable = busy || loading || loadFailed || !user;
   const shareProfile = async () => {
     if (!user?.isPublic || !owner || sharing) return;
@@ -190,22 +187,25 @@ function ProfileContent({ owner }: { owner: string | null }) {
       </button>
       <div className="lane-profile-card-body">
         <div className="lane-profile-identity">
-          <AvatarEditor disabled={busy} trigger={<><UserAvatar user={user} size={96} className="lane-profile-avatar" /><span className="lane-profile-upload-hint"><AddLine size={22} /><span>{t("settings.profile.upload_avatar_hint")}</span></span></>} />
-          <div className="lane-profile-account"><h2>{displayName}</h2><p>{user?.username ? `@${user.username}` : user?.email}</p></div>
+          <div className="lane-profile-avatar-wrap">
+            <AvatarEditor disabled={busy} trigger={<><UserAvatar user={user} size={96} className="lane-profile-avatar" /><span className="lane-profile-upload-hint"><AddLine size={22} /><span>{t("settings.profile.upload_avatar_hint")}</span></span></>} />
+            {user?.isPublic && <button type="button" className="lane-profile-share-avatar" disabled={busy || sharing} onClick={() => void shareProfile()} aria-label={t("common.share")}><Share2Line size={17} /></button>}
+          </div>
+          <div className="lane-profile-account">
+            <h2 ref={nameRef} className="cursor-text outline-none" contentEditable={editing === "name"} suppressContentEditableWarning onClick={() => { if (!busy) setEditing("name"); }} onBlur={event => { if (editing === "name") void saveField("name", event.currentTarget.textContent || ""); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") { event.currentTarget.textContent = displayName; event.currentTarget.blur(); } }}>{displayName}</h2>
+            <p ref={usernameRef} className="cursor-text outline-none" contentEditable={editing === "username"} suppressContentEditableWarning onClick={() => { if (!busy) setEditing("username"); }} onBlur={event => { if (editing === "username") void saveField("username", (event.currentTarget.textContent || "").replace(/^@/, "")); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") { event.currentTarget.textContent = `@${user?.username || ""}`; event.currentTarget.blur(); } }}>{user?.username ? `@${user.username}` : user?.email}</p>
+          </div>
         </div>
-        {user?.bio && <button className="lane-profile-bio has-bio" disabled={busy} onClick={openEditor}><span>{user.bio}</span></button>}
+        <p ref={bioRef} className={`lane-profile-bio cursor-text outline-none ${user?.bio ? "has-bio" : ""}`} contentEditable={editing === "bio"} suppressContentEditableWarning onClick={() => { if (!busy) setEditing("bio"); }} onBlur={event => { if (editing === "bio") void saveField("bio", event.currentTarget.textContent || ""); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } if (event.key === "Escape") { event.currentTarget.textContent = user?.bio || ""; event.currentTarget.blur(); } }}>{user?.bio || t("settings.profile.bio_placeholder")}</p>
         {user && <ProfileStats followersCount={stats?.followersCount} listenedDurationMs={stats?.listenedDurationMs} likedTracksCount={stats?.likedTracksCount} />}
         {statsFailed && <div role="alert" className="lane-profile-note">{t("settings.profile.load_failed")} <button type="button" className="lane-profile-button" onClick={() => setStatsReload(value => value + 1)}>{t("settings.profile.retry")}</button></div>}
         {user && !user.isPublic && <p className="lane-profile-note">{t("settings.profile.public_profile.description")}</p>}
-        {user && <div className="lane-profile-header-actions">
-          <button type="button" className="lane-profile-button" disabled={busy} onClick={openEditor} aria-label={t("settings.profile.edit")}><Edit2Line size={18} /><span>{t("settings.profile.edit")}</span></button>
-          <button type="button" className="lane-profile-button" disabled={busy || sharing} onClick={() => { if (user.isPublic) void shareProfile(); else openEditor(); }} aria-label={t("common.share")}><Share2Line size={18} /><span>{t("common.share")}</span></button>
-        </div>}
       </div>
     </section>
     {loading && !loadedProfile && <p role="status" className="lane-profile-note">{t("settings.profile.loading")}</p>}
     {loadFailed && <div role="alert" className="lane-profile-note">{t("settings.profile.load_failed")} <button className="lane-profile-button" onClick={() => setReload(value => value + 1)}>{t("settings.profile.retry")}</button></div>}
-    {error && !editor && <p role="alert" className="lane-profile-error">{error}</p>}
+    {error && !editing && <p role="alert" className="lane-profile-error">{error}</p>}
+    {user && <div className="lane-profile-privacy"><div><strong>{t("settings.profile.public_profile.title")}</strong><p>{t("settings.profile.public_profile.description")}</p></div><ToggleSwitch checked={!!user.isPublic} onChange={savePrivacy} disabled={busy} ariaLabel={t("settings.profile.public_profile.title")} /></div>}
     {user && <ProfileMusic artist={profile.artist} tracks={profile.tracks} disabled={unavailable} onChoose={() => setMusicPicker(true)} onRemoveArtist={() => saveCustomization({ artist: null, tracks: [] })} onRemoveTrack={() => saveCustomization({ tracks: [], artist: null })} />}
     {user && <button className="lane-profile-signout" disabled={busy} onClick={async () => { setBusy(true); try { await useAuthStore.getState().logout(); navigate("/", { replace: true }); } catch { setError(t("settings.profile.save_failed")); } finally { setBusy(false); } }}><ExitLine size={18} />{t("settings.profile.sign_out")}</button>}
     {bannerSource && <ImageCropDialog key={bannerSource.url} source={bannerSource} kind="banner" onClose={() => setBannerSource(null)} onSave={banner => saveCustomization({ banner })} />}
@@ -219,17 +219,5 @@ function ProfileContent({ owner }: { owner: string | null }) {
         return saveCustomization({ tracks: [track], artist: null });
       }} />}
 
-    <Dialog open={editor} bottomSheet={isMobile} closeOnBackdrop={false} closeOnEscape={false} aria-labelledby="lane-profile-editor-title" onOpenChange={open => { if (!busy) setEditor(open); }} maxWidth={680} maxHeight="90dvh" zIndex={220} className={`lane-profile-dialog ${isMobile ? "is-sheet" : "is-modal"}`}>
-      <div data-sheet-handle={isMobile ? true : undefined} className={isMobile ? "lane-profile-sheet-handle" : undefined}>{isMobile && <div className="lane-profile-grabber" />}<div className="lane-profile-dialog-heading"><h3 id="lane-profile-editor-title">{t("settings.profile.edit")}</h3>{!isMobile && <button type="button" className="inline-grid size-8 place-items-center border-0 bg-transparent text-text-secondary hover:text-text-primary" aria-label={t("common.close")} disabled={busy} onClick={() => setEditor(false)}><CloseLine size={22} /></button>}</div></div>
-      <div className="lane-profile-editor-body"><form id="lane-profile-form" onSubmit={saveAbout}>
-        <div className="lane-profile-account-fields">
-        <label className="lane-profile-field"><span>{t("settings.profile.name")}<small>{name.length}/40</small></span><input maxLength={40} value={name} disabled={busy} placeholder={displayName} onChange={event => setName(event.target.value)} /></label>
-        <label className="lane-profile-field"><span>{t("settings.profile.username")}</span><input required minLength={3} maxLength={30} pattern="[a-z0-9_]{3,30}" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username} disabled={busy} onChange={event => setUsername(event.target.value)} /><small>{t("settings.profile.username_hint")}</small></label>
-        </div>
-        <label className="lane-profile-field"><span>{t("settings.profile.about_me")}<small>{bio.length}/280</small></span><textarea ref={bioInput} rows={3} maxLength={280} value={bio} disabled={busy} placeholder={t("settings.profile.bio_placeholder")} onChange={event => setBio(event.target.value)} /></label>
-        <div className="lane-profile-privacy"><div><strong>{t("settings.profile.public_profile.title")}</strong><p>{t("settings.profile.public_profile.description")}</p></div><ToggleSwitch checked={isPublic} onChange={setIsPublic} disabled={busy} size="medium" ariaLabel={t("settings.profile.public_profile.title")} /></div>
-        {error && <p role="alert" className="lane-profile-error">{error}</p>}</form></div>
-      <div className="lane-profile-editor-footer"><button form="lane-profile-form" type="submit" className="lane-profile-button is-primary" disabled={busy}>{t(busy ? "settings.profile.saving" : "settings.profile.save")}</button></div>
-    </Dialog>
   </div>;
 }
