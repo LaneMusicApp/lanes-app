@@ -1145,6 +1145,11 @@ html[data-hover-reset] [data-window-controls] button:hover {
 }
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header) { background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent) !important; }
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass.lane-dock-glass--elevated { background-color: color-mix(in srgb, var(--bg-elevated) 96%, transparent) !important; box-shadow: none !important; }
+.lane-low-end:not([data-color-theme="liquid-glass"]) [data-mobile-dock] .lane-dock-glass {
+  -webkit-backdrop-filter: blur(18px) saturate(1.2) !important;
+  backdrop-filter: blur(18px) saturate(1.2) !important;
+  background-color: color-mix(in srgb, var(--bg-primary) 70%, transparent) !important;
+}
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-box,
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-panel { background-color: var(--bg-panel) !important; }
 .lane-low-end :is(.lane-frost-sticky, .lane-sticky-header)::before {

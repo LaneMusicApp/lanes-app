@@ -240,10 +240,10 @@ function SongCard({
       role={onPlay ? "button" : undefined}
       tabIndex={onPlay ? 0 : undefined}
     >
-      <div className={`flex flex-1 items-center ${gapClass} min-w-0`}>
+      <div className={`flex flex-1 items-center ${gapClass} ${rowNumber !== undefined ? "max-md:gap-[4px]" : ""} min-w-0`}>
         {rowNumber !== undefined && (
           <div
-            className={`w-[26px] shrink-0 text-right tabular-nums text-[14px] ${isCurrent ? "text-accent-primary" : "text-text-tertiary"}`}
+            className={`w-[36px] shrink-0 text-center tabular-nums text-[14px] ${isCurrent ? "text-accent-primary" : "text-text-tertiary"}`}
             style={{ fontFamily: "var(--font-inter), sans-serif", fontWeight: 400 }}
           >
             {rowNumber}
@@ -288,7 +288,7 @@ function SongCard({
 
         {isCached && (
           <span
-            className="-ml-[8px] -mr-[8px] inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center text-emerald-400"
+            className={`${rowNumber !== undefined ? "" : "-ml-[8px] -mr-[8px]"} inline-flex h-[17px] w-[17px] shrink-0 items-center justify-center text-emerald-400`}
             title={t("common.cache_saved")}
             aria-label={t("common.cache_saved")}
           >
@@ -390,7 +390,7 @@ function SongCard({
               e.stopPropagation();
               onToggleLike();
             }}
-             className={`lane-frost-control flex size-[24px] shrink-0 items-center justify-center rounded-full border-0 p-0 cursor-pointer transition-colors ${
+             className={`flex size-[24px] shrink-0 items-center justify-center rounded-full border-0 bg-transparent p-0 cursor-pointer transition-colors ${
               liked ? "text-[#ff3b5c]" : "text-text-tertiary hover:text-text-primary"
             }`}
           >
