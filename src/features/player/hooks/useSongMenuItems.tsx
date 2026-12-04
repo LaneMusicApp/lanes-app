@@ -1,5 +1,5 @@
 import { ShareForwardLine } from "@mingcute/react";
-import { LuClock, LuEyeOff, LuFolderPlus, LuHeart, LuListPlus, LuPlus, LuRadio, LuStepForward, LuTrash2, LuUserMinus } from "react-icons/lu";
+import { LuClock, LuDownload, LuEyeOff, LuFolderPlus, LuHeart, LuListPlus, LuPlus, LuRadio, LuStepForward, LuTrash2, LuUserMinus } from "react-icons/lu";
 import { resolveApiErrorMessage } from "@/shared/api/api";
 import { shareEntity } from "@/shared/utils/share";
 import { resolveArtistAvatar } from "@/features/artist/hooks/artistAvatar";
@@ -28,11 +28,12 @@ export interface SongMenuContext {
   playlistTitle?: string;
   addedDateLabel?: string;
   trackSnapshot?: ApiTrack;
+  downloadUnavailable?: boolean;
 }
 
 export function useSongMenuItems({
   id, title, artists, artistId, artistName, coverUrl, duration, durationMs = 0, albumTitle,
-  searchType = "track", totalTracks, playlistId, playlistItemId, playlistTitle, addedDateLabel, trackSnapshot,
+  searchType = "track", totalTracks, playlistId, playlistItemId, playlistTitle, addedDateLabel, trackSnapshot, downloadUnavailable,
 }: SongMenuContext): DropdownMenuItem[] {
   const { t } = useTranslation();
   const liked = useIsTrackLiked(id);
@@ -58,6 +59,7 @@ export function useSongMenuItems({
     },
     {
       id: liked ? "unlike-track" : "like-track", label: t(liked ? "common.unlike" : "common.like"),
+      separatorBefore: true,
       icon: <LuHeart size={15} className={liked ? "fill-red-500 text-red-500" : undefined} />,
       onClick: () => liked ? unlike.mutate(id) : like.mutate({ trackId: id, track }),
     },
@@ -78,8 +80,10 @@ export function useSongMenuItems({
   }];
 
   // Local files and personal mixes cannot be opened on another device.
-  if (!/^(local:|daily-mix|mix-|yt-account:)/.test(id)) items.push({
+  const canShare = !/^(local:|daily-mix|mix-|yt-account:)/.test(id);
+  if (canShare) items.push({
     id: "share", label: t("common.share"), icon: <ShareForwardLine size={15} />,
+    separatorBefore: searchType === "track",
     onClick: async () => {
       try {
         const artistAvatarUrl = searchType === "track" ? await resolveArtistAvatar(artistId, primaryArtist) ?? undefined : undefined;
@@ -91,8 +95,21 @@ export function useSongMenuItems({
     },
   });
   if (searchType === "track" && !id.startsWith("local:")) {
+    if (!downloadUnavailable && !trackSnapshot?.catalogUnavailable) items.push({
+      id: "download-track",
+      label: t("common.download"),
+      icon: <LuDownload size={15} />,
+      separatorBefore: !canShare,
+      onClick: () => useModalStore.getState().openDownloadTrack({
+        ...track,
+        artistList: trackSnapshot?.artists,
+        album: trackSnapshot?.album,
+        explicit: trackSnapshot?.explicit,
+      }),
+    });
     items.push({
       id: "recommendation-track", label: t(trackHidden ? "common.recommend_track_again" : "common.dont_recommend_track"),
+      separatorBefore: true,
       icon: <LuEyeOff size={15} />,
       onClick: () => useRecommendationPreferences.getState().toggle("tracks", trackKey),
     });

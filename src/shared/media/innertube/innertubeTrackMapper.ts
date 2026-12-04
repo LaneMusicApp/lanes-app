@@ -78,6 +78,24 @@ function fallbackArtistFromColumn(renderer: JsonRecord): TrackArtist {
 }
 
 const JOINER = /^\s*(?:,|&|×|x|feat\.?|ft\.?)\s*$/i;
+const PLAY_COUNT_MULTIPLIERS: Record<string, number> = {
+  k: 1e3, "тыс": 1e3, "тис": 1e3,
+  m: 1e6, "млн": 1e6,
+  b: 1e9, "млрд": 1e9,
+};
+
+export function parsePlayCount(text: string | undefined): number | undefined {
+  const match = text?.trim().match(
+    /^(\d[\d.,\s]*?)(?:\s*(k|m|b|тыс|тис|млн|млрд)\.?)?\s+(?:plays?|views?|просмотр[а-я]*|прослушивани[а-я]*|перегляд[а-я]*)$/iu,
+  );
+  if (!match) return undefined;
+  const number = match[1].replace(/\s/g, "");
+  const unit = match[2]?.toLowerCase();
+  const plays = unit
+    ? Math.round(Number(number.replace(",", ".")) * PLAY_COUNT_MULTIPLIERS[unit])
+    : Number(number.replace(/[.,]/g, ""));
+  return Number.isSafeInteger(plays) ? plays : undefined;
+}
 
 /**
  * "Koss & ПЛУТТО" where only Koss has a channel: YouTube gives the second name
@@ -123,20 +141,14 @@ export function mapInnertubeTrack(raw: unknown, fallbackArtists: TrackArtist[] =
         : [fallbackArtistFromColumn(renderer)];
 
   const allRuns = [...metadataRuns, ...fixedRuns(renderer)];
-  const countMatch = allRuns.map(run => typeof run.text === "string" && run.text.trim().match(
-    /^(\d[\d.,\s]*?)([KMB])?\s+(?:plays?|views?|просмотр[а-я]*|прослушивани[а-я]*|перегляд[а-я]*)$/iu,
-  )).find(Boolean) || undefined;
-  const suffix = countMatch?.[2]?.toUpperCase();
-  const multiplier = suffix === "K" ? 1e3 : suffix === "M" ? 1e6 : suffix === "B" ? 1e9 : 1;
-  const plays = countMatch ? Math.round(Number(suffix
-    ? countMatch[1].replace(",", ".")
-    : countMatch[1].replace(/[.,\s]/g, "")) * multiplier) : undefined;
+  const plays = allRuns.map(run => parsePlayCount(typeof run.text === "string" ? run.text : undefined))
+    .find(value => value !== undefined);
 
   return {
     id,
     title,
     artists,
-    ...(plays !== undefined && Number.isFinite(plays) ? { plays } : {}),
+    ...(plays !== undefined ? { plays } : {}),
     album: runsToAlbum(metadataRuns),
     durationMs: durationFromRuns(allRuns),
     cover: coverFromThumbnail(renderer.thumbnail),

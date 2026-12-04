@@ -15,6 +15,7 @@ import shutil
 parser = argparse.ArgumentParser()
 parser.add_argument("--output", default="/tmp/opencode/lane-account-profile-stats")
 parser.add_argument("--with-likes-revision", action="store_true", help="Include the likes revision endpoint")
+parser.add_argument("--with-playlist-sharing", action="store_true", help="Refresh playlist visibility checks for sharing")
 args = parser.parse_args()
 destination = Path(args.output)
 if destination.exists():
@@ -140,6 +141,21 @@ if args.with_likes_revision and 'path === "/v1/me/library/likes-revision"' not i
         likes_query,
         '`SELECT track_id, track, liked_at${url.searchParams.get("fresh") === "1" ? ", CURRENT_TIMESTAMP AS observed_at" : ""} FROM liked_tracks WHERE user_id=$1',
     )
+if args.with_playlist_sharing:
+    # Hyperdrive's SELECT cache can return an old public/private state after PATCH.
+    # A unique query parameter keeps both ownership and public visibility reads fresh.
+    playlist_queries = (
+        ("SELECT * FROM user_playlists WHERE id=$1 AND owner_id=$2", "[playlistId, user.id]", "$3"),
+        ("SELECT * FROM user_playlists WHERE owner_id=$1 AND is_public=true ORDER BY updated_at DESC", "[target.id]", "$2"),
+    )
+    for sql, params, nonce in playlist_queries:
+        original = f'"{sql}", {params}'
+        fresh_sql = sql.replace("SELECT *", f"SELECT *, {nonce}::text AS read_nonce", 1)
+        fresh = f'"{fresh_sql}", {params[:-1]}, randomUUID()]'
+        if source.count(original) == 1:
+            source = source.replace(original, fresh)
+        elif source.count(fresh) != 1:
+            raise SystemExit("Playlist lookup changed; manual review required.")
 config["main"] = main
 destination.mkdir(parents=True)
 (destination / "original.multipart").write_bytes(raw)

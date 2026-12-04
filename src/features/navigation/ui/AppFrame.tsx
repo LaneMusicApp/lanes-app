@@ -49,7 +49,8 @@ import {
 import { mediaUrl, toClientTrack, toMaxQualityAvatarUrl } from "@/shared/api";
 import { getAuthSession } from "@/shared/api/auth-session";
 import UserAvatar from "@/shared/ui/UserAvatar";
-import { usePageSearch } from "@/features/search/hooks/usePageSearch";
+import { soundCloudLabel, usePageSearch } from "@/features/search/hooks/usePageSearch";
+import { FaSoundcloud } from "react-icons/fa";
 import {
   FullscreenPlayer,
   playerEngine,
@@ -62,6 +63,7 @@ import { useTranslation } from "@/languages";
 import { useTheme } from "next-themes";
 import {
   AddToPlaylistModal,
+  DownloadTrackModal,
   AddToLibraryModal,
   RemoveFromPlaylistModal,
   RemoveFromLibraryModal,
@@ -179,6 +181,10 @@ export default function AppFrame({ children }: AppFrameProps) {
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const prevLocationRef = useRef(pathname + search);
 
+  useLayoutEffect(() => {
+    if (pathname === "/user") closeSettings();
+  }, [pathname, location.key, closeSettings]);
+
   useEffect(() => {
     if (prevLocationRef.current !== pathname + search) {
       prevLocationRef.current = pathname + search;
@@ -231,13 +237,14 @@ export default function AppFrame({ children }: AppFrameProps) {
   const searchScrollRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  type SearchFilterKey = "all" | "user" | "library" | "tracks" | "youtube" | "artists" | "albums" | "playlists";
+  type SearchFilterKey = "all" | "user" | "library" | "tracks" | "youtube" | "soundcloud" | "artists" | "albums" | "playlists";
   const filterKeys: SearchFilterKey[] = [
     "all",
     "user",
     "library",
     "tracks",
     "youtube",
+    "soundcloud",
     "artists",
     "albums",
     "playlists",
@@ -248,6 +255,7 @@ export default function AppFrame({ children }: AppFrameProps) {
     library: t("search.library"),
     tracks: t("common.songs"),
     youtube: t("search.youtube"),
+    soundcloud: soundCloudLabel,
     artists: t("common.artists"),
     albums: t("common.albums"),
     playlists: t("common.playlists"),
@@ -259,12 +267,14 @@ export default function AppFrame({ children }: AppFrameProps) {
   const isAllSearchFilter = effectiveFilter === "all";
   const isTrackSearchFilter = effectiveFilter === "tracks";
   const isYoutubeSearchFilter = effectiveFilter === "youtube";
+  const isSoundCloudSearchFilter = effectiveFilter === "soundcloud";
   const isArtistSearchFilter = effectiveFilter === "artists";
   const isAlbumSearchFilter = effectiveFilter === "albums";
   const isPlaylistSearchFilter = effectiveFilter === "playlists";
   const isLibrarySearchFilter = effectiveFilter === "library";
   const profileBackend = getAuthSession()?.authBackend ?? "liner";
   const userSearch = usePageSearch(searchOpen && isUserSearchFilter ? searchQuery : "", "user", profileBackend);
+  const soundCloudSearch = usePageSearch(searchOpen && isSoundCloudSearchFilter ? searchQuery : "", "soundcloud");
   const matchedUser = userSearch.items.find(item => item.type === "user");
   const hasSearchQuery = searchQuery.trim().length > 0;
   const isFullscreenRoute = pathname === "/player";
@@ -414,6 +424,8 @@ export default function AppFrame({ children }: AppFrameProps) {
 
   const catalogResults = useMemo(() => {
     if (isLibrarySearchFilter) return [];
+    if (isSoundCloudSearchFilter) return soundCloudSearch.items.flatMap(item =>
+      item.type === "track" ? [{ ...toClientTrack(item), _type: "track" }] : []);
     // the YouTube tab mixes songs, videos, artists, albums and playlists just
     // like "All": the same mapping keeps every kind of result shaped the same
     if (isAllSearchFilter || isYoutubeSearchFilter) {
@@ -524,6 +536,8 @@ export default function AppFrame({ children }: AppFrameProps) {
     albumResults,
     playlistResults,
     youtubeResults,
+    isSoundCloudSearchFilter,
+    soundCloudSearch.items,
   ]);
 
   // results come in sections ("In your library", "Songs", "Playlists"…) with
@@ -570,7 +584,7 @@ export default function AppFrame({ children }: AppFrameProps) {
     ];
   }, [isAllSearchFilter, isLibrarySearchFilter, isYoutubeSearchFilter, libraryResults, catalogResults, t]);
 
-  const searchLoading = isUserSearchFilter ? userSearch.loading : isLibrarySearchFilter
+  const searchLoading = isSoundCloudSearchFilter ? soundCloudSearch.loading : isUserSearchFilter ? userSearch.loading : isLibrarySearchFilter
     ? false
     : isAllSearchFilter
     ? allLoading
@@ -584,7 +598,7 @@ export default function AppFrame({ children }: AppFrameProps) {
           ? albumLoading
           : playlistLoading;
 
-  const searchHasLoaded = isUserSearchFilter ? !userSearch.loading : isLibrarySearchFilter
+  const searchHasLoaded = isSoundCloudSearchFilter ? !soundCloudSearch.loading : isUserSearchFilter ? !userSearch.loading : isLibrarySearchFilter
     ? true
     : isAllSearchFilter
     ? allHasLoaded
@@ -606,6 +620,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
   const runSearchNow = () => {
     if (isUserSearchFilter) { void userSearch.runNow(); return; }
+    if (isSoundCloudSearchFilter) { void soundCloudSearch.runNow(); return; }
     if (isLibrarySearchFilter) return;
     if (isAllSearchFilter) {
       runAllSearchNow();
@@ -927,6 +942,11 @@ export default function AppFrame({ children }: AppFrameProps) {
   useEffect(
     () =>
       onAndroidBack(() => {
+        const modals = useModalStore.getState();
+        if (modals.downloadTrack) {
+          modals.closeDownloadTrack();
+          return true;
+        }
         if (fullscreenPlayerOpen) {
           setFullscreenPlayerOpen(false);
           return true;
@@ -935,7 +955,6 @@ export default function AppFrame({ children }: AppFrameProps) {
           closeSearch();
           return true;
         }
-        const modals = useModalStore.getState();
         if (modals.settingsOpen) {
           modals.toggleSettings();
           return true;
@@ -1018,10 +1037,10 @@ export default function AppFrame({ children }: AppFrameProps) {
         >
           <div
             ref={mainScrollRef}
-            className={`h-full ${
+            className={`h-full min-h-0 ${
               searchOpen || isFullscreenPlayer
                 ? "overflow-hidden"
-                : "overflow-y-auto"
+                : "lane-vertical-scroll overflow-y-auto"
             }`}
           >
 
@@ -1074,7 +1093,7 @@ export default function AppFrame({ children }: AppFrameProps) {
             data-lane-mini-player
             // Above the right drawer (z-50) so the player's volume/speed/queue
             // popups, which live in this stacking context, aren't hidden by it.
-            className="relative z-[55] w-full shrink-0"
+            className="relative z-[55] mb-1.5 w-full shrink-0"
           >
             {isMobile ? (
               <MobileMiniPlayer />
@@ -1253,9 +1272,10 @@ export default function AppFrame({ children }: AppFrameProps) {
                     {filterKeys.map((key) => {
                       const label = filterLabels[key];
                       const isActive = effectiveFilter === key;
-                      let Icon = GridFill;
+                      let Icon: React.ComponentType<{ size?: number }> = GridFill;
                       if (key === "tracks") Icon = Music2Fill;
                       else if (key === "youtube") Icon = YoutubeFill;
+                      else if (key === "soundcloud") Icon = FaSoundcloud;
                       else if (key === "library") Icon = BookmarksFill;
                       else if (key === "artists" || key === "user") Icon = User2Fill;
                       else if (key === "albums") Icon = AlbumFill;
@@ -1273,11 +1293,11 @@ export default function AppFrame({ children }: AppFrameProps) {
                              setActiveFilter(key);
                            }}
                           className={`
-                            relative flex items-center gap-[7px] px-[13px] py-[7px] rounded-[6px] text-[13.5px] font-normal transition-colors border-none bg-transparent cursor-pointer select-none shrink-0
+                            relative flex items-center gap-[7px] px-[13px] py-[7px] rounded-[10px] text-[13.5px] font-normal transition-colors border-none bg-transparent cursor-pointer select-none shrink-0
                             ${
                               isActive
                                 ? "text-text-primary font-medium"
-                                : "text-text-secondary hover:text-text-primary hover:bg-border-alpha-14"
+                                : "text-text-secondary"
                             }
                           `}
                           style={{
@@ -1288,7 +1308,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                           {isActive && (
                             <motion.div
                               layoutId="activeFilterPill"
-                              className="absolute inset-0 rounded-[6px] bg-border-alpha-14 pointer-events-none z-0"
+                              className="absolute inset-0 rounded-[10px] bg-border-alpha-14 pointer-events-none z-0"
                               transition={{
                                 type: "spring",
                                 stiffness: 450,
@@ -1337,7 +1357,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                               fontFamily: "var(--font-inter), sans-serif",
                             }}
                           >
-                             {t(isUserSearchFilter && userSearch.error ? "common.error_network" : "common.no_results")}
+                              {t((isUserSearchFilter && userSearch.error) || (isSoundCloudSearchFilter && soundCloudSearch.error) ? "common.error_network" : "common.no_results")}
                           </p>
                           <p
                             className="m-0 text-[12px] text-text-tertiary"
@@ -1405,6 +1425,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
       {isMobile && <ArtistSheet />}
       <AddToPlaylistModal />
+      <DownloadTrackModal />
       <AddToLibraryModal />
       <RemoveFromPlaylistModal />
       <RemoveFromLibraryModal />

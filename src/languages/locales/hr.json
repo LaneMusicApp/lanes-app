@@ -121,6 +121,9 @@
     "back": "natrag",
     "link_copied": "Veza je kopirana",
     "download": "preuzimanje",
+    "download_mp3": "Preuzmi kao MP3",
+    "download_mp3_preparing": "Priprema MP3 datoteke…",
+    "download_mp3_failed": "Pjesmu nije moguće preuzeti kao MP3",
     "more": "Više",
     "rename": "Preimenuj",
     "edit_description": "Uredi opis",
@@ -701,6 +704,10 @@
     "col_title": "Naslov",
     "col_album": "Album",
     "col_date_added": "Dodan datum",
+    "sort_default": "Zadano",
+    "sort_date": "Po datumu dodavanja",
+    "sort_duration": "Po trajanju",
+    "sort_popularity": "Po popularnosti",
     "change_cover": "Promijeni naslovnicu",
     "edit_order": "Promjena redoslijeda pjesama",
     "reset_cover": "Vrati izvornu naslovnicu",
@@ -1296,7 +1303,8 @@
       "search_hint": "Unesite najmanje dva znaka za pretraživanje.",
       "searching": "Pretraživanje…",
       "search_failed": "Pretraga nije dostupna. Pokušajte s drugim upitom ili pokušajte ponovno kasnije.",
-      "play_failed": "Nije moguće reproducirati ovu pjesmu."
+      "play_failed": "Nije moguće reproducirati ovu pjesmu.",
+      "following": "Praćenja"
     },
     "about": {
       "update_app": "Ažurirajte aplikaciju",

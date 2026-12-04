@@ -1,4 +1,4 @@
-import { youtubePlaylistArtwork } from "./playlistArtwork";
+import { YOUTUBE_LIKED_PLAYLIST_ID, youtubePlaylistArtwork } from "./playlistArtwork";
 import { isYoutubeSignedIn } from "../auth/youtubeAuthSession";
 import { browseTvTiles } from "./tvBrowse";
 import { lineText, type TvTile } from "./tvTiles";
@@ -6,7 +6,7 @@ import { lineText, type TvTile } from "./tvTiles";
 const PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists";
 const MAX_PAGES = 20;
 
-const accountPlaylistIds = new Set(["LM"]);
+const accountPlaylistIds = new Set([YOUTUBE_LIKED_PLAYLIST_ID]);
 
 export function isAccountPlaylistId(playlistId: string): boolean {
   return accountPlaylistIds.has(playlistId.replace(/^VL/, ""));

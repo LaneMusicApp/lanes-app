@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import electron from "vite-plugin-electron/simple";
 import path from "path";
+import { createHash } from "node:crypto";
 import pkg from "./package.json" with { type: "json" };
 
 export default defineConfig(({ command, mode }) => {
@@ -28,6 +29,34 @@ export default defineConfig(({ command, mode }) => {
     lyricsBridge(),
     react(),
     tailwindcss(),
+    !mobile && {
+      name: "lane-renderer-csp",
+      transformIndexHtml: {
+        order: "post",
+        handler(html) {
+          // Authorize the theme bootstrap and Vite's inline React preamble by content.
+          const hashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+            .filter(([, code]) => code.trim())
+            .map(([, code]) => `'sha256-${createHash("sha256").update(code.replace(/\r\n?/g, "\n")).digest("base64")}'`);
+          const loopback = "http://localhost:* http://127.0.0.1:*";
+          const devSockets = command === "serve" ? " ws://localhost:* ws://127.0.0.1:*" : "";
+          const policy = [
+            "default-src 'self'",
+            `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(" ")}`,
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+            "font-src 'self' data: https://fonts.gstatic.com",
+            `connect-src 'self' https: wss: blob: data: ${loopback}${devSockets}`,
+            `img-src 'self' https: blob: data: ${loopback}`,
+            `media-src 'self' https: blob: data: ${loopback}`,
+            `frame-src 'self' https: ${loopback}`,
+            "object-src 'none'",
+            "base-uri 'none'",
+          ].join("; ");
+          // Place it ahead of the Vite preamble, which is injected at the head's start.
+          return html.replace(/<head>/i, `<head>\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+        },
+      },
+    },
     !mobile && electron({
       main: {
         entry: "electron/main.ts",

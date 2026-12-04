@@ -60,6 +60,7 @@ function translate(key: string, vars?: Record<string, string | number>) {
 }
 
 import { getApiBaseUrl, getApiBaseUrlForAuthBackend, getNewAccountApiBaseUrl, LANE_LINK_ORIGIN } from "./baseUrl";
+import { asRecord } from "@/shared/utils/json";
 
 const CLIENT_VERSION =
   (import.meta.env.VITE_CLIENT_VERSION as string | undefined) || `${APP_VERSION}-desktop`;
@@ -195,6 +196,8 @@ export function toMaxQualityAvatarUrl(url: string | undefined): string {
 }
 
 const inFlightGetRequests = new Map<string, Promise<unknown>>();
+const artistCatalogMisses = new Map<string, { error: ApiError; expires: number }>();
+const ARTIST_MISS_TTL_MS = 60_000;
 
 async function executeRequest<T>(
   path: string,
@@ -962,7 +965,25 @@ export const api = {
   getArtist(id: string, onPreview?: (artist: ApiArtistDetails) => void): Promise<ApiArtistDetails> {
     return clientCatalog.getArtist(
       id,
-      () => request<ApiArtistDetails>(`/v1/artists/${encodeURIComponent(id)}`),
+      async () => {
+        const session = getAuthSession();
+        const key = JSON.stringify([session?.authBackend, session?.user?.id, id]);
+        const miss = artistCatalogMisses.get(key);
+        if (miss && miss.expires > Date.now()) throw miss.error;
+        artistCatalogMisses.delete(key);
+        try {
+          return await request<ApiArtistDetails>(
+            `/v1/artists/${encodeURIComponent(id)}`, undefined,
+            session?.authBackend !== "hyprr", DEFAULT_TIMEOUT_MS, getApiBaseUrl(),
+          );
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) {
+            if (artistCatalogMisses.size >= 256) artistCatalogMisses.delete(artistCatalogMisses.keys().next().value!);
+            artistCatalogMisses.set(key, { error, expires: Date.now() + ARTIST_MISS_TTL_MS });
+          }
+          throw error;
+        }
+      },
       onPreview,
     );
   },
@@ -1009,10 +1030,20 @@ export const api = {
     );
   },
 
-  listSavedCollections(
+  async listSavedCollections(
     type: "albums" | "artists" | "playlists",
   ): Promise<{ items: unknown[] }> {
-    return request<{ items: unknown[] }>(`/v1/me/library/${type}`, { cache: "no-store" });
+    const response = await request<{ items: unknown[] }>(`/v1/me/library/${type}`, { cache: "no-store" });
+    const kind = type === "albums" ? "album" : type === "artists" ? "artist" : "playlist";
+    return { items: response.items.flatMap(item => {
+      const entry = asRecord(item);
+      // The new account service returns the snapshot itself; older servers wrap it by kind.
+      const snapshot = asRecord(entry?.[kind]) ?? entry;
+      if (typeof snapshot?.id !== "string" || !snapshot.id) return [];
+      const title = typeof snapshot.title === "string" && snapshot.title ? snapshot.title : snapshot.id;
+      const name = typeof snapshot.name === "string" && snapshot.name ? snapshot.name : title;
+      return [{ ...entry, [kind]: { ...snapshot, title, name } }];
+    }) };
   },
 
   // the catalog lives on the client now, so the server can't look a collection up by

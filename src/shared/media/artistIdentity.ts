@@ -54,6 +54,8 @@ const artistAliases = new Map([
   // .youngfox: the duplicate YouTube Music profile points to a different channel.
   ["UCFoLa3BHUvHdiR-zXJfN3RQ", "UCywwKs0TAZfYL4naYTkjJow"],
   ["UCFnY9HTzVloyLXz-3Ak--_Q", "UCfmezqOwYi6svvnsXJzPoig"],
+  // Official channel @myr_ukraine and the YouTube Music artist profile.
+  ["UCj9c2ZnE4zVSjV3HfGIszgQ", "UCZOPr9ufsJ_KWEdUMXyEE6g"],
 ]);
 
 const verifiedArtistProfiles = new Map([

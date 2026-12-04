@@ -36,7 +36,9 @@ export const braccatoThemeCss = `
   transform: none !important;
 }
 
-.lane-lyrics-viewport[data-lyrics-mode="karaoke"] .blyrics-word-highlight:not([data-lane-letters]) {
+.lane-lyrics-viewport[data-lyrics-mode="karaoke"] .blyrics-word-highlight:not([data-lane-letters]),
+.lane-fs-player--desktop:is([data-visual-quality="all"], [data-visual-quality="balanced"])
+  .lane-lyrics-viewport .blyrics-word-highlight:not([data-lane-letters]) {
   --blyrics-glow-color: rgb(228 236 255 / 75%);
 }
 
@@ -47,6 +49,7 @@ export const braccatoThemeCss = `
 .blyrics-word-highlight[data-lane-letters] {
   background-image: none !important;
   color: transparent;
+  filter: none !important;
   /* The letters own visibility here. The native whole-word animation can
      otherwise hide letters that already lit after a seek or a pause. */
   opacity: 1 !important;

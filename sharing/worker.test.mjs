@@ -247,14 +247,38 @@ test("rejects anonymous and invalid account sessions", async t => {
   assert.equal(anonymous.status, 401); assert.equal(state.calls.length, 0);
   state.authorized = false; assert.equal((await create(input)).status, 401);
 });
-test("shares only your public profile using verified live data and revokes access when private", async t => {
+test("keeps sidebar pins in order per account and does not restore pins after a user clears them", async t => {
+  const { env } = fixture(t);
+  const pins = [
+    { kind: "artist", id: "artist", title: "Artist", href: "/artist?id=artist" },
+    { kind: "playlist", id: "playlist", title: "Playlist", href: "/library/playlist?id=playlist" },
+  ];
+  const path = "/v1/me/sidebar-pins/liner/owner-id";
+  const call = (path, body, token = "account-token") => worker.fetch(request(path, {
+    headers: { authorization: `Bearer ${token}` },
+    ...(body ? { method: "PUT", body: JSON.stringify(body) } : {}),
+  }), env);
+  assert.deepEqual(await (await call(path)).json(), { pins: null });
+  assert.deepEqual(await (await call(path, { pins })).json(), { pins });
+  assert.deepEqual(await (await call(path)).json(), { pins });
+  assert.equal((await call(path, undefined, "other-token")).status, 404);
+  assert.deepEqual(await (await call("/v1/me/sidebar-pins/liner/other-id", undefined, "other-token")).json(), { pins: null });
+  await call(path, { pins: [] });
+  assert.deepEqual(await (await call(path, { pins, onlyIfMissing: true })).json(), { pins: [] });
+});
+
+test("shares another user's public profile using verified live data and revokes access when private", async t => {
   const { env, create, state } = fixture(t);
   const body = { type: "profile", entityId: "liner:owner-id", snapshot: { title: "Forged profile" } };
   assert.equal((await create({ ...body, entityId: "liner:someone-else" })).status, 404);
-  assert.equal((await create({ ...body, entityId: "hyprr:owner-id" })).status, 404);
-  const response = await create(body);
+  const response = await worker.fetch(request("/v1/shares", {
+    method: "POST",
+    headers: { authorization: "Bearer other-token", "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }), env);
   assert.equal(response.status, 201);
   const link = await response.json();
+  assert.equal(link.url, `https://lane-app.site/s/${link.id}`);
   const read = () => worker.fetch(request(`/v1/public/shares/${link.id}`), env);
   const share = await (await read()).json();
   assert.equal(share.type, "profile");

@@ -121,6 +121,9 @@
     "back": "Tagasi",
     "link_copied": "Link on kopeeritud",
     "download": "Laadi alla",
+    "download_mp3": "Laadi alla MP3-failina",
+    "download_mp3_preparing": "MP3-faili ettevalmistamine…",
+    "download_mp3_failed": "Lugu ei õnnestunud MP3-failina alla laadida",
     "more": "Rohkem",
     "rename": "Nimeta ümber",
     "edit_description": "Muuda kirjeldust",
@@ -701,6 +704,10 @@
     "col_title": "Pealkiri",
     "col_album": "Album",
     "col_date_added": "Lisamise kuupäev",
+    "sort_default": "Vaikimisi",
+    "sort_date": "Lisamise kuupäeva järgi",
+    "sort_duration": "Kestuse järgi",
+    "sort_popularity": "Populaarsuse järgi",
     "change_cover": "Muuda kaanepilti",
     "edit_order": "Loode ümberjärjestamine",
     "reset_cover": "Taasta algne kaanepilt",
@@ -1296,7 +1303,8 @@
       "search_hint": "Sisestage otsimiseks vähemalt kaks tähemärki.",
       "searching": "Otsimine…",
       "search_failed": "Otsing pole saadaval. Proovige teist päringut või proovige hiljem uuesti.",
-      "play_failed": "Seda laulu ei saanud esitada."
+      "play_failed": "Seda laulu ei saanud esitada.",
+      "following": "Jälgitavad"
     },
     "about": {
       "update_app": "Värskendage rakendust",

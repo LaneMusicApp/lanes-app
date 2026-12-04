@@ -1,11 +1,11 @@
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import TrackGridCard from "@/features/player/ui/TrackGridCard";
 import { useTranslation } from "@/languages";
 import type { Track } from "@/shared/types";
-import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { useYourArtistTracks } from "../hooks/useYourArtistTrackCount";
 import { sameArtistName } from "@/shared/media/artistIdentity";
+import ArtistReleaseShelf from "./ArtistReleaseShelf";
 
 function withProfileCredit(track: Track, id: string, name: string): Track {
   const matches = (credit: { id?: string; name: string }) =>
@@ -26,31 +26,21 @@ export function ArtistSavedTracksShelf({ tracks, name, coverUrl }: {
   coverUrl?: string;
 }) {
   const { t } = useTranslation();
-  const headingId = useId();
   if (!tracks.length) return null;
 
   return (
-    <section aria-labelledby={headingId}>
-      <div className="flex items-center justify-between mb-[16px] gap-[12px]">
-        <h2 id={headingId} className="m-0 text-[22px] font-[500] text-text-primary"
-          style={{ fontFamily: "var(--font-inter), sans-serif" }}>
-          {t("artist.saved_tracks")}
-          <span className="ml-[8px] text-[14px] font-[400] text-text-tertiary tabular-nums">{tracks.length}</span>
-        </h2>
-      </div>
-      <ScrollableRow overlayWidth="w-[32px]" className="flex w-full gap-[16px] overflow-x-auto pb-[24px]">
-        {tracks.map((track, index) => (
-          <div key={track.id} className="w-[180px] shrink-0">
-            <TrackGridCard
-              track={track}
-              variant="shelf"
-              coverFallback={coverUrl}
-              onPlay={() => playerEngine.playTrack(track, tracks, name, coverUrl, index)}
-            />
-          </div>
-        ))}
-      </ScrollableRow>
-    </section>
+    <ArtistReleaseShelf
+      label={t("artist.saved_tracks")}
+      items={tracks}
+      renderCard={(track) => (
+        <TrackGridCard
+          track={track}
+          variant="shelf"
+          coverFallback={coverUrl}
+          onPlay={() => playerEngine.playTrack(track, tracks, name, coverUrl, tracks.indexOf(track))}
+        />
+      )}
+    />
   );
 }
 

@@ -639,7 +639,7 @@ function runCommand(action: WireCommand): void {
       void playerEngine.skipNext(false);
       break;
     case "prev":
-      void playerEngine.skipPrevious();
+      void playerEngine.skipPrevious(action.forceTrackChange === true);
       break;
     case "seek":
       playerEngine.seek(action.positionMs);

@@ -117,6 +117,9 @@
     "back": "Geri",
     "link_copied": "Bağlantı kopyalandı",
     "download": "İndir",
+    "download_mp3": "MP3 olarak indir",
+    "download_mp3_preparing": "MP3 hazırlanıyor…",
+    "download_mp3_failed": "Parça MP3 olarak indirilemedi",
     "more": "Daha fazla",
     "rename": "Yeniden adlandır",
     "edit_description": "Açıklamayı düzenle",
@@ -689,6 +692,10 @@
     "col_title": "Başlık",
     "col_album": "Albüm",
     "col_date_added": "Eklenme tarihi",
+    "sort_default": "Varsayılan",
+    "sort_date": "Eklenme tarihine göre",
+    "sort_duration": "Süreye göre",
+    "sort_popularity": "Popülerliğe göre",
     "change_cover": "Kapağı değiştirin",
     "reset_cover": "Kapağı sıfırla",
     "cover_failed": "Bu resim kullanılamadı",
@@ -1236,7 +1243,8 @@
       "search_hint": "Aramak için en az iki karakter girin.",
       "searching": "Aranıyor…",
       "search_failed": "Arama kullanılamıyor. Sorguyu değiştirin veya daha sonra tekrar deneyin.",
-      "play_failed": "Bu şarkı çalınamadı."
+      "play_failed": "Bu şarkı çalınamadı.",
+      "following": "Takip edilenler"
     },
     "about": {
       "update_app": "Uygulamayı güncelle",

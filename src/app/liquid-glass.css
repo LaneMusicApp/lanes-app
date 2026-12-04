@@ -87,12 +87,14 @@
   border-radius: 22px;
 }
 
-:root[data-color-theme="liquid-glass"] .lane-library-mobile-header {
-  background: transparent;
+:root[data-color-theme="liquid-glass"].lane-mobile .lane-library-mobile-header.lane-dock-glass {
+  background: transparent !important;
   border: 0;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
-:root[data-color-theme="liquid-glass"] .lane-library-mobile-header > [data-liquid-glass="toolbar"] {
+:root[data-color-theme="liquid-glass"] .lane-library-mobile-toolbar {
   margin: 0 8px 8px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -124,10 +126,9 @@
   background-color: rgba(16, 16, 16, .86) !important;
 }
 
-/* Shared phone/desktop menus: readable glass, never the animated dock lens.
-   Important declarations also replace PhoneMenu's inline opaque background. */
+/* Menus other than PhoneMenu use a denser glass without the dock lens. */
 :root[data-color-theme="liquid-glass"] :is(
-  [data-dropdown-menu], [role="listbox"], [role="menu"], .lane-fs-popover, .lane-frost-sheet
+  [data-dropdown-menu]:not([data-liquid-glass="phone-menu"]), [role="listbox"], [role="menu"], .lane-fs-popover, .lane-frost-sheet
 ) {
   background:
     linear-gradient(145deg, rgba(255, 255, 255, .07), transparent 55%),

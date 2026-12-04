@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { ImportReview } from "@/shared/api";
 import type { Track as ApiTrackBase } from "@/shared/contracts";
+import type { Track } from "@/shared/types";
 
 export interface LibraryItemDetail {
   id: string;
@@ -63,6 +64,10 @@ interface ModalState {
   openAddToPlaylist: (track: TrackDetail) => void;
   openAddSelectionToPlaylist: (tracks: ApiTrackBase[]) => void;
   closeAddToPlaylist: () => void;
+
+  downloadTrack: Track | null;
+  openDownloadTrack: (track: Track) => void;
+  closeDownloadTrack: () => void;
 
   // Create playlist
   createPlaylistOpen: boolean;
@@ -128,6 +133,10 @@ export const useModalStore = create<ModalState>((set) => ({
     set({ addToPlaylistOpen: tracks.length > 0, addToPlaylistTrack: null, addToPlaylistSelection: tracks }),
   closeAddToPlaylist: () =>
     set({ addToPlaylistOpen: false, addToPlaylistTrack: null, addToPlaylistSelection: [] }),
+
+  downloadTrack: null,
+  openDownloadTrack: (track) => set({ downloadTrack: track }),
+  closeDownloadTrack: () => set({ downloadTrack: null }),
 
   createPlaylistOpen: false,
   createPlaylistInitialUrl: "",

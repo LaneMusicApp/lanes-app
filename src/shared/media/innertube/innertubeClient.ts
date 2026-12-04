@@ -106,23 +106,23 @@ export async function postInnertube(
   const requestUrl = browserTransport && !authorization
     ? previewCatalog ? `${previewPath}/${endpoint}` : `${getApiBaseUrl()}/v1/public/youtube/innertube/${endpoint}`
     : url;
-  const payload = {
+  const payload = (requestVisitorData: string) => ({
     ...body,
     context: {
-      client: buildClientContext(profile, visitorData),
+      client: buildClientContext(profile, requestVisitorData),
       user: {
         lockedSafetyMode: false,
         ...(authorization && getYoutubePageId() ? { onBehalfOfUser: getYoutubePageId() } : {}),
       },
     },
-  };
+  });
 
-  const request = () => fetch(requestUrl, {
+  const request = (requestVisitorData = visitorData) => fetch(requestUrl, {
     method: "POST",
     headers: browserTransport && !authorization
       ? { "content-type": "application/json", accept: "application/json" }
-      : buildHeaders(profile, visitorData, authorization),
-    body: JSON.stringify(payload),
+      : buildHeaders(profile, requestVisitorData, authorization),
+    body: JSON.stringify(payload(requestVisitorData)),
     signal: options.signal,
   });
   let response: Response;
@@ -133,6 +133,12 @@ export async function postInnertube(
       options.signal?.throwIfAborted();
       return request();
     });
+    // The guest WEB client can reject a visitor ID from a Music session.
+    // Retry public browse without that context; account requests keep their auth.
+    if (response.status === 401 && endpoint === "browse" && profile === YOUTUBE_WEB_PROFILE && visitorData && !authorization) {
+      await response.body?.cancel().catch(() => undefined);
+      response = await request("");
+    }
   } catch (error) {
     if (options.signal?.aborted) throw error;
     throw new InnertubeError("YouTube Music is unreachable.", 0);

@@ -1,6 +1,11 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CloseLine, SearchLine } from "@mingcute/react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  AlbumFill, BookmarksFill, CloseLine, GridFill, Music2Fill, PlaylistFill,
+  SearchLine, User2Fill, YoutubeFill,
+} from "@mingcute/react";
+import { FaSoundcloud } from "react-icons/fa";
 import { useTranslation } from "@/languages";
 import { mediaUrl, toClientTrack, toMaxQualityAvatarUrl } from "@/shared/api";
 import { artistHref } from "@/shared/media/artistIdentity";
@@ -11,14 +16,24 @@ import { useAuthStore } from "@/features/auth";
 import { getAuthSession } from "@/shared/api/auth-session";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { useLibrarySearch } from "../hooks/useLibrarySearch";
-import { usePageSearch, type PageSearchFilter } from "../hooks/usePageSearch";
+import { soundCloudLabel, usePageSearch, type PageSearchFilter } from "../hooks/usePageSearch";
 import { useSearchPageStore } from "../store/searchPageStore";
 import { useSearchHistoryStore } from "../store/searchHistoryStore";
 import RecommendedArtists from "./RecommendedArtists";
 import SearchResultsList from "./SearchResultsList";
 import SearchHistoryList from "./SearchHistoryList";
 
-const filters: [PageSearchFilter, string][] = [["all", "common.all"], ["library", "search.library"], ["track", "common.songs"], ["youtube", "search.youtube"], ["artist", "common.artists"], ["album", "common.albums"], ["playlist", "common.playlists"], ["user", "search.user_profiles"]];
+const filters: { key: PageSearchFilter; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
+  { key: "all", label: "common.all", icon: GridFill },
+  { key: "user", label: "search.user_profiles", icon: User2Fill },
+  { key: "library", label: "search.library", icon: BookmarksFill },
+  { key: "track", label: "common.songs", icon: Music2Fill },
+  { key: "youtube", label: "search.youtube", icon: YoutubeFill },
+  { key: "soundcloud", label: soundCloudLabel, icon: FaSoundcloud },
+  { key: "artist", label: "common.artists", icon: User2Fill },
+  { key: "album", label: "common.albums", icon: AlbumFill },
+  { key: "playlist", label: "common.playlists", icon: PlaylistFill },
+];
 
 function displayItem(item: any) {
   const coverUrl = item.cover ? mediaUrl(item.cover.url) : item.coverUrl ?? "";
@@ -33,6 +48,7 @@ function displayItem(item: any) {
 /** Search owns its input and results; typing never rerenders the app shell. */
 export default function SearchPage() {
   const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { query, filter, setQuery, setFilter } = useSearchPageStore();
@@ -108,19 +124,30 @@ export default function SearchPage() {
           <input ref={input} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label={t("common.search")} placeholder={t("search.placeholder")} value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 border-0 bg-transparent text-[16px] text-text-primary outline-none [&::-webkit-search-cancel-button]:hidden" />
           {hasQuery && <button type="button" aria-label={t("common.clear_search")} className="flex h-[36px] w-[36px] shrink-0 items-center justify-center border-0 bg-transparent text-text-secondary" onClick={() => { setQuery(""); input.current?.focus(); }}><CloseLine size={20} /></button>}
         </form>
-        {hasQuery && <div className="mt-[12px] flex gap-[6px] overflow-x-auto pb-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={t("common.search")}>
-          {filters.map(([key, label]) => <button key={key} type="button" aria-pressed={key === activeFilter} onClick={() => {
-            if (key !== "user" && query.trimStart().startsWith("@")) setQuery(query.trimStart().slice(1));
-            setFilter(key);
-          }} className={`h-[32px] shrink-0 rounded-[10px] border-0 px-[12px] text-[13px] ${key === activeFilter ? "bg-text-primary text-bg-primary" : "bg-bg-panel text-text-secondary"}`}>{t(label)}</button>)}
-        </div>}
+        {hasQuery && <motion.div layoutScroll className="isolate mt-[12px] flex gap-[6px] overflow-x-auto pb-[2px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={t("common.search")}>
+          {filters.map(({ key, label, icon: Icon }) => {
+            const selected = key === activeFilter;
+            return <button key={key} type="button" aria-pressed={selected} onClick={() => {
+              if (key !== "user" && query.trimStart().startsWith("@")) setQuery(query.trimStart().slice(1));
+              setFilter(key);
+            }} className={`relative flex h-[32px] shrink-0 items-center rounded-[10px] border-0 bg-bg-panel px-[12px] text-[13px] motion-safe:transition-colors ${selected ? "text-bg-primary" : "text-text-secondary"}`}>
+              {selected && <motion.span
+                aria-hidden="true"
+                layoutId={reduceMotion ? undefined : "mobile-search-active-filter"}
+                transition={{ type: "spring", stiffness: 450, damping: 35 }}
+                className="pointer-events-none absolute inset-0 z-10 rounded-[10px] bg-text-primary"
+              />}
+              <span className="relative z-20 flex items-center gap-[6px]"><Icon size={15} />{key === "soundcloud" ? label : t(label)}</span>
+            </button>;
+          })}
+        </motion.div>}
       </header>
       <div className="relative min-h-0 flex-1">
-        {!hasQuery ? <div className="h-full overflow-y-auto">
+        {!hasQuery ? <div className="lane-vertical-scroll h-full overflow-y-auto">
           {historyCount > 0 && <SearchHistoryList onSelectQuery={(value) => { setQuery(value); rememberQuery(value); input.current?.blur(); }} onPlayTrack={play} onNavigateItem={open} onOpenArtist={rememberArtist} />}
           <RecommendedArtists />
         </div> : query.trim().length < (activeFilter === "user" ? 1 : 2) ? null : foundUser ? (
-          <button type="button" className="mx-4 flex items-center gap-3 rounded-xl border-0 bg-bg-panel p-3 text-left text-text-primary"
+          <button type="button" className="mx-4 box-border flex w-[calc(100%-2rem)] items-center gap-3 rounded-xl border-0 bg-bg-panel p-3 text-left text-text-primary"
             onClick={() => {
               rememberQuery(query);
               input.current?.blur();

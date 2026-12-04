@@ -390,7 +390,7 @@ function SongCard({
               e.stopPropagation();
               onToggleLike();
             }}
-            className={`flex h-[24px] w-[24px] shrink-0 items-center justify-center border-0 bg-transparent p-0 cursor-pointer transition-colors ${
+             className={`lane-frost-control flex size-[24px] shrink-0 items-center justify-center rounded-full border-0 p-0 cursor-pointer transition-colors ${
               liked ? "text-[#ff3b5c]" : "text-text-tertiary hover:text-text-primary"
             }`}
           >
@@ -434,9 +434,10 @@ function SongCard({
             trigger={
               <button
                 type="button"
-                aria-label={t("common.more_options")}
-                aria-expanded={resolvedMenuOpen}
-                className="flex size-8 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-text-secondary transition-colors hover:bg-border-alpha-14 hover:text-text-primary active:scale-[0.96]"
+                 aria-label={t("common.more_options")}
+                 aria-expanded={resolvedMenuOpen}
+                 data-track-menu-trigger
+                 className="flex size-8 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-text-secondary transition-colors hover:text-text-primary aria-expanded:text-text-primary active:scale-[0.96]"
               >
                 <More2Fill size={19} />
               </button>

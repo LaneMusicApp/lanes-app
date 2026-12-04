@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search2Line } from "@mingcute/react";
+import { LuX } from "react-icons/lu";
 import { useTranslation } from "@/languages";
 import Button from "@/shared/ui/Button";
 import { isMacPlatform } from "@/features/shortcuts";
@@ -128,10 +129,8 @@ interface TrackSearchFieldProps {
   /** Enter: play the first result */
   onSubmit?: () => void;
   className?: string;
-  /** Expand horizontally from the trigger when shown in a compact action row. */
-  expandOnOpen?: boolean;
-  expandWidth?: number;
   closeOnBlur?: boolean;
+  persistent?: boolean;
 }
 
 export const TrackSearchField = memo(function TrackSearchField({
@@ -141,9 +140,8 @@ export const TrackSearchField = memo(function TrackSearchField({
   glass = false,
   onSubmit,
   className = "",
-  expandOnOpen = false,
-  expandWidth = 220,
   closeOnBlur = true,
+  persistent = false,
 }: TrackSearchFieldProps) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -161,26 +159,25 @@ export const TrackSearchField = memo(function TrackSearchField({
 
   return (
     <AnimatePresence>
-      {isOpen && (
+      {(persistent || isOpen) && (
         <motion.div
           key="track-search"
           role="search"
-          initial={expandOnOpen ? { opacity: 0, width: 0, x: 0 } : { opacity: 0, y: -4 }}
-          animate={expandOnOpen ? { opacity: 1, width: expandWidth, x: 0 } : { opacity: 1, y: 0 }}
-          exit={expandOnOpen ? { opacity: 0, width: 0, x: 0 } : { opacity: 0, y: -4 }}
-          transition={{ duration: expandOnOpen ? 0.2 : 0.14, ease: [0.22, 1, 0.36, 1] }}
-          layout={expandOnOpen}
+          initial={persistent ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
           data-no-window-drag
-          className={`flex shrink-0 ${expandOnOpen ? "h-[36px] overflow-hidden rounded-[10px]" : "h-[32px] w-[300px] rounded-md"} items-center gap-[8px] px-[10px] pointer-events-auto ${
+          className={`box-border flex ${persistent ? "h-[40px] min-w-0 rounded-[12px] border border-border-primary/40 bg-bg-panel transition-colors focus-within:border-border-primary/70" : "h-[32px] w-[300px] shrink-0 rounded-md"} items-center gap-[8px] px-[12px] pointer-events-auto ${
             glass
               ? "apple-glass-pill !border-none"
-              : "bg-bg-panel/85 backdrop-blur-xl text-text-primary"
+              : persistent ? "text-text-primary" : "bg-bg-panel/85 backdrop-blur-xl text-text-primary"
           } ${className}`}
           style={{ fontFamily: "var(--font-inter), sans-serif" }}
         >
           <Search2Line
             size={15}
-            className={`shrink-0 ${glass ? "text-white/70" : "text-text-tertiary"}`}
+            className={`shrink-0 ${glass ? "text-white/70" : "text-text-secondary"}`}
           />
           <input
             ref={inputRef}
@@ -197,6 +194,7 @@ export const TrackSearchField = memo(function TrackSearchField({
                 e.preventDefault();
                 e.stopPropagation();
                 if (query) setQuery("");
+                else if (persistent) e.currentTarget.blur();
                 else close();
               } else if (e.key === "Enter") {
                 e.preventDefault();
@@ -204,7 +202,7 @@ export const TrackSearchField = memo(function TrackSearchField({
               }
             }}
             onBlur={() => {
-              if (closeOnBlur && !query.trim()) close();
+              if (!persistent && closeOnBlur && !query.trim()) close();
             }}
             className={`min-w-0 flex-1 border-none bg-transparent p-0 text-[13px] font-[400] outline-none ${
               glass
@@ -216,14 +214,29 @@ export const TrackSearchField = memo(function TrackSearchField({
             <span
               className={`shrink-0 text-[12px] tabular-nums select-none ${
                 glass ? "text-white/60" : "text-text-tertiary"
-              }`}
+              } ${persistent ? "sr-only @[420px]:not-sr-only" : ""}`}
               aria-live="polite"
             >
               {t("track_search.count", { count: matches.length, total: totalCount })}
             </span>
           )}
-
-
+          {persistent && query && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="!h-7 !w-7 shrink-0 !p-0"
+              title={t("track_search.clear")}
+              aria-label={t("track_search.clear")}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              <LuX size={15} aria-hidden="true" />
+            </Button>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

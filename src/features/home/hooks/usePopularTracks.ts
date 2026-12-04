@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, toClientTrack } from "@/shared/api";
 import type { Track } from "@/shared/types";
+import { canonicalArtistId } from "@/shared/media/artistIdentity";
 
 export type PopularTrackItem = Track;
 
@@ -162,10 +163,11 @@ export function usePopular(limit = 50) {
             track.artistList?.[0]?.name ||
             track.artists?.split(",")?.[0]?.trim() ||
             "";
-          const artistId =
+          const creditId =
             track.artistList?.[0]?.id || (track.artistList?.length ? undefined : track.artistId) || artistName;
-          if (artistName && !artistMap.has(artistName)) {
-            artistMap.set(artistName, {
+          const artistId = canonicalArtistId(creditId === "unknown" ? artistName : creditId, artistName);
+          if (artistName && !artistMap.has(artistId)) {
+            artistMap.set(artistId, {
               id: artistId,
               name: artistName,
               imageUrl: track.coverUrl,

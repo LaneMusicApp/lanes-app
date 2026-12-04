@@ -2,6 +2,7 @@ import { profileCustomization, normalizeProfile } from "./profile-customization.
 import { integrationSession } from "./integration-sessions.mjs";
 import { schemaStatements } from "./schema.mjs";
 import { trackComments } from "./track-comments.mjs";
+import { sidebarPins } from "./sidebar-pins.mjs";
 import { isUserPlaylist, publicPlaylistSnapshot, renderSharePage, snapshotOf, validEntity, safeImage } from "./presentation.mjs";
 import identity from "./app-identity.json" with { type: "json" };
 import { profileImage, renderProfilePage, renderUnavailableProfilePage } from "./profile-presentation.mjs";
@@ -203,7 +204,6 @@ async function createShare(request, env) {
   const senderId = backend === "liner" ? user.id : JSON.stringify([backend, user.id]);
   let snapshot = snapshotOf(body.snapshot);
   if (body.type === "profile") {
-    if (body.entityId !== `${backend}:${user.id}` || user.isPublic !== true) error(404, "NOT_FOUND", "Only your public profile can be shared.");
     snapshot = profileSnapshot(await publicProfile(env, body.entityId));
   }
   let playlistDocument;
@@ -368,6 +368,15 @@ async function handle(request, env) {
     return profileCustomization(request, env, { owner: JSON.stringify([backend, user.id]), readBody, json, error });
   }
   if (url.pathname.startsWith("/v1/me/profile-customization")) return json({ code: "NOT_FOUND" }, 404);
+  const pins = url.pathname.match(/^\/v1\/me\/sidebar-pins\/(liner|hyprr)\/([^/]+)$/);
+  if (pins) {
+    const [, backend, encodedId] = pins;
+    const { user } = await authenticatedUser(request, env, backend);
+    if (encodeURIComponent(user.id) !== encodedId) return json({ code: "NOT_FOUND" }, 404);
+    await initializeDatabase(env);
+    return sidebarPins(request, requireDatabase(env), { owner: JSON.stringify([backend, user.id]), readBody, json, error });
+  }
+  if (url.pathname.startsWith("/v1/me/sidebar-pins")) return json({ code: "NOT_FOUND" }, 404);
   const integration = url.pathname.match(/^\/v1\/me\/integration-sessions\/(liner|hyprr)\/(youtube|yandex)$/);
   if (integration) {
     const [, backend, provider] = integration;

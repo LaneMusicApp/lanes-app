@@ -18,14 +18,30 @@ import {
   MenuLine,
 } from "@mingcute/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { LuPencil, LuTrash2, LuText, LuShuffle, LuExternalLink, LuX, LuMusic, LuDownload } from "react-icons/lu";
+import {
+  LuArrowDownAZ,
+  LuArrowUpWideNarrow,
+  LuCalendarDays,
+  LuClock,
+  LuDownload,
+  LuExternalLink,
+  LuListOrdered,
+  LuLock,
+  LuMusic,
+  LuPencil,
+  LuShuffle,
+  LuText,
+  LuTrash2,
+  LuTrendingUp,
+  LuX,
+} from "react-icons/lu";
+import type { IconType } from "react-icons";
 import { useAuthStore } from "@/features/auth";
 import { useOfflineLibraryStore } from "../offline/offlineLibraryStore";
 import { useRemovePlaylistSelection } from "../hooks/useLibraryMutations";
 import { FaSpotify } from "react-icons/fa";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { useLongPress } from "@/shared/hooks/useLongPress";
-import SegmentedTabs from "@/shared/ui/SegmentedTabs";
 import TrackGridCard from "@/features/player/ui/TrackGridCard";
 import { getImportedPlaylistMeta } from "../services/import/importedPlaylistMeta";
 import { addYandexPlaylistToLikes } from "../services/import/sources/yandexMusic/yandexMusicImport";
@@ -52,17 +68,26 @@ import { api, toTrackSnapshot } from "@/shared/api";
 import { useIsContentTransparent } from "@/features/settings/store/customizationStore";
 import { useLocalTracks } from "@/features/local/hooks/useLocalTracks";
 import { isLocalPlaylistItemId, withLocalAvailability } from "@/features/local/localPlaylistTracks";
-import { TRACK_TAGS, useTrackTags, type TrackTag } from "../services/trackTags";
+import { useTrackTagFilter } from "../services/trackTags";
+import TrackTagFilters from "./TrackTagFilters";
+import { sortPlaylistTracks, type PlaylistSort } from "../services/sortPlaylistTracks";
 import LikedCover from "./LikedCover";
 import {
   useTrackSearch,
-  TrackSearchButton,
   TrackSearchField,
   TrackSearchEmpty,
 } from "./TrackSearch";
 
+const LIST_ROW_HEIGHT = 64;
+const GRID_COLUMN_MIN = 160;
+const GRID_COLUMN_GAP = 16;
+const GRID_ROW_HEIGHT = 220; // Up to 168px of artwork plus two lines of text.
+const GRID_ROW_GAP = 18;
+const GRID_TOP_PADDING = 20;
+
 interface TrackItemProps {
   viewIndex?: number;
+  rowNumber?: number;
   track: Track;
   playlistId?: string;
   playlistTitle: string;
@@ -147,6 +172,7 @@ function formatLikedDateRelative(value: Track["likedAt"], locale: string): strin
 
 const TrackItem = memo(function TrackItem({
   viewIndex,
+  rowNumber,
   track,
   playlistId,
   playlistTitle,
@@ -193,8 +219,9 @@ const TrackItem = memo(function TrackItem({
   }, [track, toast, t]);
 
   const card = (
-<SongCardWithMenu
+      <SongCardWithMenu
         id={track.id}
+        rowNumber={rowNumber}
         title={track.title?.trim() ? track.title : t("player.track_unavailable_title")}
         artists={track.artists}
         artistId={track.artistId}
@@ -233,6 +260,7 @@ const TrackItem = memo(function TrackItem({
   return (
     <div
       {...(onSelectTrack ? hold : undefined)}
+      className={isMobile ? undefined : "[&_[data-track-menu-trigger]]:!bg-transparent [&_[data-track-menu-trigger]]:!backdrop-filter-none"}
       style={onSelectTrack ? { ...style, ...holdStyle } : style}
       data-reorder-item
       data-track-view-index={viewIndex}
@@ -259,12 +287,14 @@ function LibraryPlaylistContent() {
   const decodedId = id ? decodeURIComponent(id) : null;
   const scrollRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  const hasTopRightWindowControls = !isMobile && Boolean(window.linerElectron && window.linerElectron.platform !== "darwin");
   const reduceMotion = useReducedMotion();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const hasCustomBg = useIsContentTransparent();
 
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [editingField, setEditingField] = useState<"title" | "description" | null>(null);
+  const isEditingTitle = editingField === "title";
+  const isEditingDescription = editingField === "description";
   const [isPlaylistEditMode, setIsPlaylistEditMode] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -277,8 +307,6 @@ function LibraryPlaylistContent() {
     setSelectedIds(new Set());
     setSelecting(false);
   };
-  const [showScrollToolbar, setShowScrollToolbar] = useState(false);
-  const trackFiltersRef = useRef<HTMLDivElement>(null);
   const reorderTracks = useReorderPlaylistTracks();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descriptionRef = useRef<HTMLParagraphElement>(null);
@@ -335,10 +363,7 @@ function LibraryPlaylistContent() {
     if (isLikesMode) {
       if (!likesData) return null;
       // the user's own files liked on another device are greyed out here
-      const tracks: Track[] = withLocalAvailability(
-        (likesData.tracks ?? []).map((t) => ({ ...t, playCount: 0 })),
-        localRecords,
-      );
+      const tracks = withLocalAvailability(likesData.tracks, localRecords);
       return {
         title: t("playlist.liked_songs"),
         bio: "",
@@ -362,29 +387,18 @@ function LibraryPlaylistContent() {
     };
   }, [isLikesMode, likesData, playlistDetail, localRecords, decodedId, t]);
 
-  useEffect(() => {
-    if (isEditingTitle && titleRef.current) {
-      titleRef.current.focus();
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(titleRef.current);
-      range.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
-  }, [isEditingTitle]);
-
-  useEffect(() => {
-    if (isEditingDescription && descriptionRef.current) {
-      descriptionRef.current.focus();
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(descriptionRef.current);
-      range.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-    }
-  }, [isEditingDescription]);
+  useLayoutEffect(() => {
+    if (!editingField) return;
+    const field = editingField === "title" ? titleRef.current : descriptionRef.current;
+    if (!field) return;
+    field.focus({ preventScroll: true });
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(field);
+    range.collapse(false);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }, [editingField]);
 
   const trackListContainerRef = useRef<HTMLDivElement>(null);
   const [optimisticTracks, setOptimisticTracks] = useState<Track[] | null>(null);
@@ -392,7 +406,6 @@ function LibraryPlaylistContent() {
   useEffect(() => {
     setIsPlaylistEditMode(false);
     stopSelecting();
-    setShowScrollToolbar(false);
   }, [decodedId]);
 
   useEffect(() => {
@@ -403,32 +416,41 @@ function LibraryPlaylistContent() {
     return optimisticTracks ?? viewData?.tracks ?? [];
   }, [optimisticTracks, viewData?.tracks]);
 
-  // liked songs: tags (fast, rap, pop…) narrow the list down
-  const [activeTag, setActiveTag] = useState<TrackTag | null>(null);
-  useEffect(() => setActiveTag(null), [decodedId]);
-  const trackTags = useTrackTags(allTracks, isLikesMode);
-  const currentTracks = useMemo(
-    () => {
-      if (!isLikesMode || !activeTag) return allTracks;
-      return allTracks.filter((track) => trackTags.tagsOf(track.id).includes(activeTag));
-    },
-    [isLikesMode, activeTag, allTracks, trackTags],
+  const showTrackTags = isMobile && isLikesMode && !isPlaylistEditMode && allTracks.length > 0;
+  const { activeTag, setActiveTag, counts, filteredTracks: currentTracks } = useTrackTagFilter(allTracks, showTrackTags);
+
+  const [sort, setSort] = useState<PlaylistSort>("default");
+  useEffect(() => setSort("default"), [decodedId]);
+  // Editing playlist order always uses the stored order.
+  const activeSort = isMobile || isPlaylistEditMode ? "default" : sort;
+  const orderedTracks = useMemo(
+    () => sortPlaylistTracks(currentTracks, activeSort, locale, isLikesMode),
+    [currentTracks, activeSort, locale, isLikesMode],
   );
 
   // tracks from another device's files are shown but never queued here
   const playableTracks = useMemo(
-    () => (currentTracks.some((track) => track.onlyOnDevice) ? currentTracks.filter((track) => !track.onlyOnDevice) : currentTracks),
-    [currentTracks],
+    () => (orderedTracks.some((track) => track.onlyOnDevice) ? orderedTracks.filter((track) => !track.onlyOnDevice) : orderedTracks),
+    [orderedTracks],
   );
 
-  const search = useTrackSearch(currentTracks, id);
-  const isFiltering = search.matches !== null;
+  const search = useTrackSearch(orderedTracks, id);
+  const isFiltering = search.matches !== null || activeTag !== null;
   const visibleTracks = useMemo(
-    () => search.matches ?? currentTracks.map((track, index) => ({ track, index })),
-    [search.matches, currentTracks],
+    () => search.matches ?? orderedTracks.map((track, index) => ({ track, index })),
+    [search.matches, orderedTracks],
   );
 
   const canSelectTracks = useMemo(() => allTracks.some((track) => !track.onlyOnDevice), [allTracks]);
+  const canEditOrder = useMemo(
+    () => !isLikesMode && Boolean(decodedId) && !isFiltering
+      && currentTracks.some((track) => track.playlistItemId && !isLocalPlaylistItemId(track.playlistItemId)),
+    [isLikesMode, decodedId, isFiltering, currentTracks],
+  );
+  const totalDurationMs = useMemo(
+    () => viewData?.tracks.reduce((sum, track) => sum + (track.durationMs || 0), 0) ?? 0,
+    [viewData?.tracks],
+  );
   const selectedTracks = useMemo(() => {
     if (!selectedIds.size) return [];
     return allTracks.filter((track) => selectedIds.has(track.playlistItemId ?? track.id) && !track.onlyOnDevice);
@@ -468,31 +490,10 @@ function LibraryPlaylistContent() {
     if (selectionDrag.current?.pointerId === event.pointerId) selectionDrag.current = null;
   };
 
-  // the grid mounts tiles a screenful at a time: hundreds of tiles with a
-  // menu each at once froze the page on big liked lists
-  const GRID_PAGE = 60;
-  const [gridLimit, setGridLimit] = useState(GRID_PAGE);
-  useEffect(() => {
-    setGridLimit(GRID_PAGE);
-  }, [visibleTracks]);
-  const gridObserverRef = useRef<IntersectionObserver | null>(null);
-  const gridSentinelRef = useCallback((node: HTMLDivElement | null) => {
-    gridObserverRef.current?.disconnect();
-    if (!node) return;
-    gridObserverRef.current = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) setGridLimit((n) => n + GRID_PAGE);
-      },
-      { root: scrollRef.current, rootMargin: "800px 0px" },
-    );
-    gridObserverRef.current.observe(node);
-  }, []);
-  useEffect(() => () => gridObserverRef.current?.disconnect(), []);
-
   // results start at the top, not wherever the full list was scrolled to
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [search.activeQuery]);
+  }, [search.activeQuery, activeSort]);
 
   const handleSearchSubmit = useCallback(() => {
     const first = search.matches?.find((match) => !match.track.onlyOnDevice);
@@ -525,21 +526,15 @@ function LibraryPlaylistContent() {
   }, [playableTracks, viewData, decodedId]);
 
   const { toast } = useToast();
+  const handlePlayTile = useCallback((track: Track) => {
+    if (!viewData) return;
+    if (track.onlyOnDevice) {
+      toast(t("local.only_on_device_toast", { device: track.onlyOnDevice }), "info", { description: track.title });
+      return;
+    }
+    playerEngine.playTrack(track, playableTracks, decodedId ? `playlist:${decodedId}` : viewData.title, viewData.coverUrl);
+  }, [viewData, toast, t, playableTracks, decodedId]);
   const [addedToQueue, setAddedToQueue] = useState(false);
-
-  const handlePlaylistScroll = useCallback((container: HTMLElement | null) => {
-    if (isMobile) return;
-    const filters = trackFiltersRef.current;
-    // Keep the full playlist controls visible until the filter chips and the
-    // track column labels have scrolled away. The compact toolbar then takes
-    // over the top edge without sitting on top of the large playlist header.
-    const toolbarThreshold = filters
-      ? filters.offsetTop + filters.offsetHeight + 38
-      : 64;
-    const scrollTop = container?.scrollTop ?? 0;
-    setShowScrollToolbar(previous => scrollTop > toolbarThreshold + (previous ? -8 : 8));
-    if (rafIdRef.current === null) targetScrollTopRef.current = null;
-  }, [isMobile]);
 
   const handleAddToQueue = useCallback(() => {
     if (!playableTracks.length || !viewData) return;
@@ -594,36 +589,55 @@ function LibraryPlaylistContent() {
     items: currentTracks,
     scrollContainerRef: scrollRef,
     listContainerRef: trackListContainerRef,
-    itemHeight: 64,
+    itemHeight: LIST_ROW_HEIGHT,
     onReorder: handleReorderCommit,
     edgeThreshold: 80,
     maxScrollSpeed: 22,
   });
 
-  // phone layout: the whole page scrolls, so the list starts below the header
-  const [listScrollMargin, setListScrollMargin] = useState(0);
+  const showTrackGrid = !isMobile && trackView === "grid" && !isPlaylistEditMode;
+  const showListHeading = isLikesMode && !selecting && !isMobile && trackView === "list" && currentTracks.length > 0;
+  const hasPlaylist = Boolean(viewData);
+  const [gridColumns, setGridColumns] = useState(1);
   useLayoutEffect(() => {
-    if (!isMobile) {
-      setListScrollMargin(0);
-      return;
-    }
+    const scroller = scrollRef.current;
+    if (!scroller || isMobile) return;
+    const updateColumns = () => {
+      const columns = Math.floor((scroller.clientWidth + GRID_COLUMN_GAP) / (GRID_COLUMN_MIN + GRID_COLUMN_GAP));
+      setGridColumns(Math.max(1, columns));
+    };
+    updateColumns();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateColumns);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [hasPlaylist, isMobile]);
+
+  // The list starts below the filters, and on mobile below the page header as well.
+  const [mobileListScrollMargin, setMobileListScrollMargin] = useState(0);
+  useLayoutEffect(() => {
+    if (!isMobile) return;
     const list = trackListContainerRef.current;
     const scroller = scrollRef.current;
     if (!list || !scroller) return;
     const margin = list.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-    setListScrollMargin((prev) => (Math.abs(prev - margin) > 0.5 ? margin : prev));
+    setMobileListScrollMargin((prev) => (Math.abs(prev - margin) > 0.5 ? margin : prev));
   });
+  const listScrollMargin = isMobile ? mobileListScrollMargin : 8 + (showListHeading ? 38 : 0);
 
+  const getRowKey = useCallback((index: number) => {
+    if (showTrackGrid) return index;
+    const track = visibleTracks[index]?.track;
+    return track?.playlistItemId ?? track?.id ?? index;
+  }, [showTrackGrid, visibleTracks]);
   const rowVirtualizer = useVirtualizer({
-    scrollMargin: listScrollMargin,
-    count: visibleTracks.length,
+    scrollMargin: showTrackGrid ? GRID_TOP_PADDING : listScrollMargin,
+    count: showTrackGrid ? Math.ceil(visibleTracks.length / gridColumns) : visibleTracks.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 64,
-    overscan: 25,
-    getItemKey: (index) =>
-      visibleTracks[index]?.track.playlistItemId ??
-      visibleTracks[index]?.track.id ??
-      index,
+    estimateSize: () => showTrackGrid ? GRID_ROW_HEIGHT : LIST_ROW_HEIGHT,
+    gap: showTrackGrid ? GRID_ROW_GAP : 0,
+    overscan: showTrackGrid ? 2 : 25,
+    getItemKey: getRowKey,
   });
 
   const setTrackView = useCallback((view: "list" | "grid") => {
@@ -635,28 +649,20 @@ function LibraryPlaylistContent() {
       const firstVisible = Array.from(scroller.querySelectorAll<HTMLElement>("[data-track-view-index]"))
         .find(item => item.getBoundingClientRect().bottom > top + 1);
       const index = Number(firstVisible?.dataset.trackViewIndex);
-      if (Number.isInteger(index) && (view === "list" || index < Math.max(gridLimit, GRID_PAGE * 3))) {
-        viewAnchor.current = index;
-        if (view === "grid") setGridLimit(limit => Math.max(limit, index + GRID_PAGE));
-      }
+      if (Number.isInteger(index)) viewAnchor.current = index;
     }
     setViewAnimating(!reduceMotion);
     setTrackViewState(view);
     try { localStorage.setItem("lane_tracks_view", view); } catch {}
-  }, [trackView, gridLimit, reduceMotion]);
+  }, [trackView, reduceMotion]);
 
   useLayoutEffect(() => {
     const index = viewAnchor.current;
     viewAnchor.current = null;
     const scroller = scrollRef.current;
     if (index === null || !scroller) return;
-    if (trackView === "list") {
-      rowVirtualizer.scrollToIndex(index, { align: "start" });
-    } else {
-      const card = scroller.querySelector(`[data-track-view-index="${index}"]`);
-      if (card) scroller.scrollTop += card.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    }
-  }, [trackView, rowVirtualizer]);
+    rowVirtualizer.scrollToIndex(showTrackGrid ? Math.floor(index / gridColumns) : index, { align: "start" });
+  }, [showTrackGrid, gridColumns, rowVirtualizer]);
 
   const savePlaylistCover = useCallback(async (playlistId: string, cover: string | null) => {
     try {
@@ -714,31 +720,53 @@ function LibraryPlaylistContent() {
   }, []);
 
   const isReady = !isLoading && !!viewData;
-
-  const canEditOrder = !isLikesMode && Boolean(decodedId) && !isFiltering
-    && currentTracks.some((track) => track.playlistItemId && !isLocalPlaylistItemId(track.playlistItemId));
   const startEditingOrder = () => {
     stopSelecting();
     setIsPlaylistEditMode(true);
   };
-  const renderTrackEditButton = (size: 34 | 36) => {
-    const className = size === 34 ? "!h-[34px] !w-[34px] shrink-0 !p-0" : "!h-[36px] !w-[36px] shrink-0 !p-0";
+  const actionVariant = hasCustomBg ? "glass-action" : "outline";
+  const renderTrackOptions = () => {
     if (isPlaylistEditMode) {
       return (
-        <Button type="button" variant="outline" className={className} onClick={() => setIsPlaylistEditMode(false)}
-          aria-label={t("playlist.save_order")} title={t("playlist.save_order")}>
-          <CheckLine size={17} />
+        <Button type="button" variant={actionVariant} size="sm" className="shrink-0" onClick={() => setIsPlaylistEditMode(false)}>
+          <CheckLine size={17} aria-hidden="true" />
+          {t("playlist.save_order")}
         </Button>
       );
     }
-    if (!canSelectTracks && !canEditOrder) return null;
+    if (selecting || !allTracks.length) return null;
+    const sortOptions: Record<PlaylistSort, { label: string; Icon: IconType }> = {
+      default: { label: t("playlist.sort_default"), Icon: LuArrowUpWideNarrow },
+      date: { label: t("playlist.sort_date"), Icon: LuCalendarDays },
+      title: { label: t("library.sort_title"), Icon: LuArrowDownAZ },
+      duration: { label: t("playlist.sort_duration"), Icon: LuClock },
+      popularity: { label: t("playlist.sort_popularity"), Icon: LuTrendingUp },
+    };
     return (
       <DropdownMenu
         align="end"
-        trigger={<Button type="button" variant="outline" className={className} aria-label={t("playlist.select_tracks")} title={t("playlist.select_tracks")}><LuPencil size={15} /></Button>}
+        trigger={(
+          <Button type="button" variant={actionVariant} size="icon" className="!h-8 !w-11 shrink-0 !p-0"
+            aria-label={t("library.sort_by")} title={t("library.sort_by")}>
+            <LuArrowUpWideNarrow size={16} aria-hidden="true" />
+          </Button>
+        )}
         items={[
-          ...(canSelectTracks ? [{ id: "select-tracks", label: t("playlist.select_tracks"), onClick: () => setSelecting(true) }] : []),
-          ...(!isLikesMode ? [{ id: "edit-order", label: t("playlist.edit_order"), disabled: !canEditOrder, onClick: startEditingOrder }] : []),
+          ...(Object.keys(sortOptions) as PlaylistSort[]).map(id => {
+            const { label, Icon } = sortOptions[id];
+            return {
+              id,
+              label,
+              icon: id === activeSort
+                ? <CheckLine size={16} aria-hidden="true" />
+                : <Icon size={16} aria-hidden="true" />,
+              onClick: () => setSort(id),
+            };
+          }),
+          { id: "list", label: t("common.list"), icon: trackView === "list" ? <CheckLine size={16} /> : <MenuLine size={16} />, separatorBefore: true, onClick: () => setTrackView("list") },
+          { id: "grid", label: t("common.grid"), icon: trackView === "grid" ? <CheckLine size={16} /> : <GridLine size={16} />, onClick: () => setTrackView("grid") },
+          ...(canSelectTracks ? [{ id: "select-tracks", label: t("playlist.select_tracks"), icon: <LuPencil size={15} />, separatorBefore: true, onClick: () => setSelecting(true) }] : []),
+          ...(canEditOrder ? [{ id: "edit-order", label: t("playlist.edit_order"), icon: <LuListOrdered size={16} aria-hidden="true" />, onClick: startEditingOrder }] : []),
         ]}
       />
     );
@@ -755,6 +783,136 @@ function LibraryPlaylistContent() {
       </div>
     );
   }
+
+  const actionSize = `${isMobile ? "!size-9" : "!size-8"} shrink-0 !p-0`;
+  const playbackDisabled = !(isMobile ? currentTracks.length : playableTracks.length);
+  const searchProps = {
+    search,
+    totalCount: currentTracks.length,
+    placeholder: t("track_search.placeholder_playlist"),
+    glass: hasCustomBg,
+    onSubmit: handleSearchSubmit,
+  };
+  const playAllButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant={hasCustomBg ? "glass-primary" : "primary"}
+      onClick={handlePlayAll}
+      disabled={playbackDisabled}
+      className={isMobile ? "w-full !h-9 !text-[13.5px]" : "min-w-[140px]"}
+    >
+      <PlayFill size={isMobile ? 16 : 15} className="shrink-0" aria-hidden="true" />
+      {t("common.play_all")}
+    </Button>
+  );
+  const shuffleButton = (
+    <Button type="button" variant={actionVariant} size="icon" className={isMobile ? actionSize : "!h-8 !w-11 shrink-0 !p-0"}
+      onClick={handleShufflePlay} disabled={playbackDisabled}
+      aria-label={t("common.shuffle")} title={t("common.shuffle")}>
+      <LuShuffle size={isMobile ? 16 : 15} aria-hidden="true" />
+    </Button>
+  );
+  const queueButton = (
+    <Button type="button" variant={actionVariant} size="sm"
+      className={isMobile ? "!h-9 min-w-0 flex-auto !px-3 !text-[13px]" : "shrink-0"}
+      onClick={handleAddToQueue} disabled={playbackDisabled}
+      aria-label={t("common.add_to_queue")} title={t("common.add_to_queue")}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={addedToQueue ? "check" : "add"}
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.5 }}
+          transition={{ duration: 0.08 }}
+          className={`flex ${addedToQueue ? "text-emerald-400" : ""}`}
+          aria-hidden="true"
+        >
+          {addedToQueue ? <CheckLine size={16} /> : <AddLine size={16} />}
+        </motion.span>
+      </AnimatePresence>
+      <span className="truncate">{t("common.add_to_queue")}</span>
+    </Button>
+  );
+
+  const playlistMenu = !isLikesMode && decodedId && viewData && playlistDetail?.id === decodedId && (
+    <ShareButton
+      key={decodedId}
+      shareInMenu={!isMobile}
+      type="playlist"
+      entityId={decodedId}
+      snapshot={{ title: viewData.title, coverUrl: viewData.coverUrl }}
+      variant={actionVariant}
+      className={actionSize}
+      publishBeforeShare={playlistDetail.isPublic !== true ? async () => {
+        await api.updatePlaylist(decodedId, { isPublic: true });
+        notifyLibraryChanged();
+      } : undefined}
+      extraMenuItems={[
+        ...(playlistDetail.isPublic ? [{
+          id: "make-private",
+          icon: <LuLock size={15} />,
+          label: t("sharing.make_private"),
+          onClick: async () => {
+            try {
+              await api.updatePlaylist(decodedId, { isPublic: false });
+              notifyLibraryChanged();
+            } catch { toast(t("sharing.failed"), "error"); }
+          },
+        }] : []),
+        ...(isMobile ? [{
+          id: "edit-order",
+          icon: <LuListOrdered size={16} aria-hidden="true" />,
+          label: t("playlist.edit_order"),
+          separatorBefore: playlistDetail.isPublic,
+          disabled: !canEditOrder,
+          onClick: startEditingOrder,
+        }] : []),
+        {
+          id: "rename",
+          icon: <LuPencil size={15} />,
+          label: t("common.rename"),
+          separatorBefore: !isMobile,
+          onClick: () => setEditingField("title"),
+        },
+        {
+          id: "edit-description",
+          icon: <LuText size={15} />,
+          label: t("common.edit_description"),
+          onClick: () => setEditingField("description"),
+        },
+        {
+          id: "cover",
+          icon: <PicLine size={15} />,
+          label: t("playlist.change_cover") || "Change cover",
+          onClick: () => setCoverDialogOpen(true),
+        },
+        ...(importMeta?.sourceUrl ? [{
+          id: "open-source",
+          icon: <LuExternalLink size={15} />,
+          label: t("playlist.open_source") || "Open original",
+          separatorBefore: true,
+          onClick: () => window.open(importMeta.sourceUrl, "_blank", "noopener,noreferrer"),
+        }] : []),
+        {
+          id: "delete",
+          icon: <LuTrash2 size={15} />,
+          label: t("common.delete"),
+          separatorBefore: true,
+          danger: true,
+          onClick: () => {
+            useModalStore.getState().openRemoveFromLibrary({
+              id: decodedId,
+              title: viewData.title,
+              coverUrl: viewData.coverUrl,
+              type: "playlist",
+              isOwned: true,
+            });
+          },
+        },
+      ]}
+    />
+  );
 
   const selectionToolbar = selecting && !isPlaylistEditMode && (
     <div
@@ -785,57 +943,28 @@ function LibraryPlaylistContent() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-transparent">
 
-      <div className="absolute top-0 left-0 right-0 h-[56px] z-10 flex flex-row items-stretch select-none pointer-events-none">
-        <div
-          data-window-drag
-          onContextMenu={(e) => e.preventDefault()}
-          className="w-[328px] shrink-0 h-full pointer-events-auto"
-        />
+      {isMobile ? (
+        <div className="absolute top-0 left-0 right-0 h-[56px] z-10 flex flex-row items-stretch select-none pointer-events-none">
+          <div
+            data-window-drag
+            onContextMenu={(e) => e.preventDefault()}
+            className="w-[328px] shrink-0 h-full pointer-events-auto"
+          />
+          <div
+            data-window-drag
+            onContextMenu={(e) => e.preventDefault()}
+            onWheel={handleTopWheel}
+            className="flex-1 min-w-0 h-full pointer-events-auto"
+          />
+        </div>
+      ) : hasTopRightWindowControls && (
         <div
           data-window-drag
           onContextMenu={(e) => e.preventDefault()}
           onWheel={handleTopWheel}
-          className="flex-1 min-w-0 h-full pointer-events-auto"
+          className="absolute right-0 top-0 z-10 h-12 w-28 select-none"
         />
-      </div>
-      <AnimatePresence>
-        {!isMobile && showScrollToolbar && viewData && (
-          <motion.div
-            key="playlist-scroll-toolbar"
-            initial={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
-            transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 top-0 z-20 flex h-[56px] items-center gap-[8px] border-b border-border-primary bg-bg-overlay px-[14px] pr-[116px] shadow-sm backdrop-blur-xl md:pl-[32px] md:pr-[148px]"
-            style={{ top: 0, height: 56 }}
-            data-no-window-drag
-          >
-            <div className="relative flex h-[32px] w-[32px] shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-bg-elevated">
-              {isLikesMode ? (
-                <LikedCover heartRatio={0.4} />
-              ) : viewData.coverUrl ? (
-                <CoverImage src={viewData.coverUrl} alt="" fill sizes="32px" className="object-cover" unoptimized />
-              ) : (
-                <PlaylistFill size={16} className="text-text-secondary" />
-              )}
-            </div>
-            <strong className="min-w-0 max-w-[min(36vw,420px)] truncate text-[15px] font-semibold text-text-primary">{viewData.title}</strong>
-            <Button variant="primary" onClick={handlePlayAll} disabled={!currentTracks.length} aria-label={t("common.play_all")} className="!h-[34px] shrink-0 gap-[6px] !px-[10px] !text-[12px] max-sm:!w-[34px] max-sm:!p-0">
-              <PlayFill size={15} /><span className="max-sm:hidden">{t("common.play_all")}</span>
-            </Button>
-            <Button variant="outline" onClick={handleAddToQueue} disabled={!currentTracks.length} aria-label={t("common.add_to_queue")} className="!h-[34px] shrink-0 gap-[5px] !px-[10px] !text-[12px] max-sm:!w-[34px] max-sm:!p-0">
-              {addedToQueue ? <CheckLine size={16} /> : <AddLine size={16} />}
-              <span className="hidden sm:inline">{t("common.add_to_queue")}</span>
-            </Button>
-            <Button variant="outline" onClick={handleShufflePlay} disabled={!currentTracks.length} aria-label={t("common.shuffle")} className="!h-[34px] !w-[34px] shrink-0 !p-0"><LuShuffle size={15} /></Button>
-            {!isMobile && <SegmentedTabs iconOnly value={trackView} onChange={setTrackView} className="h-[34px] shrink-0" options={[
-              { id: "list" as const, label: <MenuLine size={15} />, title: t("common.list") || "List" },
-              { id: "grid" as const, label: <GridLine size={15} />, title: t("common.grid") || "Grid" },
-            ]} />}
-            {renderTrackEditButton(34)}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      )}
       <input
         ref={coverInputRef}
         type="file"
@@ -895,34 +1024,19 @@ function LibraryPlaylistContent() {
           >
             <div
               ref={isMobile ? scrollRef : undefined}
-              onScroll={isMobile ? event => handlePlaylistScroll(event.currentTarget) : undefined}
               className={
                 isMobile
-                  ? "relative z-10 flex flex-col gap-[4px] px-[14px] h-full w-full min-h-0 overflow-y-auto overflow-x-hidden box-border"
-                  : "relative z-10 flex flex-col items-stretch px-[16px] h-full w-full min-h-0 box-border"
+                  ? "lane-vertical-scroll relative z-10 flex flex-col gap-[4px] px-[14px] h-full w-full min-h-0 overflow-y-auto overflow-x-hidden box-border"
+                   : "relative z-10 flex flex-col items-stretch px-[16px] h-full w-full min-h-0 box-border [--lane-playlist-cover-size:168px]"
               }
             >
-              <motion.div
-                initial={false}
-                animate={{
-                  // Keep the 56px desktop titlebar lane reserved when the
-                  // hero collapses, so the list never slides underneath the
-                  // compact toolbar/window controls.
-                  height: !isMobile && showScrollToolbar ? 56 : "auto",
-                  opacity: !isMobile && showScrollToolbar ? 0 : 1,
-                }}
-                 transition={reduceMotion ? { duration: 0 } : {
-                   height: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
-                   opacity: { duration: showScrollToolbar ? 0.14 : 0.22 },
-                 }}
-                className="w-full shrink-0 overflow-hidden"
-                aria-hidden={!isMobile && showScrollToolbar}
-                style={{ pointerEvents: !isMobile && showScrollToolbar ? "none" : "auto" }}
-                data-no-window-drag
-              >
               <div
-                className={isMobile ? "shrink-0 w-full pt-[56px] pb-[8px]" : "w-full shrink-0 pt-[56px] pb-[4px]"}
+                className={`w-full shrink-0 ${isMobile
+                  ? "pb-2 pt-[56px]"
+                  : "pt-2 pb-1 [&_[data-entity-cover]]:!h-auto [&_[data-entity-cover]]:!w-[var(--lane-playlist-cover-size)] [&_[data-entity-cover]]:max-w-full"
+                } ${hasTopRightWindowControls ? "md:[&_[data-entity-title]]:pr-24 md:[&_[data-entity-subtitle]]:pr-24" : ""}`}
                 data-no-window-drag
+                onWheel={isMobile ? undefined : handleTopWheel}
               >
                 <EntitySidebar
                   layout="hero"
@@ -948,7 +1062,8 @@ function LibraryPlaylistContent() {
                     if (urls.length === 1) {
                       return (
                         <CoverImage
-                           src={fullSizePlaylistCover(urls[0])}
+                          src={fullSizePlaylistCover(urls[0])}
+                          fallbackSrc={viewData.tracks.find(track => track.coverUrl && track.coverUrl !== urls[0])?.coverUrl}
                           alt={viewData.title}
                           fill
                           sizes="280px"
@@ -986,11 +1101,11 @@ function LibraryPlaylistContent() {
                 title={
                   <h1
                     ref={titleRef}
-                    className={`${SIDEBAR_TITLE_CLASS} ${
-                      isLikesMode
-                        ? ""
-                        : "cursor-text outline-none transition-colors"
-                    } ${isEditingTitle ? "bg-border-alpha-14 rounded-[4px] -ml-[4px] px-[4px]" : ""}`}
+                     className={`${SIDEBAR_TITLE_CLASS} ${
+                       isLikesMode
+                         ? ""
+                         : `w-fit max-w-full cursor-text outline-none ${isMobile ? "mx-auto" : ""}`
+                       } ${isEditingTitle ? "!block !overflow-visible wrap-anywhere" : ""}`}
                       contentEditable={isLikesMode ? false : isEditingTitle}
                       suppressContentEditableWarning
                       onBlur={(e) => {
@@ -1003,7 +1118,7 @@ function LibraryPlaylistContent() {
                               window.dispatchEvent(new Event("library:changed")),
                             );
                         }
-                        setIsEditingTitle(false);
+                         setEditingField(field => field === "title" ? null : field);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -1013,11 +1128,10 @@ function LibraryPlaylistContent() {
                         if (e.key === "Escape") {
                           e.currentTarget.textContent = viewData.title;
                           e.currentTarget.blur();
-                          setIsEditingTitle(false);
                         }
                       }}
                       onClick={() => {
-                        if (!isLikesMode) setIsEditingTitle(true);
+                         if (!isLikesMode) setEditingField("title");
                       }}
                     >
                       {viewData.title}
@@ -1027,9 +1141,11 @@ function LibraryPlaylistContent() {
                     isLikesMode ? (likesOwner ? <p className={SIDEBAR_SUBTITLE_CLASS}>{likesOwner}</p> : undefined) : viewData.bio || isEditingDescription ? (
                       <p
                         ref={descriptionRef}
-                        className={`${SIDEBAR_SUBTITLE_CLASS} cursor-text outline-none transition-colors empty:min-h-[21px] ${
-                          isEditingDescription ? "bg-border-alpha-14 rounded-[4px] -ml-[4px] px-[4px]" : ""
-                        }`}
+                         className={`${SIDEBAR_SUBTITLE_CLASS} w-fit max-w-full cursor-text outline-none empty:min-h-[21px] ${
+                           isMobile ? "mx-auto" : ""
+                         } ${
+                           isEditingDescription ? "!block !overflow-visible min-w-[8ch] wrap-anywhere" : ""
+                         }`}
                         contentEditable={isEditingDescription}
                         suppressContentEditableWarning
                         onBlur={(e) => {
@@ -1048,7 +1164,7 @@ function LibraryPlaylistContent() {
                               toast(t("playlist.description_too_long"), "error");
                             }
                           }
-                          setIsEditingDescription(false);
+                           setEditingField(field => field === "description" ? null : field);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
@@ -1058,17 +1174,16 @@ function LibraryPlaylistContent() {
                           if (e.key === "Escape") {
                             e.currentTarget.textContent = viewData.bio;
                             e.currentTarget.blur();
-                            setIsEditingDescription(false);
                           }
                         }}
-                        onClick={() => setIsEditingDescription(true)}
+                         onClick={() => setEditingField("description")}
                       >
                         {viewData.bio}
                       </p>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setIsEditingDescription(true)}
+                         onClick={() => setEditingField("description")}
                         className="cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-[400] text-text-tertiary transition-colors hover:text-text-primary"
                         style={{ fontFamily: "var(--font-inter), sans-serif" }}
                       >
@@ -1077,7 +1192,7 @@ function LibraryPlaylistContent() {
                     )
                   }
                   meta={
-                    <div className="flex flex-row flex-wrap items-center gap-[6px]">
+                    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-text-tertiary ${isMobile ? "justify-center" : ""}`}>
                       {importMeta?.source === "spotify" && importMeta.sourceUrl && (
                         <button
                           type="button"
@@ -1096,28 +1211,14 @@ function LibraryPlaylistContent() {
                       {decodedId && readPlaylistSource(playlistDetail?.description) === "yandex" && (
                         <YandexPlaylistLikesButton key={decodedId} id={decodedId} disabled={allTracks.length === 0} />
                       )}
-                      <div
-                        className={`inline-flex h-[26px] items-center gap-[6px] rounded-md px-[8px] text-[12px] font-[400] select-none ${
-                          hasCustomBg
-                            ? "apple-glass-pill"
-                            : "bg-bg-panel border border-border-primary/40 text-text-tertiary"
-                        }`}
-                      >
-                        {isLikesMode && (
-                          <>
-                            <LuMusic size={13} aria-hidden="true" />
-                            <span>{t("common.tracks", { count: totalLikes })}</span>
-                            <span aria-hidden="true" className="opacity-60">·</span>
-                          </>
-                        )}
+                      <div className="inline-flex flex-wrap items-center justify-center gap-[6px] tabular-nums">
+                        <LuMusic size={13} aria-hidden="true" />
+                        <span>{t("common.tracks", { count: isLikesMode ? totalLikes : allTracks.length })}</span>
+                        <span aria-hidden="true" className="opacity-60">·</span>
                         <span>
                           {(() => {
-                            const totalMs = viewData.tracks.reduce(
-                              (acc, t) => acc + (t.durationMs || 0),
-                              0,
-                            );
-                            const totalMins = Math.floor(totalMs / 60000);
-                            const totalSecs = Math.floor((totalMs % 60000) / 1000);
+                             const totalMins = Math.floor(totalDurationMs / 60000);
+                             const totalSecs = Math.floor((totalDurationMs % 60000) / 1000);
                             const duration = totalMins >= 60
                               ? `${Math.floor(totalMins / 60)} ${t("playlist.hr")} ${totalMins % 60} ${t("playlist.min")}`
                               : `${totalMins} ${t("playlist.min")} ${totalSecs} ${t("playlist.sec")}`;
@@ -1125,182 +1226,63 @@ function LibraryPlaylistContent() {
                           })()}
                         </span>
                       </div>
-                      {isLikesMode && downloadsLoaded && (
-                        <div className={`inline-flex h-[26px] items-center gap-[6px] rounded-md px-[8px] text-[12px] select-none ${
-                          hasCustomBg ? "apple-glass-pill" : "bg-bg-panel border border-border-primary/40 text-text-tertiary"
-                        }`}>
+                      {isLikesMode && downloadsLoaded && downloadedLikes > 0 && (
+                        <div className="inline-flex items-center gap-[6px] tabular-nums">
                           <LuDownload size={13} aria-hidden="true" />
                           <span>{t("playlist.likes_downloaded", { done: downloadedLikes, total: totalLikes })}</span>
                         </div>
                       )}
                     </div>
                   }
-                  primaryAction={
-                    <div className="flex w-full max-w-[640px] flex-row items-center gap-[8px] max-md:flex-col max-md:items-stretch">
-                      <Button
-                        variant={hasCustomBg ? "glass-primary" : "primary"}
-                        onClick={handlePlayAll}
-                        disabled={currentTracks.length === 0}
-                        className="!h-[36px] w-auto shrink-0 !text-[13.5px] !font-[500] px-[20px] flex items-center justify-center gap-[6px] max-md:w-full"
-                      >
-                        <PlayFill size={16} />
-                        <span>{t("common.play_all")}</span>
-                      </Button>
-
-                      <div className="flex min-w-0 items-center gap-[8px] max-md:w-full">
-                        <Button
-                          variant={hasCustomBg ? "glass-action" : "outline"}
-                          onClick={handleAddToQueue}
-                          disabled={currentTracks.length === 0}
-                          className={`!h-[36px] min-w-0 md:flex-none !text-[13px] !font-[500] px-[12px] flex items-center justify-center gap-[6px] max-md:flex-1 ${
-                            // optical centring: with three icon buttons beside it the label reads 1px right
-                            !isLikesMode ? "[&>*]:-translate-x-px" : ""
-                          }`}
-                          title={t("common.add_to_queue")}
-                        >
-                          <AnimatePresence mode="wait">
-                            {addedToQueue ? (
-                              <motion.span
-                                key="check"
-                                initial={{ opacity: 0, scale: 0.5 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.5 }}
-                                transition={{ duration: 0.08 }}
-                                className="flex items-center justify-center text-emerald-400 shrink-0"
-                              >
-                                <CheckLine size={16} />
-                              </motion.span>
-                            ) : (
-                              <motion.span
-                                key="add"
-                                initial={{ opacity: 0, scale: 0.5 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.5 }}
-                                transition={{ duration: 0.08 }}
-                                className="flex items-center justify-center shrink-0"
-                              >
-                                <AddLine size={16} />
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                          <span className="truncate">{t("common.add_to_queue")}</span>
-                        </Button>
-
-                        <Button
-                          variant={hasCustomBg ? "glass-action" : "outline"}
-                          onClick={handleShufflePlay}
-                          disabled={currentTracks.length === 0}
-                          className="!h-[36px] !w-[36px] shrink-0 !p-0 flex items-center justify-center text-text-primary"
-                          title={t("common.shuffle")}
-                        >
-                          <LuShuffle size={16} />
-                        </Button>
-
-                        <TrackSearchButton search={search} glass={hasCustomBg} disabled={currentTracks.length === 0} />
-
-                        {!isMobile && currentTracks.length > 0 && (
-                          <SegmentedTabs
-                            iconOnly
-                            value={trackView}
-                            onChange={setTrackView}
-                            className="shrink-0"
-                            options={[
-                              { id: "list" as const, label: <MenuLine size={16} />, title: t("common.list") || "List" },
-                              { id: "grid" as const, label: <GridLine size={16} />, title: t("common.grid") || "Grid" },
-                            ]}
-                          />
-                        )}
-
-                        {!isMobile && renderTrackEditButton(36)}
-
-                        {!isLikesMode && decodedId && (isMobile && isPlaylistEditMode ? (
-                          <Button variant="outline" onClick={() => setIsPlaylistEditMode(false)} aria-label={t("playlist.save_order")} title={t("playlist.save_order")} className="!h-[36px] !w-[36px] shrink-0 !p-0">
+                  primaryAction={isMobile ? (
+                    <div className="flex flex-col gap-2">
+                      {playAllButton}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {queueButton}
+                        {shuffleButton}
+                        {isPlaylistEditMode ? (
+                          <Button type="button" variant="outline" size="icon" className={actionSize}
+                            onClick={() => setIsPlaylistEditMode(false)}
+                            aria-label={t("playlist.save_order")} title={t("playlist.save_order")}>
                             <CheckLine size={17} />
                           </Button>
-                        ) : (
-                            <ShareButton type="playlist" entityId={decodedId} snapshot={{ title: viewData.title, coverUrl: viewData.coverUrl }} variant={hasCustomBg ? "glass-action" : "outline"} className="!text-text-primary" extraMenuItems={[
-                              ...(isMobile ? [{
-                                id: "edit-order",
-                                icon: <LuPencil size={15} />,
-                                label: t("playlist.edit_order"),
-                                disabled: !canEditOrder,
-                                onClick: startEditingOrder,
-                              }] : []),
-                              {
-                                id: "rename",
-                                icon: <LuPencil size={15} />,
-                                label: t("common.rename"),
-                                onClick: () => setIsEditingTitle(true),
-                              },
-                              {
-                                id: "edit-description",
-                                icon: <LuText size={15} />,
-                                label: t("common.edit_description"),
-                                onClick: () => setIsEditingDescription(true),
-                              },
-                              ...(importMeta?.sourceUrl
-                                ? [
-                                    {
-                                      id: "open-source",
-                                      icon: <LuExternalLink size={15} />,
-                                      label: t("playlist.open_source") || "Open original",
-                                      onClick: () => window.open(importMeta.sourceUrl, "_blank", "noopener,noreferrer"),
-                                    },
-                                  ]
-                                : []),
-                              {
-                                id: "cover",
-                                icon: <PicLine size={15} />,
-                                 label: t("playlist.change_cover") || "Change cover",
-                                 onClick: () => setCoverDialogOpen(true),
-                               },
-                              {
-                                id: "delete",
-                                icon: <LuTrash2 size={15} />,
-                                label: t("common.delete"),
-                                danger: true,
-                                onClick: () => {
-                                  if (!decodedId) return;
-                                  useModalStore.getState().openRemoveFromLibrary({
-                                    id: decodedId,
-                                    title: viewData.title,
-                                    coverUrl: viewData.coverUrl,
-                                    type: "playlist",
-                                    isOwned: true,
-                                  });
-                                },
-                              },
-                          ]} />
-                        ))}
+                        ) : playlistMenu}
+                      </div>
+                      {currentTracks.length > 0 && (
+                        <TrackSearchField {...searchProps} persistent className="!h-9 w-full [&_input]:text-[16px]" />
+                      )}
+                    </div>
+                  ) : (
+                    <div className="@container">
+                      <div className="flex flex-wrap items-center gap-2 max-md:justify-center">
+                        {playAllButton}
+                        {shuffleButton}
+                        {allTracks.length > 0 && (
+                          <>
+                            <TrackSearchField {...searchProps} persistent className="!h-8 w-[220px] max-w-full" />
+                            {queueButton}
+                            {renderTrackOptions()}
+                          </>
+                        )}
+                        {playlistMenu}
                       </div>
                     </div>
-                  }
+                  )}
                 />
               </div>
 
-              <div className={search.isOpen ? "w-full shrink-0 py-[8px]" : "shrink-0"}>
-                <TrackSearchField search={search} totalCount={currentTracks.length}
-                  placeholder={t("track_search.placeholder_playlist")} glass={hasCustomBg}
-                  closeOnBlur={false} onSubmit={handleSearchSubmit}
-                  className="!h-[44px] !w-full !rounded-[12px] [&_input]:text-[16px]" />
-              </div>
-              </motion.div>
-
               <div
                 ref={isMobile ? undefined : scrollRef}
+                tabIndex={isMobile ? undefined : 0}
                 data-no-window-drag
-                onScroll={() => {
-                  handlePlaylistScroll(scrollRef.current);
-                }}
                 className={`relative isolate ${
                   isMobile
                     ? `min-w-0 w-full flex-none rounded-[14px] px-[8px] pt-[16px] ${currentTracks.length > 0 && !isLikesMode ? "bg-black/[0.03] dark:bg-white/[0.04] backdrop-blur-xl" : "bg-transparent"}`
-                    : `min-w-0 w-full flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden rounded-t-[14px] px-[8px] pt-[16px] pb-[24px] overscroll-contain ${currentTracks.length > 0 ? "bg-black/[0.03] dark:bg-white/[0.04] backdrop-blur-xl" : "bg-transparent"}`
+                    : `lane-vertical-scroll lane-vertical-scroll--hover min-w-0 w-full flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden rounded-t-[14px] overscroll-none ${showTrackGrid ? "" : "px-[8px] pt-[8px]"} ${currentTracks.length > 0 ? "bg-black/[0.03] dark:bg-white/[0.04] backdrop-blur-xl" : "bg-transparent"}`
                 }`}
                 style={{
-                   willChange: "scroll-position",
-                   overflowAnchor: isMobile ? undefined : "none",
-                  marginTop: isMobile ? undefined : 8,
+                  overflowAnchor: isMobile ? undefined : "none",
+                  paddingTop: showTrackGrid ? GRID_TOP_PADDING : undefined,
                   paddingBottom:
                     isMobile
                       ? `calc(var(--lane-dock-h, 120px) + ${selectionToolbar ? 104 : 48}px)`
@@ -1315,42 +1297,10 @@ function LibraryPlaylistContent() {
                 />
               )}
               <div className="relative z-[1]">
-              {isLikesMode && allTracks.length > 0 && (
-                <div
-                  ref={trackFiltersRef}
-                  className={`flex flex-nowrap snap-x snap-mandatory scroll-px-[8px] gap-[6px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-[8px] pt-[8px] ${isMobile ? "pb-[16px]" : "pb-[12px]"}`}
-                  style={{ fontFamily: "var(--font-inter), sans-serif" }}
-                >
-                  {[null, ...TRACK_TAGS].map((tag) => {
-                    const on = activeTag === tag;
-                    const count = tag ? (trackTags.counts.get(tag) ?? 0) : allTracks.length;
-                    return (
-                      <button
-                        key={tag ?? "all"}
-                        type="button"
-                        onClick={() => setActiveTag(tag)}
-                        disabled={Boolean(tag && count === 0)}
-                        aria-pressed={on}
-                        className={`shrink-0 snap-start inline-flex h-[30px] items-center gap-[6px] rounded-[10px] border-0 px-[13px] text-[13px] font-[500] transition-colors duration-150 ${
-                          on
-                            ? "bg-text-primary text-bg-primary cursor-pointer"
-                            : count === 0 && tag
-                              ? "bg-border-alpha-14 text-text-tertiary opacity-55 cursor-not-allowed"
-                              : "bg-border-alpha-14 text-text-secondary hover:bg-border-alpha-22 hover:text-text-primary cursor-pointer"
-                        }`}
-                      >
-                        {tag ? t(`tags.${tag}`) : t("common.all")}
-                        {tag && (
-                          <span className={on ? "opacity-60" : "text-text-tertiary"}>
-                            {count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {isLikesMode && !selecting && !isMobile && trackView === "list" && currentTracks.length > 0 && (
+                {showTrackTags && (
+                 <TrackTagFilters activeTag={activeTag} counts={counts} setActiveTag={setActiveTag} />
+               )}
+               {showListHeading && (
                 <div
                   className="grid h-[38px] items-center px-[8px] text-[12px] text-text-tertiary md:grid-cols-[minmax(0,1fr)_minmax(120px,30%)_140px_76px]"
                   style={{ fontFamily: "var(--font-inter), sans-serif" }}
@@ -1381,41 +1331,51 @@ function LibraryPlaylistContent() {
                 </div>
               ) : search.matches && search.matches.length === 0 ? (
                 <TrackSearchEmpty query={search.activeQuery} onClear={() => search.setQuery("")} />
-              ) : trackView === "grid" && !isMobile && !selecting && !isPlaylistEditMode ? (
-                <div
-                   className={`grid gap-x-[16px] gap-y-[18px] px-[8px] pb-[8px] ${viewAnimating ? "lane-playlist-view-enter" : ""}`}
+               ) : showTrackGrid ? (
+                 <div
+                   className={`relative ${viewAnimating ? "lane-playlist-view-enter" : ""}`}
                    onAnimationEnd={event => {
                      if (event.target === event.currentTarget) setViewAnimating(false);
                    }}
-                  style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}
-                >
-                  {visibleTracks.slice(0, gridLimit).map(({ track, index }, viewIndex) => (
-                    <div key={track.playlistItemId ?? `${track.id}-${index}`} data-track-view-index={viewIndex} className="min-w-0">
-                      <TrackGridCard
-                        track={track}
-                        coverFallback={viewData.coverUrl}
-                        isCurrent={currentTrackId === track.id}
-                        playlistId={isLikesMode ? undefined : (decodedId ?? undefined)}
-                        playlistTitle={viewData.title}
-                        showLikeButton={!isLikesMode}
-                        onPlay={() =>
-                          track.onlyOnDevice
-                            ? toast(t("local.only_on_device_toast", { device: track.onlyOnDevice }), "info", {
-                                description: track.title,
-                              })
-                            : playerEngine.playTrack(
-                                track,
-                                playableTracks,
-                                decodedId ? `playlist:${decodedId}` : viewData.title,
-                                viewData.coverUrl,
-                              )
-                        }
-                      />
-                    </div>
-                  ))}
-                  {gridLimit < visibleTracks.length && (
-                    <div ref={gridSentinelRef} className="col-span-full h-[1px]" aria-hidden />
-                  )}
+                   style={{ height: rowVirtualizer.getTotalSize() + 8 }}
+                 >
+                   {rowVirtualizer.getVirtualItems().map((row) => {
+                     const firstIndex = row.index * gridColumns;
+                     return (
+                       <div
+                         key={row.key}
+                         className="absolute inset-x-0 top-0 grid items-start"
+                         style={{
+                           gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
+                           columnGap: GRID_COLUMN_GAP,
+                           transform: `translateY(${row.start - GRID_TOP_PADDING}px)`,
+                         }}
+                       >
+                         {visibleTracks.slice(firstIndex, firstIndex + gridColumns).map(({ track, index }, column) => {
+                           const viewIndex = firstIndex + column;
+                           return (
+                             <div key={track.playlistItemId ?? `${track.id}-${index}`} data-track-view-index={viewIndex} className="w-full min-w-0 max-w-[var(--lane-playlist-cover-size)] justify-self-center">
+                               <TrackGridCard
+                                 virtualized
+                                 track={track}
+                                 rowNumber={isLikesMode ? undefined : index + 1}
+                                 coverFallback={viewData.coverUrl}
+                                 isCurrent={currentTrackId === track.id}
+                                 playlistId={isLikesMode ? undefined : (decodedId ?? undefined)}
+                                 playlistTitle={viewData.title}
+                                 showLikeButton={!isLikesMode}
+                                 selection={selecting ? {
+                                   checked: selectedIds.has(track.playlistItemId ?? track.id),
+                                   onChange: (checked) => setSelectionRange(viewIndex, viewIndex, checked),
+                                 } : undefined}
+                                 onPlay={handlePlayTile}
+                               />
+                             </div>
+                           );
+                         })}
+                       </div>
+                     );
+                   })}
                 </div>
               ) : (
               <div
@@ -1446,8 +1406,8 @@ function LibraryPlaylistContent() {
                       top: 0,
                       left: 0,
                       width: "100%",
-                      height: "64px",
-                      transform: `translateY(${dropIndex * 64}px)`,
+                      height: LIST_ROW_HEIGHT,
+                      transform: `translateY(${dropIndex * LIST_ROW_HEIGHT}px)`,
                       transition: "transform 180ms cubic-bezier(0.2, 0, 0, 1)",
                       pointerEvents: "none",
                       zIndex: 0,
@@ -1473,8 +1433,9 @@ function LibraryPlaylistContent() {
                         key={virtualRow.key}
                         type="button"
                         disabled={disabled}
-                        aria-pressed={checked}
-                        data-selection-index={row}
+                         aria-pressed={checked}
+                         data-selection-index={row}
+                         data-track-view-index={row}
                         className="absolute left-0 top-0 flex w-full items-center gap-3 rounded-xl border-0 bg-transparent px-1 text-left text-text-primary hover:bg-border-alpha-14 disabled:opacity-45"
                         style={{ height: virtualRow.size, transform: `translateY(${virtualRow.start - listScrollMargin}px)` }}
                         onClick={(event) => {
@@ -1495,8 +1456,9 @@ function LibraryPlaylistContent() {
                           <span aria-hidden="true" className={`grid size-5 place-items-center rounded-md border ${checked ? "border-text-primary bg-text-primary text-bg-primary" : "border-text-tertiary"}`}>
                             {checked && <CheckLine size={15} />}
                           </span>
-                        </span>
-                        <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-bg-elevated">
+                         </span>
+                         {!isLikesMode && <span className="shrink-0 tabular-nums text-text-tertiary">{index + 1}</span>}
+                         <span className="relative size-10 shrink-0 overflow-hidden rounded-md bg-bg-elevated">
                           <CoverImage src={track.coverUrl || viewData.coverUrl} alt="" fill sizes="40px" placeholder="empty" className="object-cover" />
                         </span>
                         <span className="flex min-w-0 flex-col">
@@ -1512,9 +1474,9 @@ function LibraryPlaylistContent() {
                   let shiftY = 0;
                   if (isDragging && dragIndex !== null && dropIndex !== null && index !== dragIndex) {
                     if (dragIndex < dropIndex) {
-                      if (index > dragIndex && index <= dropIndex) shiftY = -64;
+                      if (index > dragIndex && index <= dropIndex) shiftY = -LIST_ROW_HEIGHT;
                     } else if (dragIndex > dropIndex) {
-                      if (index >= dropIndex && index < dragIndex) shiftY = 64;
+                      if (index >= dropIndex && index < dragIndex) shiftY = LIST_ROW_HEIGHT;
                     }
                   }
 
@@ -1529,7 +1491,8 @@ function LibraryPlaylistContent() {
 
                   return (
                      <TrackItem
-                       viewIndex={virtualRow.index}
+                      viewIndex={virtualRow.index}
+                      rowNumber={isLikesMode ? undefined : index + 1}
                       key={
                         track.playlistItemId ?? `${track.id}-${index}`
                       }

@@ -304,8 +304,8 @@ const BraccatoLyricsView = memo(function BraccatoLyricsView({ lyrics, karaoke, o
 
   useEffect(() => {
     const element = elementRef.current;
-    if (desktop || !karaoke || !element) return;
-    return attachLetterAnimation(element);
+    if (!karaoke || !element) return;
+    return attachLetterAnimation(element, { glowShortWords: desktop });
   }, [desktop, karaoke]);
 
   useEffect(() => {
@@ -609,7 +609,7 @@ export function FullscreenPlayer({
         <motion.div
           layout
           layoutDependency={desktopLayoutDependency}
-          className={`flex-1 h-full min-h-0 flex flex-col relative ${isMobile ? "px-[12px]" : "pl-2 pr-6"} ${
+          className={`flex-1 h-full min-h-0 min-w-0 flex flex-col relative ${isMobile ? "px-[12px]" : "pl-2 pr-6"} ${
             (isCompactLayout && !isMobile) || (isMobile && !mobileLyrics) ? "hidden" : ""
           }`}
         >

@@ -121,6 +121,9 @@
     "back": "Terug",
     "link_copied": "Link gekopieerd",
     "download": "Downloaden",
+    "download_mp3": "Downloaden als MP3",
+    "download_mp3_preparing": "MP3 voorbereiden…",
+    "download_mp3_failed": "Het nummer kon niet als MP3 worden gedownload",
     "more": "Meer",
     "rename": "Hernoemen",
     "edit_description": "Beschrijving bewerken",
@@ -701,6 +704,10 @@
     "col_title": "Titel",
     "col_album": "Album",
     "col_date_added": "Datum toegevoegd",
+    "sort_default": "Standaard",
+    "sort_date": "Op datum toegevoegd",
+    "sort_duration": "Op duur",
+    "sort_popularity": "Op populariteit",
     "change_cover": "Hoes wijzigen",
     "edit_order": "Volg de nummers opnieuw",
     "reset_cover": "Oorspronkelijke hoes herstellen",
@@ -1296,7 +1303,8 @@
       "search_hint": "Voer minimaal twee tekens in om te zoeken.",
       "searching": "Zoeken…",
       "search_failed": "Zoeken is niet beschikbaar. Probeer een andere zoekopdracht of probeer het later opnieuw.",
-      "play_failed": "Kan dit nummer niet afspelen."
+      "play_failed": "Kan dit nummer niet afspelen.",
+      "following": "Volgend"
     },
     "about": {
       "update_app": "App bijwerken",

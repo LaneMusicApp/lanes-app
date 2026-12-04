@@ -15,6 +15,7 @@ interface InvidiousVideoResult {
   author?: string;
   authorId?: string;
   lengthSeconds?: number;
+  viewCount?: number;
   videoThumbnails?: Array<{ url?: string; width?: number; height?: number }>;
 }
 
@@ -58,6 +59,8 @@ function mapInvidiousTrack(value: InvidiousVideoResult | null): Track | null {
     artists: [{ id: value.authorId ?? "", name: (value.author || "YouTube").replace(/\s*-\s*Topic$/i, "").trim() }],
     durationMs: Math.max(0, Number(value.lengthSeconds) || 0) * 1000,
     cover: videoThumbnailCover(value.videoId!),
+    ...(typeof value.viewCount === "number" && Number.isSafeInteger(value.viewCount) && value.viewCount >= 0
+      ? { plays: value.viewCount } : {}),
   };
 }
 

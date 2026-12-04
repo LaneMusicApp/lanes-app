@@ -4,7 +4,7 @@
 .lane-profile button:focus-visible, .lane-profile-dialog button:focus-visible, .lane-profile a:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
 .lane-profile-card { border-radius: 16px; overflow: hidden; background: var(--profile-surface); }
 .lane-profile-card[data-profile-loading] { --profile-surface: var(--bg-canvas); }
-.lane-profile-banner { height: 150px; position: relative; background: radial-gradient(ellipse at 5% 0%, #7778, transparent 65%), radial-gradient(ellipse at 100% 100%, #6668, transparent 65%), var(--profile-control, var(--bg-elevated)); background-size: cover; background-position: center; }
+.lane-profile-banner { height: 150px; position: relative; background: var(--profile-control, var(--bg-elevated)); background-size: cover; background-position: center; }
 .lane-profile-card[data-profile-loading] .lane-profile-banner { background: var(--bg-canvas); }
 .lane-profile .lane-profile-banner-upload.has-image { background-color: var(--bg-canvas); opacity: 1; }
 .lane-profile-banner-upload { display: block; width: 100%; border: 0; padding: 0; }
@@ -33,8 +33,12 @@
 .lane-profile-identity h2 { font-size: clamp(28px, 4vw, 36px); font-weight: 800; letter-spacing: .01em; line-height: 1.15; overflow-wrap: anywhere; margin: 0; }
 .lane-profile-identity p { color: var(--text-tertiary); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; margin: 8px 0 0; }
 .lane-profile-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.lane-public-profile { box-sizing: border-box; max-width: 800px; margin: 0 auto; padding: calc(var(--lane-safe-top, 0px) + 20px) 20px calc(var(--lane-dock-h, 0px) + 28px); }
-.lane-public-profile-back { margin-bottom: 18px; }
+.lane-public-profile { --profile-top-inset: calc(var(--lane-safe-top, 0px) + 20px); position: relative; box-sizing: border-box; max-width: 800px; margin: 0 auto; padding: var(--profile-top-inset) 20px calc(var(--lane-dock-h, 0px) + 28px); }
+.lane-public-profile-back { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 0; border-radius: 50%; color: var(--text-secondary); background: transparent; }
+.lane-public-profile[data-profile-ready] .lane-public-profile-back { position: absolute; z-index: 3; top: calc(var(--profile-top-inset) + 8px); left: 28px; color: white; background: rgb(0 0 0 / 24%); }
+@media (min-width: 1000px) {
+  .lane-public-profile[data-profile-ready] .lane-public-profile-back { left: -28px; color: var(--text-secondary); background: transparent; }
+}
 .lane-profile-music-item { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lane-profile-music-item + .lane-profile-music-item { border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .lane-profile-music-item > .lane-profile-music-row { flex: 1; min-width: 0; }
@@ -47,11 +51,16 @@
 .lane-profile-bio svg { flex-shrink: 0; margin-top: 2px; }
 .lane-profile-bio span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lane-profile-bio.has-bio { color: var(--text-secondary); }
-.lane-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); text-align: center; }
+.lane-profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 24px 0 0; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); text-align: center; }
 .lane-profile-stats > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .lane-profile-stats dt { order: 2; color: var(--text-tertiary); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .lane-profile-stats dd { order: 1; margin: 0; color: var(--text-primary); font-size: 16px; font-weight: 650; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.lane-profile-stats > [role="button"] { cursor: pointer; }
+.lane-profile-stats > [role="button"]:hover dt,
+.lane-profile-stats > [role="button"]:focus-visible dt { color: var(--text-secondary); }
 .lane-profile-follow-actions .lane-profile-button { width: 100%; }
+.lane-public-profile .lane-profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lane-public-profile-actions .lane-profile-button { flex: 1; width: 100%; }
 .lane-profile-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .lane-profile-links a { display: inline-flex; gap: 5px; align-items: center; color: var(--text-secondary); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }
 .lane-profile-favorites { margin-top: 32px; }
@@ -73,7 +82,7 @@
 .lane-profile-music-row strong, .lane-profile-music-row small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lane-profile-music-row strong { font-size: 14px; font-weight: 600; }
 .lane-profile-music-row small { font-size: 12px; color: var(--text-tertiary); }
-.lane-profile-artwork { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.lane-profile-artwork { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
 .lane-profile-artwork.is-artist { border-radius: 50%; }
 .lane-profile-artwork img { width: 100%; height: 100%; object-fit: cover; }
 .lane-profile-icon { display: inline-flex; align-items: center; justify-content: center; border: 0; background: color-mix(in srgb, var(--text-primary) 7%, transparent); color: var(--text-secondary); border-radius: 10px; width: 36px; height: 36px; flex-shrink: 0; cursor: pointer; }
@@ -115,10 +124,9 @@
 .lane-profile-privacy p { margin: 5px 0 0; color: var(--text-tertiary); font-size: 12px; line-height: 1.6; }
 .lane-profile .lane-profile-inline-trigger { padding: 0; border: 0; background: transparent; color: inherit; text-align: center; overflow-wrap: anywhere; max-width: 100%; }
 .lane-profile-bio .lane-profile-inline-trigger { white-space: pre-wrap; }
-.lane-profile-inline-editor { display: grid; justify-items: center; gap: 8px; width: min(100%, 360px); margin-inline: auto; }
-.lane-profile-inline-editor :is(input, textarea) { box-sizing: border-box; width: 100%; font: inherit; color: inherit; text-align: center; background: var(--profile-control); border: 1px solid var(--text-tertiary); border-radius: 6px; padding: 5px 8px; }
-.lane-profile-inline-actions { display: flex; gap: 6px; }
-.lane-profile-inline-actions .lane-profile-button { min-height: 32px; padding: 4px 10px; }
+.lane-profile-inline-editor { display: grid; justify-items: center; gap: 6px; width: 100%; }
+.lane-profile-inline-editor :is(input, textarea) { box-sizing: border-box; field-sizing: content; min-width: min(8ch, 100%); max-width: 100%; font: inherit; color: inherit; text-align: center; border: 0; outline: none; }
+.lane-profile-inline-editor textarea { resize: none; }
 .lane-profile-inline-editor .lane-profile-error { margin: 0; font-weight: 400; }
 .lane-profile-editor-footer { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .lane-profile-editor-banner { height: 120px; border-radius: 16px; }

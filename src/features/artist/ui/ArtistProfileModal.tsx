@@ -214,36 +214,18 @@ export default function ArtistProfileModal({
       maxWidth={440}
       className="p-[18px] relative"
     >
-      <button
-        type="button"
-        onClick={onClose}
-        className="mb-[16px] inline-flex h-[32px] shrink-0 self-start items-center gap-[6px] rounded-md bg-bg-panel/85 backdrop-blur-xl px-[10px] text-[13px] font-medium text-text-primary transition-colors cursor-pointer border-0 hover:bg-bg-panel"
-        aria-label={t("common.back")}
-      >
-        <ArrowLeftLine size={16} /><span>{t("common.back")}</span>
-      </button>
-
-      {/* artist header */}
       <div className="flex shrink-0 items-center gap-[12px]">
-        {avatarSrc ? (
-          <div className="relative h-[48px] w-[48px] shrink-0 overflow-hidden rounded-full bg-bg-panel">
-            <CoverImage
-              src={avatarSrc}
-              alt={name}
-              fill
-              sizes="48px"
-              className="object-cover object-center"
-              draggable={false}
-            />
-          </div>
-        ) : (
-          <div className="h-[48px] w-[48px] shrink-0 rounded-full bg-bg-panel flex items-center justify-center text-text-tertiary text-[18px] font-[600]">
-            {name.charAt(0).toUpperCase()}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-md bg-bg-panel/85 backdrop-blur-xl text-text-primary transition-colors cursor-pointer border-0 hover:bg-bg-panel"
+          aria-label={t("common.back")}
+        >
+          <ArrowLeftLine size={18} />
+        </button>
 
-        <div className="flex flex-col min-w-0 flex-1">
-          <div className="flex items-center gap-[6px] min-w-0">
+        <div className="flex min-w-0 flex-1 flex-col items-end">
+          <div className="flex min-w-0 max-w-full items-center gap-[6px]">
             <ScrollableText
               text={name}
               className="shrink min-w-0 text-[16px] font-[600] tracking-[-0.01em] text-text-primary"
@@ -271,11 +253,28 @@ export default function ArtistProfileModal({
           {subtitle && (
             <ScrollableText
               text={subtitle}
-              className="text-[12px] text-text-tertiary mt-[2px]"
+              className="mt-[2px] max-w-full text-[12px] text-text-tertiary"
               fadeColorClass="from-bg-primary"
             />
           )}
         </div>
+
+        {avatarSrc ? (
+          <div className="relative h-[48px] w-[48px] shrink-0 overflow-hidden rounded-full bg-bg-panel">
+            <CoverImage
+              src={avatarSrc}
+              alt={name}
+              fill
+              sizes="48px"
+              className="object-cover object-center"
+              draggable={false}
+            />
+          </div>
+        ) : (
+          <div className="h-[48px] w-[48px] shrink-0 rounded-full bg-bg-panel flex items-center justify-center text-text-tertiary text-[18px] font-[600]">
+            {name.charAt(0).toUpperCase()}
+          </div>
+        )}
       </div>
 
       {/* biography */}

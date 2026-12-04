@@ -249,7 +249,7 @@ export default function DropdownMenu({
           data-dropdown-menu="true"
           variants={reduceMotion ? fadeMotion : popoverMotion[menuSide]}
           initial="initial" animate="animate" exit="exit"
-          className={`rounded-xl ${trackActions ? "max-h-[calc(100dvh-16px)] min-w-[220px] overflow-y-auto overscroll-contain bg-bg-elevated p-1" : "min-w-[180px] touch-none overflow-hidden border border-white/[0.07] bg-bg-elevated/95 p-1.5 backdrop-blur-xl"} ${
+           className={`lane-dropdown-surface rounded-xl ${trackActions ? "max-h-[calc(100dvh-16px)] min-w-[220px] overflow-y-auto overscroll-contain p-1" : "min-w-[180px] touch-none overflow-hidden border border-white/[0.07] p-1.5"} ${
             isFixed ? "fixed z-[99999]" : side === "top" ? "absolute right-0 bottom-full mb-1 z-50" : "absolute right-0 top-full mt-1 z-50"
           }`}
           style={{ ...(isFixed ? fixedStyle : {}), transformOrigin: `${align === "end" ? "right" : "left"} ${menuSide === "top" ? "bottom" : "top"}` }}

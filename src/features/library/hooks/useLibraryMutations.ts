@@ -14,6 +14,8 @@ import {
 import { removeLibraryPlaylist } from "../services/removeLibraryPlaylist";
 import { isLocalPlaylistItemId, LOCAL_ITEM_PREFIX } from "@/features/local/localPlaylistTracks";
 import { applyOptimisticLike, applyOptimisticUnlike, loadLikedTracks } from "./useLikedTracks";
+import { notifySavedArtistChanged } from "./useExternalItems";
+import { playlistLibraryOwner } from "../services/playlistRemovals";
 
 type Options = {
   onSuccess?: (...args: any[]) => void;
@@ -108,7 +110,7 @@ export function useDeletePlaylist() {
 
 export function useSaveExternalItem() {
   return useMutation(
-    ({
+    async ({
       type,
       id,
       snapshot,
@@ -116,7 +118,11 @@ export function useSaveExternalItem() {
       type: "album" | "artist" | "playlist";
       id: string;
       snapshot?: Record<string, unknown>;
-    }) => api.saveCollection(`${type}s` as "albums" | "artists" | "playlists", id, snapshot),
+    }) => {
+      const owner = playlistLibraryOwner();
+      await api.saveCollection(`${type}s` as "albums" | "artists" | "playlists", id, snapshot);
+      if (type === "artist" && snapshot && owner === playlistLibraryOwner()) notifySavedArtistChanged({ id, snapshot });
+    },
   );
 }
 
@@ -134,7 +140,9 @@ export function useRemoveExternalItem() {
       if (type === "playlist") {
         return removeLibraryPlaylist(id, isOwned);
       }
-      return api.removeCollection(`${type}s` as "albums" | "artists", id);
+      const owner = playlistLibraryOwner();
+      await api.removeCollection(`${type}s` as "albums" | "artists", id);
+      if (type === "artist" && owner === playlistLibraryOwner()) notifySavedArtistChanged({ id, snapshot: null });
     },
   );
 }

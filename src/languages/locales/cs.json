@@ -121,6 +121,9 @@
     "back": "Zpět",
     "link_copied": "Odkaz zkopírován",
     "download": "Stáhnout",
+    "download_mp3": "Stáhnout jako MP3",
+    "download_mp3_preparing": "Připravuje se soubor MP3…",
+    "download_mp3_failed": "Skladbu se nepodařilo stáhnout jako MP3",
     "more": "více",
     "rename": "Přejmenovat",
     "edit_description": "Upravit popis",
@@ -701,6 +704,10 @@
     "col_title": "Název",
     "col_album": "Album",
     "col_date_added": "Datum přidání",
+    "sort_default": "Výchozí",
+    "sort_date": "Podle data přidání",
+    "sort_duration": "Podle délky",
+    "sort_popularity": "Podle oblíbenosti",
     "change_cover": "Změnit obal",
     "edit_order": "Změnit pořadí skladeb",
     "reset_cover": "Obnovit původní obal",
@@ -1296,7 +1303,8 @@
       "search_hint": "Zadejte alespoň dva znaky pro vyhledávání.",
       "searching": "Vyhledávání…",
       "search_failed": "Vyhledávání je nedostupné. Zkuste jiný dotaz nebo to zkuste znovu později.",
-      "play_failed": "Tuto skladbu nelze přehrát."
+      "play_failed": "Tuto skladbu nelze přehrát.",
+      "following": "Sledovaní"
     },
     "about": {
       "update_app": "Aktualizovat aplikaci",

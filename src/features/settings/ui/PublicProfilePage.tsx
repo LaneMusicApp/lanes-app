@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeftLine } from "@mingcute/react";
+import { ArrowLeftLine, Share2Line } from "@mingcute/react";
 import { api } from "@/shared/api";
 import { ApiError, resolveApiErrorMessage } from "@/shared/api/api";
 import type { UserProfile } from "@/shared/contracts/users";
@@ -13,6 +13,7 @@ import ProfileMusicPicker from "./ProfileMusicPicker";
 import ProfileStats from "./ProfileStats";
 import { profileOwner, profileRequest, type ProfileCustomization } from "../store/profileCustomization";
 import { showToast } from "@/shared/ui/Toast";
+import { shareEntity, shareProfileLink } from "@/shared/utils/share";
 import "./profile.css";
 import { getTrackCommentProfile } from "@/features/player/ui/TrackComments";
 
@@ -35,6 +36,7 @@ export default function PublicProfilePage() {
   const [socialFailed, setSocialFailed] = useState(false);
   const [following, setFollowing] = useState(false);
   const [editingMusic, setEditingMusic] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [savingMusic, setSavingMusic] = useState(false);
   const mutation = useRef(false);
   const followMutation = useRef(false);
@@ -42,7 +44,10 @@ export default function PublicProfilePage() {
   const currentTarget = useRef<string | null>(null);
   const socialRevision = useRef(0);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
-  const backendOf = (result: SharedEntity) => result.profile?.authBackend || result.entityId?.split(":")[0] || "liner";
+  const backendOf = (result: SharedEntity): "liner" | "hyprr" => {
+    const backend = result.profile?.authBackend || result.entityId?.split(":")[0];
+    return backend === "hyprr" ? "hyprr" : "liner";
+  };
 
   useEffect(() => {
     let active = true;
@@ -82,6 +87,18 @@ export default function PublicProfilePage() {
       const next = await profileRequest(targetOwner, patch);
       if (active.current && currentTarget.current === targetOwner) setShare(previous => previous?.profile ? { ...previous, profile: { ...previous.profile, artist: next.artist, tracks: next.tracks } } : previous);
     } finally { mutation.current = false; if (active.current) setSavingMusic(false); }
+  };
+  const shareProfile = async () => {
+    if (!profile || !targetOwner || sharing) return;
+    setSharing(true);
+    try {
+      const title = profile.displayName || profile.username || "Lane";
+      const result = share?.id === id && !username && !commentTrack
+        ? await shareProfileLink(id, title)
+        : await shareEntity("profile", targetOwner, { title });
+      if (result === "copied") showToast(t("sharing.copied"), "checkmark");
+    } catch (cause) { showToast(resolveApiErrorMessage(cause, t, "sharing.failed"), "error"); }
+    finally { if (active.current) setSharing(false); }
   };
   const toggleFollow = async () => {
     if (!profile || own || !sameBackend || !social || followMutation.current) return;
@@ -136,17 +153,26 @@ export default function PublicProfilePage() {
     }
     finally { followMutation.current = false; if (active.current) setFollowing(false); }
   };
-  return <div className="lane-profile lane-public-profile">
-    <button type="button" className="lane-profile-button lane-public-profile-back" onClick={() => navigate(-1)}><ArrowLeftLine size={18} />{t("common.back")}</button>
+  return <div className="lane-profile lane-public-profile" data-profile-ready={profile && !failed ? "" : undefined}>
+    <button type="button" className="lane-public-profile-back" aria-label={t("common.back")} onClick={() => navigate(-1)}><ArrowLeftLine size={19} /></button>
     {failed ? <div role="alert" className="lane-profile-note">{t(unavailable ? "settings.profile.unavailable" : "sharing.open_failed")} <button className="lane-profile-button" onClick={() => setRetry(value => value + 1)}>{t("settings.profile.retry")}</button></div>
       : !profile ? <p role="status" className="lane-profile-note">{t("settings.profile.loading")}</p>
       : <><section className="lane-profile-card">
         <div className="lane-profile-banner" style={profile.banner ? { backgroundImage: `url(${profile.banner})` } : undefined} />
         <div className="lane-profile-card-body">
-           <div className="lane-profile-identity"><UserAvatar user={{ avatarUrl: profile.avatarUrl, displayName: profile.displayName, username: profile.username }} size={96} className="lane-profile-avatar" /><div><h2>{profile.displayName || profile.username || "Lane"}</h2>{profile.username && <p>@{profile.username}</p>}</div></div>
+           <div className="lane-profile-identity">
+             <div className="lane-profile-avatar-wrap">
+               <UserAvatar user={{ avatarUrl: profile.avatarUrl, displayName: profile.displayName, username: profile.username }} size={96} className="lane-profile-avatar" />
+               <button type="button" className="lane-profile-share-avatar" disabled={sharing} onClick={() => void shareProfile()} aria-label={t("common.share")}><Share2Line size={17} /></button>
+             </div>
+             <div><h2>{profile.displayName || profile.username || "Lane"}</h2>{profile.username && <p>@{profile.username}</p>}</div>
+           </div>
           {profile.bio && <div className="lane-profile-bio has-bio"><span>{profile.bio}</span></div>}
-          <ProfileStats followersCount={social?.followersCount ?? profile.followersCount} listenedDurationMs={social?.listenedDurationMs ?? profile.listenedDurationMs} likedTracksCount={social?.likedTracksCount ?? profile.likedTracksCount} />
-          {!own && <div className="lane-profile-actions lane-profile-follow-actions"><button type="button" className="lane-profile-button is-primary" disabled={following || !social || !sameBackend} onClick={() => void toggleFollow()}>{t(social?.isFollowing ? "settings.profile.unfollow" : "settings.profile.follow")}</button></div>}
+           <ProfileStats followersCount={social?.followersCount ?? profile.followersCount}
+             listenedDurationMs={social?.listenedDurationMs ?? profile.listenedDurationMs} likedTracksCount={social?.likedTracksCount ?? profile.likedTracksCount} />
+           <div className="lane-profile-actions lane-public-profile-actions">
+             {!own && <button type="button" className="lane-profile-button is-primary" disabled={following || !social || !sameBackend} onClick={() => void toggleFollow()}>{t(social?.isFollowing ? "settings.profile.unfollow" : "settings.profile.follow")}</button>}
+           </div>
           {!own && !sameBackend && <p className="lane-profile-note">{t("settings.profile.follow_other_service")}</p>}
           {socialFailed && <p role="alert" className="lane-profile-note">{t("settings.profile.follow_failed")} <button type="button" className="lane-profile-button" onClick={() => setRetry(value => value + 1)}>{t("settings.profile.retry")}</button></p>}
         </div>
@@ -162,6 +188,7 @@ export default function PublicProfilePage() {
           onArtist={artist => {
             if (profile.artist || profile.tracks?.length) return Promise.reject(new Error("Favorite already selected"));
             return saveMusic({ artist, tracks: [] });
-          }} />}</>}
+          }} />}
+       </>}
   </div>;
 }

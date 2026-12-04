@@ -110,7 +110,7 @@ export function fullscreenKaraoke(source: Lyric[], trackDurationMs = 0) {
 
   let changed = false;
   const lyrics = source.map((line, index): Lyric => {
-    if (!isVocalLine(line) || line.parts?.length) return line;
+    if (!isVocalLine(line) || line.parts?.some(part => part.words.trim() && part.durationMs > 0)) return line;
 
     const start = line.startTimeMs;
     const nextLine = source[index + 1];

@@ -15,6 +15,8 @@ export interface StickyHeaderProps {
   fallbackBackRoute?: string;
   className?: string;
   desktopBackdrop?: boolean;
+  matchDesktopBackdrop?: boolean;
+  centerMetadata?: boolean;
   plainMetadata?: boolean;
   backButtonSurface?: boolean;
   frostedBackButton?: boolean;
@@ -30,6 +32,8 @@ export function StickyHeader({
   fallbackBackRoute = "/library",
   className = "",
   desktopBackdrop = false,
+  matchDesktopBackdrop = false,
+  centerMetadata = false,
   plainMetadata = false,
   backButtonSurface = false,
   frostedBackButton = false,
@@ -50,11 +54,24 @@ export function StickyHeader({
   };
 
   const hasMetadata = Boolean(thumbnail || title);
+  const compactBack = isMobile && centerMetadata;
+  const metadataPosition = centerMetadata
+    ? `absolute inset-y-0 my-auto left-1/2 -translate-x-1/2 ${isMobile ? "max-w-[calc(100%-112px)]" : "max-w-[calc(100%-256px)]"}`
+    : `pl-[4px] pr-[12px] ${isMobile ? "max-w-[calc(100vw-130px)]" : "max-w-[calc(100vw-360px)]"}`;
+  // Balance the 24px thumbnail and 8px gap so the title itself is centered.
+  const metadataPadding = centerMetadata && thumbnail && title ? "pe-[32px]" : "";
+  const showBackdrop = desktopBackdrop && isScrolled;
+  const backdropStyle = {
+    transition: "background-color 0.25s ease, backdrop-filter 0.25s ease",
+    backgroundColor: showBackdrop ? "color-mix(in srgb, var(--bg-primary, #0d0d10) 62%, transparent)" : "transparent",
+    backdropFilter: showBackdrop ? "blur(24px) saturate(1.5)" : "none",
+    WebkitBackdropFilter: showBackdrop ? "blur(24px) saturate(1.5)" : "none",
+  };
 
   return (
     <div
       className={`sticky z-20 w-full pointer-events-none select-none ${isMobile ? "lane-sticky-header" : "top-0"} ${className}`}
-      data-frost={isMobile && isScrolled ? "true" : undefined}
+      data-frost={isMobile && isScrolled && !matchDesktopBackdrop ? "true" : undefined}
       style={
         isMobile
           ? {
@@ -64,14 +81,12 @@ export function StickyHeader({
               height: "calc(56px + var(--lane-safe-top, 0px))",
               marginBottom: "calc(-56px - var(--lane-safe-top, 0px))",
               paddingTop: "var(--lane-safe-top, 0px)",
+              ...(matchDesktopBackdrop ? backdropStyle : {}),
             }
         : {
             height: "56px",
             marginBottom: "-56px",
-            transition: "background-color 0.25s ease, backdrop-filter 0.25s ease",
-            backgroundColor: desktopBackdrop && isScrolled ? "color-mix(in srgb, var(--bg-primary, #0d0d10) 62%, transparent)" : "transparent",
-            backdropFilter: desktopBackdrop && isScrolled ? "blur(24px) saturate(1.5)" : "none",
-            WebkitBackdropFilter: desktopBackdrop && isScrolled ? "blur(24px) saturate(1.5)" : "none",
+            ...backdropStyle,
           }
       }
       data-window-drag
@@ -85,9 +100,11 @@ export function StickyHeader({
               aria-label={t("common.back")}
               data-no-tooltip="true"
               data-no-window-drag
-              data-transparent-back-button={!backButtonSurface || undefined}
+               data-transparent-back-button={compactBack || !backButtonSurface || undefined}
               className={`group inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-md px-[10px] active:scale-[0.94] transition-all cursor-pointer select-none pointer-events-auto text-[13px] font-[500] text-text-primary border-0 !border-none ${
-                frostedBackButton
+                  compactBack
+                   ? "w-[36px] justify-center !bg-transparent !px-0"
+                   : frostedBackButton
                   ? "bg-bg-primary/20 backdrop-blur-2xl backdrop-saturate-150 hover:bg-bg-primary/35"
                   : backButtonSurface
                   ? hasCustomBg ? "apple-glass-pill !border-none" : "bg-bg-panel/85 backdrop-blur-xl hover:bg-bg-panel"
@@ -99,14 +116,14 @@ export function StickyHeader({
                 size={16}
                 className="transition-transform duration-150 group-hover:-translate-x-0.5"
               />
-              <span className="relative -left-[1.5px] top-[1px]">{t("common.back")}</span>
+              {!compactBack && <span className="relative -left-[1.5px] top-[1px]">{t("common.back")}</span>}
             </button>
           )}
 
           {hasMetadata && (
             <div
               data-no-window-drag
-              className={`inline-flex items-center gap-[8px] h-[32px] pl-[4px] pr-[12px] rounded-md min-w-0 ${isMobile ? "max-w-[calc(100vw-130px)]" : "max-w-[calc(100vw-360px)]"} select-none transition-all duration-200 ease-out ${
+              className={`inline-flex items-center gap-[8px] h-[32px] rounded-md min-w-0 ${metadataPosition} ${metadataPadding} select-none transition-all duration-200 ease-out ${
                 plainMetadata
                   ? "bg-transparent text-text-primary"
                   : hasCustomBg
@@ -114,8 +131,8 @@ export function StickyHeader({
                     : "bg-bg-panel/85 backdrop-blur-xl text-text-primary"
               } ${
                 isScrolled
-                  ? "opacity-100 translate-x-0 scale-100 pointer-events-auto"
-                  : "opacity-0 -translate-x-2.5 scale-95 pointer-events-none"
+                  ? `opacity-100 scale-100 pointer-events-auto ${centerMetadata ? "" : "translate-x-0"}`
+                  : `opacity-0 scale-95 pointer-events-none ${centerMetadata ? "" : "-translate-x-2.5"}`
               }`}
             >
               {thumbnail}

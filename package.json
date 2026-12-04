@@ -1,7 +1,7 @@
 {
   "name": "lane",
-  "version": "1.8.16",
-  "androidVersionCode": 10815,
+  "version": "1.8.17",
+  "androidVersionCode": 10816,
   "type": "module",
   "private": true,
   "description": "Lane Music Player",
@@ -195,9 +195,11 @@
   "dependencies": {
     "@braccato/core": "^1.4.0",
     "@braccato/parsers": "^0.2.1",
+    "@breezystack/lamejs": "^1.2.7",
     "@capacitor/android": "^8.5.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.5.3",
+    "@capacitor/filesystem": "^8.1.6",
     "@capacitor/ios": "^8.5.3",
     "@capacitor/share": "^8.0.3",
     "@mingcute/react": "^1.4.1",

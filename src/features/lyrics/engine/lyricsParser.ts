@@ -1,4 +1,4 @@
-import { detectParser, type Lyric, type LyricPart } from "@braccato/parsers";
+import { detectParser, LRCParser, PlainParser, type Lyric, type LyricPart } from "@braccato/parsers";
 
 export interface WordData {
   timeMs: number;
@@ -19,6 +19,45 @@ export interface ParsedLyrics {
   braccatoLyrics: Lyric[];
   syncedLines: SyncedLine[];
   plainLyrics: string | null;
+}
+
+const LRC_CUE = /^\s*((?:\[\d+:\d+(?:[.,:]\d+)?\]\s*)+)(.*)$/;
+const LRC_WORD = /<(\d+):(\d+)(?:[.,:](\d+))?>/g;
+
+function lrcTimeMs(minutes: string, seconds: string, fraction = ""): number {
+  return Number(minutes) * 60_000 + Number(seconds) * 1_000 + Number(fraction.padEnd(3, "0").slice(0, 3));
+}
+
+function lrcTimestamp(ms: number): string {
+  return `${Math.floor(ms / 60_000)}:${((ms % 60_000) / 1_000).toFixed(3)}`;
+}
+
+function normalizeLrc(raw: string): string | null {
+  const cues: { time: number; line: string }[] = [];
+  let offset = 0;
+  for (const line of raw.split(/\r?\n/)) {
+    const offsetTag = line.match(/^\s*\[offset:\s*([+-]?\d+)\s*\]\s*$/i);
+    if (offsetTag) offset = Number(offsetTag[1]);
+    const cue = line.match(LRC_CUE);
+    if (!cue) continue;
+
+    // Each tag is a separate occurrence. Sort before Braccato infers durations
+    // from the next line, and keep enhanced word tags relative to the first cue.
+    const starts = Array.from(cue[1].matchAll(/\[(\d+):(\d+)(?:[.,:](\d+))?\]/g),
+      ([, minutes, seconds, fraction]) => lrcTimeMs(minutes, seconds, fraction));
+    for (const time of new Set(starts)) {
+      const hasPrefix = cue[2].search(LRC_WORD) > 0;
+      const text = cue[2].replace(LRC_WORD, (_tag, minutes, seconds, fraction) => {
+        const wordTime = Math.max(0, lrcTimeMs(minutes, seconds, fraction) + time - starts[0]);
+        return `<${lrcTimestamp(wordTime)}>`;
+      });
+      const timestamp = lrcTimestamp(time);
+      cues.push({ time, line: `[${timestamp}]${hasPrefix ? `<${timestamp}>` : ""}${text}` });
+    }
+  }
+  if (!cues.length) return null;
+  // Braccato's parser expects the offset in seconds; LRC stores milliseconds.
+  return [`[offset:${offset / 1_000}]`, ...cues.sort((a, b) => a.time - b.time).map(cue => cue.line)].join("\n");
 }
 
 function tryParseRichsync(raw: string): Lyric[] | null {
@@ -122,8 +161,12 @@ export function parseRawLyrics(
   try {
     const richsyncLyrics = tryParseRichsync(trimmed);
     const mxmSubtitles = richsyncLyrics ? null : tryParseMxmSubtitles(trimmed);
-    const braccatoLyrics: Lyric[] =
-      richsyncLyrics ?? mxmSubtitles ?? detectParser(trimmed).parse(trimmed, songDurationMs);
+    let braccatoLyrics = richsyncLyrics ?? mxmSubtitles;
+    if (!braccatoLyrics) {
+      const parser = detectParser(trimmed);
+      const lrc = parser === LRCParser || parser === PlainParser ? normalizeLrc(trimmed) : null;
+      braccatoLyrics = lrc ? LRCParser.parse(lrc, songDurationMs) : parser.parse(trimmed, songDurationMs);
+    }
 
     if (!braccatoLyrics || braccatoLyrics.length === 0) {
       return {

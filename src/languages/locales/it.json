@@ -117,6 +117,9 @@
     "back": "Indietro",
     "link_copied": "Link copiato",
     "download": "Scarica",
+    "download_mp3": "Scarica come MP3",
+    "download_mp3_preparing": "Preparazione del file MP3…",
+    "download_mp3_failed": "Impossibile scaricare il brano come MP3",
     "more": "Altro",
     "rename": "Rinomina",
     "edit_description": "Modifica descrizione",
@@ -689,6 +692,10 @@
     "col_title": "Titolo",
     "col_album": "Album",
     "col_date_added": "Data di aggiunta",
+    "sort_default": "Predefinito",
+    "sort_date": "Per data di aggiunta",
+    "sort_duration": "Per durata",
+    "sort_popularity": "Per popolarità",
     "change_cover": "Cambia rivestimento",
     "reset_cover": "Ripristinare il coperchio",
     "cover_failed": "Impossibile utilizzare questa immagine",
@@ -1236,7 +1243,8 @@
       "search_hint": "Inserisci almeno due caratteri per cercare.",
       "searching": "Ricerca in corso…",
       "search_failed": "La ricerca non è disponibile. Cambia la ricerca o riprova più tardi.",
-      "play_failed": "Impossibile riprodurre questo brano."
+      "play_failed": "Impossibile riprodurre questo brano.",
+      "following": "Seguiti"
     },
     "about": {
       "update_app": "Aggiorna app",

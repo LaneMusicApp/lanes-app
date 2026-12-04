@@ -42,7 +42,6 @@ import { useCollection } from "../hooks/useCollection";
 import { useIsContentTransparent } from "@/features/settings/store/customizationStore";
 import {
   useTrackSearch,
-  TrackSearchButton,
   TrackSearchField,
   TrackSearchEmpty,
 } from "@/features/library/ui/TrackSearch";
@@ -89,12 +88,14 @@ function CollectionContent() {
 
   const playbackContext = id ? `${entityType}:${decodedId}` : (data?.title || null);
 
-  const search = useTrackSearch(data?.tracks ?? NO_TRACKS, `${type}:${decodedId}`);
+  const collectionKey = `${type}:${decodedId}`;
+  const currentTracks = data?.tracks ?? NO_TRACKS;
+  const search = useTrackSearch(currentTracks, collectionKey);
   const visibleTracks = useMemo(
-    () => search.matches ?? (data?.tracks ?? NO_TRACKS).map((track, index) => ({ track, index })),
-    [search.matches, data?.tracks],
+    () => search.matches ?? currentTracks.map((track, index) => ({ track, index })),
+    [search.matches, currentTracks],
   );
-  const playableTracks = useMemo(() => (data?.tracks ?? NO_TRACKS).filter(track => !track.catalogUnavailable), [data?.tracks]);
+  const playableTracks = useMemo(() => currentTracks.filter(track => !track.catalogUnavailable), [currentTracks]);
 
   const handleSearchSubmit = useCallback(() => {
     const first = search.matches?.find(match => !match.track.catalogUnavailable);
@@ -241,6 +242,13 @@ function CollectionContent() {
   }
 
   const isAlbum = type !== "playlist";
+  const searchProps = {
+    search,
+    totalCount: currentTracks.length,
+    placeholder: t(isAlbum ? "track_search.placeholder_album" : "track_search.placeholder_playlist"),
+    glass: hasCustomBg,
+    onSubmit: handleSearchSubmit,
+  };
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-transparent">
@@ -289,7 +297,7 @@ function CollectionContent() {
               data-page-scroller={isMobile ? "with-back" : undefined}
               className={
                 isMobile
-                  ? "relative z-10 flex flex-col gap-[4px] px-[14px] h-full w-full min-h-0 overflow-y-auto overflow-x-hidden box-border"
+                  ? "lane-vertical-scroll relative z-10 flex flex-col gap-[4px] px-[14px] h-full w-full min-h-0 overflow-y-auto overflow-x-hidden box-border"
                   : `relative z-10 flex items-stretch px-[16px] h-full w-full min-h-0 box-border ${
                       mixSidebar ? "flex-row gap-[24px] pt-[56px]" : "flex-col"
                     }`
@@ -335,7 +343,7 @@ function CollectionContent() {
                   data.artists && data.artists.length > 0 ? (
                     <p className={`${SIDEBAR_SUBTITLE_CLASS} flex items-center flex-wrap gap-x-[4px]`}>
                       {data.artists.map((artist, i) => (
-                        <span key={artist.id || i} className="inline-flex items-center">
+                        <span key={`${artist.id}:${artist.name}:${i}`} className="inline-flex items-center">
                           {artist.id ? (
                             <Link
                               to={`/artist?id=${encodeURIComponent(artist.id)}`}
@@ -407,7 +415,7 @@ function CollectionContent() {
                 }
                   primaryAction={
                     <div className={`flex w-full max-w-[640px] gap-[8px] ${
-                      mixSidebar ? "flex-col items-stretch" : "flex-row items-center max-md:flex-col max-md:items-stretch"
+                      isMobile || mixSidebar ? "flex-col items-stretch" : "flex-row items-center max-md:flex-col max-md:items-stretch"
                     }`}>
                       <Button
                         variant={hasCustomBg ? "glass-primary" : "primary"}
@@ -419,12 +427,12 @@ function CollectionContent() {
                         <span>{isThisActive ? t("common.pause") : t("common.play_all")}</span>
                       </Button>
 
-                      <div className="flex min-w-0 items-center gap-[8px] max-md:w-full">
+                      <div className="flex min-w-0 flex-wrap items-center gap-[8px] max-md:w-full">
                         <Button
                           variant={hasCustomBg ? "glass-action" : "outline"}
                           onClick={handleAddToQueue}
                            disabled={playableTracks.length === 0}
-                          className={`!h-[36px] min-w-0 ${mixSidebar ? "flex-1" : "md:flex-none max-md:flex-1"} !text-[13px] !font-[500] px-[12px] flex items-center justify-center gap-[6px] ${
+                          className={`!h-[36px] min-w-0 ${isMobile || mixSidebar ? "flex-auto" : "md:flex-none max-md:flex-auto"} !text-[13px] !font-[500] px-[12px] flex items-center justify-center gap-[6px] ${
                             // optical centring: with three icon buttons beside it the label reads 1px right
                             !isDailyMix ? "[&>*]:-translate-x-px" : ""
                           }`}
@@ -468,8 +476,6 @@ function CollectionContent() {
                           <LuShuffle size={16} />
                         </Button>
 
-                        <TrackSearchButton search={search} glass={hasCustomBg} disabled={!data || data.tracks.length === 0} />
-
                         {!isDailyMix && (
                           <>
                             <Button size="icon" variant={hasCustomBg ? "glass-action" : "outline"} onClick={handleSaveToLibrary}
@@ -482,18 +488,19 @@ function CollectionContent() {
                           </>
                         )}
                       </div>
+                       {data.tracks.length > 0 && (
+                         <TrackSearchField
+                           {...searchProps}
+                           persistent
+                           className={`!h-9 ${isMobile || mixSidebar ? "w-full" : "w-[220px] max-md:w-full"} max-md:[&_input]:text-[16px]`}
+                         />
+                      )}
                     </div>
                   }
                 />
               </div>
 
               <div className={mixSidebar ? "relative flex min-h-0 min-w-0 flex-1 flex-col" : "contents"}>
-              <div className={search.isOpen ? "w-full shrink-0 py-[8px]" : "shrink-0"}>
-                <TrackSearchField search={search} totalCount={data.tracks.length}
-                  placeholder={t(isAlbum ? "track_search.placeholder_album" : "track_search.placeholder_playlist")}
-                  glass={hasCustomBg} closeOnBlur={false} onSubmit={handleSearchSubmit}
-                  className="!h-[44px] !w-full !rounded-[12px] [&_input]:text-[16px]" />
-              </div>
               <div
                 ref={isMobile ? undefined : scrollRef}
                 data-no-window-drag
@@ -506,13 +513,13 @@ function CollectionContent() {
                   isMobile
                     ? "min-w-0 w-full mt-[16px] rounded-t-[14px] bg-black/[0.03] dark:bg-white/[0.04] px-[8px] pt-[8px] pb-[24px] backdrop-blur-xl"
                     : mixSidebar
-                    ? "min-w-0 w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[24px] overscroll-contain"
-                    : "min-w-0 w-full flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden rounded-t-[14px] bg-black/[0.03] dark:bg-white/[0.04] px-[8px] pt-[8px] pb-[24px] overscroll-contain backdrop-blur-xl"
+                    ? "lane-vertical-scroll min-w-0 w-full flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-[24px] overscroll-contain"
+                    : "lane-vertical-scroll min-w-0 w-full flex-1 h-full min-h-0 overflow-y-auto overflow-x-hidden rounded-t-[14px] bg-black/[0.03] dark:bg-white/[0.04] px-[8px] pt-[8px] pb-[24px] overscroll-contain backdrop-blur-xl"
                 }
                 style={{ willChange: "scroll-position" }}
-              >
-              <section>
-                {search.matches && search.matches.length === 0 ? (
+               >
+               <section>
+                 {search.matches && search.matches.length === 0 ? (
                   <TrackSearchEmpty query={search.activeQuery} onClear={() => search.setQuery("")} />
                 ) : (
                 <div className="flex flex-col">

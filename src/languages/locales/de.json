@@ -121,6 +121,9 @@
     "back": "Zurück",
     "link_copied": "Link kopiert",
     "download": "Herunterladen",
+    "download_mp3": "Als MP3 herunterladen",
+    "download_mp3_preparing": "MP3 wird vorbereitet…",
+    "download_mp3_failed": "Der Titel konnte nicht als MP3 heruntergeladen werden",
     "more": "Mehr",
     "rename": "Umbenennen",
     "edit_description": "Beschreibung ändern",
@@ -689,6 +692,10 @@
     "col_title": "Titel",
     "col_album": "Album",
     "col_date_added": "Hinzugefügt am",
+    "sort_default": "Standard",
+    "sort_date": "Nach Hinzufügedatum",
+    "sort_duration": "Nach Dauer",
+    "sort_popularity": "Nach Beliebtheit",
     "change_cover": "Bezug wechseln",
     "reset_cover": "Abdeckung zurücksetzen",
     "cover_failed": "Dieses Bild konnte nicht verwendet werden",
@@ -1171,7 +1178,8 @@
       "search_hint": "Gib mindestens zwei Zeichen für die Suche ein.",
       "searching": "Suche läuft…",
       "search_failed": "Die Suche ist nicht verfügbar. Ändere die Suchanfrage oder versuche es später erneut.",
-      "play_failed": "Dieser Song konnte nicht abgespielt werden."
+      "play_failed": "Dieser Song konnte nicht abgespielt werden.",
+      "following": "Folge ich"
     },
     "about": {
       "update_app": "App aktualisieren",

@@ -13,6 +13,7 @@ import AvatarEditor from "./AvatarEditor";
 import ProfileMusic from "./ProfileMusic";
 import ProfileStats from "./ProfileStats";
 import ProfileMusicPicker from "./ProfileMusicPicker";
+import FollowListDialog, { type FollowListKind } from "./FollowListDialog";
 import ImageCropDialog from "./ImageCropDialog";
 import { loadCropSource, type CropSource } from "./imageCrop";
 import { emptyProfile, profileOwner, profileRequest, type ProfileCustomization } from "../store/profileCustomization";
@@ -45,6 +46,7 @@ function ProfileContent({ owner }: { owner: string | null }) {
   const [busy, setBusy] = useState(false);
   const mutation = useRef(false);
   const [sharing, setSharing] = useState(false);
+  const [followList, setFollowList] = useState<FollowListKind | null>(null);
   const [error, setError] = useState("");
   const bannerInput = useRef<HTMLInputElement>(null);
   const [bannerSource, setBannerSource] = useState<CropSource | null>(null);
@@ -78,8 +80,8 @@ function ProfileContent({ owner }: { owner: string | null }) {
     setStatsFailed(false);
     void api.getUserProfile(user.id).then(result => {
       if (!current || profileOwner() !== owner) return;
-      const { followersCount, listenedDurationMs, likedTracksCount } = result;
-      const snapshot: ProfileStatsSnapshot = { followersCount, listenedDurationMs, likedTracksCount };
+      const { followersCount, followingCount, listenedDurationMs, likedTracksCount } = result;
+      const snapshot: ProfileStatsSnapshot = { followersCount, followingCount, listenedDurationMs, likedTracksCount };
       writeProfileCache(owner, "stats", snapshot);
       setStats(snapshot);
     }).catch(() => {
@@ -155,22 +157,15 @@ function ProfileContent({ owner }: { owner: string | null }) {
       "aria-label": label,
       "aria-invalid": Boolean(editor.error),
       "aria-describedby": editor.error ? editorErrorId : undefined,
+      className: "lane-inline-editing",
       onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setEditor({ field, value: event.target.value });
       },
       onKeyDown: editKeys,
     };
-    return <span className="lane-profile-inline-editor" onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) void saveField();
-    }}>
-      {field === "bio" ? <textarea {...inputProps} rows={2} /> : <input {...inputProps} type="text" />}
+    return <span className="lane-profile-inline-editor" onBlur={() => void saveField()}>
+      {field === "bio" ? <textarea {...inputProps} rows={1} /> : <input {...inputProps} type="text" />}
       {editor.error && <span id={editorErrorId} role="alert" className="lane-profile-error">{editor.error}</span>}
-      <span className="lane-profile-inline-actions">
-        <button type="button" className="lane-profile-button" disabled={busy}
-          onPointerDown={event => event.preventDefault()} onClick={cancelEdit}>{t("common.cancel")}</button>
-        <button type="button" className="lane-profile-button is-primary" disabled={busy}
-          onPointerDown={event => event.preventDefault()} onClick={() => void saveField()}>{t("settings.profile.save_changes")}</button>
-      </span>
     </span>;
   };
   const savePrivacy = async (next: boolean) => {
@@ -241,7 +236,9 @@ function ProfileContent({ owner }: { owner: string | null }) {
         <p className={`lane-profile-bio ${user?.bio ? "has-bio" : ""}`}>
           {renderField("bio", t("settings.profile.bio_label"), user?.bio || t("settings.profile.bio_placeholder"))}
         </p>
-        {user && <ProfileStats followersCount={stats?.followersCount} listenedDurationMs={stats?.listenedDurationMs} likedTracksCount={stats?.likedTracksCount} />}
+        {user && <ProfileStats followersCount={stats?.followersCount} followingCount={stats?.followingCount}
+          listenedDurationMs={stats?.listenedDurationMs} likedTracksCount={stats?.likedTracksCount}
+          onOpenFollowers={() => setFollowList("followers")} onOpenFollowing={() => setFollowList("following")} />}
         {statsFailed && <div role="alert" className="lane-profile-note">{t("settings.profile.load_failed")} <button type="button" className="lane-profile-button" onClick={() => setStatsReload(value => value + 1)}>{t("settings.profile.retry")}</button></div>}
         {user && !user.isPublic && <p className="lane-profile-note">{t("settings.profile.public_profile.description")}</p>}
       </div>
@@ -261,7 +258,8 @@ function ProfileContent({ owner }: { owner: string | null }) {
       onTrack={track => {
         if (profile.artist || profile.tracks.length) return Promise.reject(new Error("Favorite already selected"));
         return saveCustomization({ tracks: [track], artist: null });
-      }} />}
+       }} />}
+    {user && owner && followList && <FollowListDialog userId={user.id} backend={owner.split(":")[0]} kind={followList} open onClose={() => setFollowList(null)} />}
 
   </div>;
 }

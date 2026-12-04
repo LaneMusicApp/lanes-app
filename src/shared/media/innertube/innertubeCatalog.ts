@@ -2,7 +2,9 @@ import { isBrowserRuntime } from "@/shared/platform/browser";
 import { isAbortError } from "@/shared/utils/abort";
 import { canonicalArtistId, sameArtistName, uniqueArtistId } from "@/shared/media/artistIdentity";
 import { getInvidiousTrack, getInvidiousRadio } from "./invidiousFallback";
-import { isMusicVideo } from "./innertubeTrackMapper";
+import { isMusicVideo, parsePlayCount } from "./innertubeTrackMapper";
+import { findFirst } from "@/shared/utils/json";
+import { getText } from "./innertubeJson";
 import type {
   AlbumDetails,
   ArtistDetails,
@@ -32,10 +34,11 @@ import { getQueueItems, getTrackItem, mapInnertubeRadioTrack, mapInnertubeTrackD
 import { searchCatalog } from "./innertubeSearch";
 import { isVideoTrack } from "@/shared/media/isVideoTrack";
 import { resolveAlbumAudioTracks } from "./albumAudioTracks";
-import { supplementArtistAlbums } from "./appleReleaseCatalog";
+import { getAppleCatalogAlbum, isAppleReleaseId, supplementArtistAlbums } from "./appleReleaseCatalog";
 import { learnOfficialArtistName } from "./artistDisplayName";
 import { soundcloudCatalog } from "@/shared/media/soundcloud";
 import { fetchYoutubePlaylist } from "@/shared/media/youtube/playlist/youtubePlaylist";
+import { getKnownSingleTrack } from "./knownSingleTracks";
 
 export interface RadioOptions {
   k?: number;
@@ -44,6 +47,17 @@ export interface RadioOptions {
 
 const DEFAULT_RADIO_SIZE = 25;
 const MAX_ALBUM_TRACK_PAGES = 20;
+
+// YouTube Music's artist shelf omits these releases in some regions even
+// though the official album pages still contain the individual recordings.
+const verifiedArtistAlbumIds: Readonly<Record<string, readonly string[]>> = {
+  UCZOPr9ufsJ_KWEdUMXyEE6g: [
+    "MPREb_EcjgDBnP6g2", // ГРАЙ, [МАРКУ]
+    "MPREb_2LjSNdCBqcd", // РЕБЕЛІЯ [1991]
+    "MPREb_s2NHbPlCMzt", // PAX ROMANA
+    "MPREb_8SljicktkFd", // Ти [Романтика]
+  ],
+};
 
 function browse(browseId: string, params?: string, signal?: AbortSignal): Promise<unknown> {
   return postInnertube("browse", { browseId, ...(params ? { params } : {}) }, { signal });
@@ -102,7 +116,6 @@ async function getAlbum(albumId: string, signal?: AbortSignal): Promise<AlbumDet
   // Album browse results can be paginated. Rendering just the initial browse
   // response silently dropped the rest of the album on mobile and desktop.
   for (let page = 0; page < MAX_ALBUM_TRACK_PAGES; page++) {
-    if (album.trackCount && tracks.length >= album.trackCount) break;
     const token = getGridContinuation(body);
     if (!token || seenTokens.has(token)) break;
     seenTokens.add(token);
@@ -113,7 +126,6 @@ async function getAlbum(albumId: string, signal?: AbortSignal): Promise<AlbumDet
       break;
     }
     const nextTracks = mapInnertubeBrowseTracks(body, album.artists, true);
-    const previousCount = tracks.length;
     for (const track of nextTracks) {
       if (seen.has(track.id)) continue;
       seen.add(track.id);
@@ -123,10 +135,13 @@ async function getAlbum(albumId: string, signal?: AbortSignal): Promise<AlbumDet
         album: track.album ?? { id: albumId, title: album.title },
       });
     }
-    if (tracks.length === previousCount) break;
   }
 
   album.tracks = await resolveAlbumAudioTracks(tracks, signal, true);
+  if (!album.tracks.some(track => !track.catalogUnavailable)) {
+    const officialTrack = getKnownSingleTrack(album);
+    if (officialTrack) album.tracks = [officialTrack];
+  }
   return album;
 }
 
@@ -141,6 +156,17 @@ async function getTrackReleaseDate(videoId: string, signal?: AbortSignal): Promi
     signal,
   });
   return releaseDateFromTrackPage(body);
+}
+
+async function getTrackPlayCount(trackId: string, signal: AbortSignal): Promise<number | undefined> {
+  const videoId = trackId.replace(/^yt:/, "");
+  if (!/^[\w-]{11}$/.test(videoId)) return undefined;
+  if (isBrowserRuntime()) return (await getInvidiousTrack(videoId, signal)).plays;
+  const body = await postInnertube("next", { videoId }, { profile: YOUTUBE_WEB_PROFILE, signal });
+  const count = findFirst(body, "videoViewCountRenderer");
+  return parsePlayCount(getText(count?.viewCount))
+    ?? parsePlayCount(getText(findFirst(body, "videoDescriptionHeaderRenderer")?.views))
+    ?? parsePlayCount(getText(count?.shortViewCount));
 }
 
 async function getPlaylist(playlistId: string, signal?: AbortSignal): Promise<CatalogPlaylistDetails> {
@@ -183,6 +209,7 @@ function mergeReleases<T extends { id: string }>(primary: T[], extra: T[]): T[] 
 
 function mergeArtistTracks(...groups: Track[][]): Track[] {
   const tracks = new Map<string, Track>();
+  const ids = new Set<string>();
   for (const track of groups.flat()) {
     if (isVideoTrack(track)) continue;
     const title = track.title.toLocaleLowerCase().replace(/ё/g, "е").replace(/[^\p{L}\p{N}]+/gu, "");
@@ -190,8 +217,11 @@ function mergeArtistTracks(...groups: Track[][]): Track[] {
     const key = `${title}:${artists}`;
     if (!title) continue;
     const previous = tracks.get(key);
-    if (!previous) tracks.set(key, track);
-    else if (previous.id === track.id && previous.plays === undefined && track.plays !== undefined) {
+    if (!previous && !ids.has(track.id)) {
+      tracks.set(key, track);
+      ids.add(track.id);
+    }
+    else if (previous?.id === track.id && previous.plays === undefined && track.plays !== undefined) {
       tracks.set(key, { ...previous, plays: track.plays });
     }
   }
@@ -239,6 +269,41 @@ async function loadArtistReleaseTracks(releases: { id: string }[], signal?: Abor
   return result.flat();
 }
 
+async function getArtistDiscographyTracks(
+  releaseIds: string[],
+  artist: { id: string; name: string },
+  signal: AbortSignal,
+  onProgress: (tracks: Track[]) => void,
+): Promise<void> {
+  const result: Track[][] = [];
+  let cursor = 0;
+  let published = 0;
+  const worker = async () => {
+    while (cursor < releaseIds.length) {
+      signal.throwIfAborted();
+      const index = cursor++;
+      const id = releaseIds[index];
+      const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(15_000)]);
+      try {
+        const album = await (isAppleReleaseId(id) ? getAppleCatalogAlbum(id, requestSignal) : getAlbum(id, requestSignal));
+        result[index] = album.tracks.filter(track => !track.catalogUnavailable && track.artists.some(credit =>
+          canonicalArtistId(credit.id) === artist.id || sameArtistName(credit.name, artist.name),
+        ));
+      } catch {
+        signal.throwIfAborted();
+        result[index] = [];
+      }
+      signal.throwIfAborted();
+      const start = published;
+      while (result[published]) published++;
+      if (published > start) {
+        onProgress(mergeArtistTracks(...result.slice(0, published)));
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, releaseIds.length) }, worker));
+}
+
 async function loadArtist(artistId: string, signal?: AbortSignal, onPreview?: (artist: ArtistDetails) => void): Promise<ArtistDetails | null> {
   const body = await browse(artistId, undefined, signal);
   const artist = mapInnertubeArtistDetails(artistId, body);
@@ -252,12 +317,21 @@ async function loadArtist(artistId: string, signal?: AbortSignal, onPreview?: (a
     : Promise.resolve();
   const topSongs = getArtistTopSongsBrowse(body);
   const releaseRefs = getArtistReleaseBrowses(body);
-  const [allTracks, allAlbums, allSingles] = await Promise.all([
+  const [allTracks, allAlbums, allSingles, verifiedReleases] = await Promise.all([
     topSongs
       ? loadAllTopSongs(topSongs, [{ id: artist.id, name: artist.name }], signal).catch(() => [])
       : Promise.resolve([]),
     releaseRefs.albums ? loadAllReleases(releaseRefs.albums, "albums", signal).catch(() => null) : Promise.resolve(null),
     releaseRefs.singles ? loadAllReleases(releaseRefs.singles, "singles", signal).catch(() => null) : Promise.resolve(null),
+    Promise.all((verifiedArtistAlbumIds[canonicalArtistId(artist.id)] ?? []).map(async id => {
+      try {
+        const album = mapInnertubeAlbumDetails(id, await browse(id, undefined, signal));
+        return album?.artists.some(credit => canonicalArtistId(credit.id) === canonicalArtistId(artist.id) ||
+          sameArtistName(credit.name, artist.name)) ? [album] : [];
+      } catch {
+        return [];
+      }
+    })).then(results => results.flat()),
   ]);
   // Artist pages can omit the Top songs shelf (or its browse endpoint can
   // stop resolving) while still returning the artist header and releases.
@@ -267,14 +341,15 @@ async function loadArtist(artistId: string, signal?: AbortSignal, onPreview?: (a
     [...(artist.albums ?? []), ...(allAlbums?.albums ?? [])],
     [...(artist.singles ?? []), ...(allAlbums?.singles ?? []), ...(allSingles?.albums ?? []), ...(allSingles?.singles ?? [])],
   );
-  let tracks = mergeArtistTracks(allTracks, artist.tracks);
+  let tracks = mergeArtistTracks(allTracks, artist.tracks, ...verifiedReleases.map(release => release.tracks));
   const searchedTracks = await searchCatalog(artist.name, "track", signal).catch(() => []);
   const matchingSearchTracks = searchedTracks.flatMap((item) => {
     if (item.type !== "track") return [];
     if (!item.artists.some((credit) =>
       credit.id && credit.id !== "unknown"
         ? canonicalArtistId(credit.id) === canonicalArtistId(artist.id)
-        : artist.name.trim().length > 3 && sameArtistName(credit.name, artist.name),
+         : (artist.name.trim().length > 3 || (artist.verified && artist.name.trim().length === 3)) &&
+           sameArtistName(credit.name, artist.name),
     )) return [];
     const { type: _type, viewer: _viewer, ...track } = item;
     return [track];
@@ -298,17 +373,32 @@ async function loadArtist(artistId: string, signal?: AbortSignal, onPreview?: (a
     );
   }
   // a grid is one kind of release; anything the label sorts the other way stays in its shelf
-  const albums = mergeReleases(artist.albums ?? [], [...(allAlbums?.albums ?? []), ...(allAlbums?.singles ?? [])]);
+  const verifiedAlbums = verifiedReleases.map(({ tracks: albumTracks, ...album }) => ({
+    ...album, trackCount: album.trackCount ?? albumTracks.length,
+  }));
+  const albums = mergeReleases<ArtistAlbum>(verifiedAlbums, [
+    ...artist.albums, ...(allAlbums?.albums ?? []), ...(allSingles?.albums ?? []),
+  ]);
   const singles = mergeReleases(
-    artist.singles ?? [],
-    [...(allSingles?.singles ?? []), ...(allSingles?.albums ?? [])].map((r) => ({
-      releaseType: "single" as const,
-      ...r,
-    })),
+    artist.singles,
+    [...(allSingles?.singles ?? []), ...(allAlbums?.singles ?? [])],
   );
   const completeAlbums = artist.verified
     ? await supplementArtistAlbums(albums, artist.name, signal).catch(() => albums)
     : albums;
+  if (tracks.length < 5) {
+    const supplemental = completeAlbums.filter(album => isAppleReleaseId(album.id)).slice(0, 3);
+    const recovered = await Promise.all(supplemental.map(async album => {
+      try {
+        const details = await getAppleCatalogAlbum(album.id, signal);
+        if (!details.artists.some(credit => sameArtistName(credit.name, artist.name))) return [];
+        return details.tracks.filter(track => !track.catalogUnavailable);
+      } catch {
+        return [];
+      }
+    }));
+    tracks = mergeArtistTracks(tracks, ...recovered);
+  }
   await displayName;
   return {
     ...artist,
@@ -349,10 +439,12 @@ export const innertubeCatalog = {
   getArtist,
   getArtistImage,
   getArtistReleaseShelves,
+  getArtistDiscographyTracks,
   getAlbum,
   getAlbumReleaseInfo,
   getPlaylist,
   getTrack,
   getTrackReleaseDate,
+  getTrackPlayCount,
   getRadio,
 };
