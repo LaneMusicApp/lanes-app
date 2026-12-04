@@ -390,26 +390,26 @@ html, body {
   user-select: none;
 }
 
-.lane-vertical-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--lane-scroll-thumb, var(--text-tertiary)) transparent;
-}
+@media (hover: hover) and (pointer: fine) {
+  .lane-vertical-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--lane-scroll-thumb, var(--text-tertiary)) transparent;
+  }
 
-.lane-vertical-scroll::-webkit-scrollbar {
-  display: block;
-  width: 7px;
-}
+  .lane-vertical-scroll::-webkit-scrollbar {
+    display: block;
+    width: 7px;
+  }
 
-.lane-vertical-scroll::-webkit-scrollbar-thumb {
-  background: var(--lane-scroll-thumb, var(--text-tertiary));
-  border-radius: 999px;
-}
+  .lane-vertical-scroll::-webkit-scrollbar-thumb {
+    background: var(--lane-scroll-thumb, var(--text-tertiary));
+    border-radius: 999px;
+  }
 
-.lane-vertical-scroll--hover {
-  scrollbar-gutter: stable;
-}
+  .lane-vertical-scroll--hover {
+    scrollbar-gutter: stable;
+  }
 
-@media (hover: hover) {
   .lane-vertical-scroll--hover:not(:hover, :focus-visible) {
     --lane-scroll-thumb: transparent;
   }
