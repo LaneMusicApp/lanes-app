@@ -78,10 +78,19 @@ function ProfileContent({ owner }: { owner: string | null }) {
     if (!owner || !user?.id) return;
     let current = true;
     setStatsFailed(false);
-    void api.getUserProfile(user.id).then(result => {
+    void Promise.all([
+      api.getUserProfile(user.id),
+      api.getUserFollowers(user.id).catch(() => null),
+      api.getUserFollowing(user.id).catch(() => null),
+    ]).then(([result, followers, following]) => {
       if (!current || profileOwner() !== owner) return;
       const { followersCount, followingCount, listenedDurationMs, likedTracksCount } = result;
-      const snapshot: ProfileStatsSnapshot = { followersCount, followingCount, listenedDurationMs, likedTracksCount };
+      const snapshot: ProfileStatsSnapshot = {
+        followersCount: followers?.length ?? followersCount,
+        followingCount: following?.length ?? followingCount,
+        listenedDurationMs,
+        likedTracksCount,
+      };
       writeProfileCache(owner, "stats", snapshot);
       setStats(snapshot);
     }).catch(() => {

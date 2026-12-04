@@ -83,6 +83,10 @@ function hostOf(url: string): string {
 function isNativeServiceUrl(url: string): boolean {
   const host = hostOf(url);
   if (!host) return false;
+  // SoundCloud doesn't expose permissive CORS headers on its API/assets.
+  // Route its client-ID discovery and catalog requests through the native
+  // HTTP bridge instead of WebView fetch.
+  if (host === "soundcloud.com" || host.endsWith(".soundcloud.com") || host.endsWith(".sndcdn.com")) return true;
   const serviceHosts = new Set([
     hostOf(getApiBaseUrl()),
     hostOf(getNewAccountApiBaseUrl()),

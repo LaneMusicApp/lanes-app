@@ -43,7 +43,7 @@ async function fetchResults(query: string, filter: Exclude<PageSearchFilter, "li
 
 export function usePageSearch(query: string, filter: PageSearchFilter, backend: "liner" | "hyprr" = "liner") {
   const trimmed = query.trim();
-  const minLength = filter === "user" ? 1 : 2;
+  const minLength = filter === "library" ? 2 : 1;
   const key = `${filter === "user" ? `${backend}:` : ""}${keyOf(trimmed, filter)}`;
   const [state, setState] = useState<{ items: PageSearchItem[]; loading: boolean; error: boolean; key: string }>({ items: [], loading: false, error: false, key: "" });
   const requestId = useRef(0);
