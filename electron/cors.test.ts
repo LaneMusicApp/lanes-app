@@ -17,9 +17,12 @@ describe("scoped CORS policy", () => {
     expect(withOpenCors(headers, "GET", true)).toEqual({ responseHeaders: headers });
   });
 
-  it("preserves the Lane worker's PATCH preflight for profile customization", () => {
+  it("preserves the Lane worker's preflight for authenticated write routes", () => {
     expect(needsOpenCors("https://lane-app.site/v1/me/profile-customization/liner")).toBe(false);
     expect(needsOpenCors("https://lane-app.site/v1/me/profile-customization/hyprr", true)).toBe(false);
+    expect(needsOpenCors("https://lane-app.site/v1/me/sidebar-pins/hyprr/account-id", true)).toBe(false);
+    expect(needsOpenCors("https://lane-app.site/v1/me/playlist-artwork/liner/playlist-id")).toBe(false);
+    expect(needsOpenCors("https://lane-app.site/v1/me/integration-sessions/hyprr/youtube")).toBe(false);
     expect(needsOpenCors("https://lane-app.site/v1/shares")).toBe(true);
   });
 

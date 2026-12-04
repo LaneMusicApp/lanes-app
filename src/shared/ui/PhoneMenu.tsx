@@ -40,16 +40,14 @@ export default function PhoneMenu({
         onTouchMove={event => { event.preventDefault(); event.stopPropagation(); }} />
       <motion.div
         data-dropdown-menu="true"
-        className="fixed z-[181] w-[248px] max-w-[calc(100vw-28px)] overflow-hidden rounded-[16px] border border-border-primary/40 p-[6px] shadow-none"
+        data-liquid-glass="phone-menu"
+        className="lane-dock-glass fixed z-[181] w-[248px] max-w-[calc(100vw-28px)] overflow-hidden rounded-[16px] border border-border-primary/40 bg-bg-primary/55 p-[6px] shadow-none backdrop-blur-2xl backdrop-saturate-150"
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
         style={{
           top: pos.top,
           right: pos.right,
-          background: "color-mix(in srgb, var(--bg-primary, #0d0d10) 94%, transparent)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
           fontFamily: "var(--font-inter), sans-serif",
         }}
       >

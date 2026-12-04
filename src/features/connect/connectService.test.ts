@@ -1,7 +1,7 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getRemotePlaybackClock, startConnect, stopConnect, useConnectStore } from "./connectService";
-import { usePlayerStore } from "@/features/player/engine/playerEngine";
+import { playerEngine, usePlayerStore } from "@/features/player/engine/playerEngine";
 
 const transport = vi.hoisted(() => ({
   receive: (_text: string) => {},
@@ -37,7 +37,7 @@ vi.mock("@/features/player/engine/playerEngine", async () => {
     setPlaybackRate: (playbackRate: number) => set({ playbackRate }),
     setPitchSemitones: (pitchSemitones: number) => set({ pitchSemitones }),
   }));
-  return { usePlayerStore, setRemoteHooks: vi.fn(), playerEngine: { pause: vi.fn() } };
+  return { usePlayerStore, setRemoteHooks: vi.fn(), playerEngine: { pause: vi.fn(), skipPrevious: vi.fn() } };
 });
 
 const track = (id: string) => ({ id, title: id, artists: "", coverUrl: "", durationMs: 120_000, playCount: 0 });
@@ -115,4 +115,14 @@ it("provides a live lyrics clock between mirrored progress updates and freezes i
   useConnectStore.setState({ remote: { ...remote, positionMs: 9000, status: "paused" } });
   await vi.advanceTimersByTimeAsync(100);
   expect(getRemotePlaybackClock()).toEqual({ positionMs: 9000, playing: false, rate: 1.5 });
+});
+
+it("distinguishes a swipe to the previous track from the standard previous button", async () => {
+  await startConnect();
+  const to = useConnectStore.getState().me.id;
+  transport.receive(JSON.stringify({ t: "cmd", from: phone, to, action: { type: "prev" } }));
+  transport.receive(JSON.stringify({ t: "cmd", from: phone, to, action: { type: "prev", forceTrackChange: true } }));
+  await vi.advanceTimersByTimeAsync(1);
+  expect(playerEngine.skipPrevious).toHaveBeenNthCalledWith(1, false);
+  expect(playerEngine.skipPrevious).toHaveBeenNthCalledWith(2, true);
 });

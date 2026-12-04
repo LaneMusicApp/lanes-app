@@ -198,16 +198,16 @@ export default function RecentPage() {
 
   return (
     <div data-page-scroller className="h-full w-full overflow-y-auto pb-[32px]" style={{ fontFamily: "var(--font-inter), sans-serif" }}>
-      <div className="px-[32px] pt-[52px]">
+      <div className="flex items-center gap-[8px] px-[32px] pt-[52px]">
         <Button
           variant="ghost"
-          size="sm"
+          size="icon"
           type="button"
+          aria-label={t("common.back")}
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))}
-          className="mb-[14px]"
+          className="shrink-0"
         >
-          <ArrowLeftLine size={16} />
-          {t("common.back")}
+          <ArrowLeftLine size={20} aria-hidden="true" />
         </Button>
         <h1 className="m-0 text-[26px] font-bold tracking-tight text-text-primary">{t("home.history")}</h1>
       </div>

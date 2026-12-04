@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, type ApiSearchItem, type SearchType } from "@/shared/api";
 import type { SharedEntity } from "@/shared/contracts/sharing";
 import { searchCatalog, searchYoutubeVideos } from "@/shared/media/innertube";
+import { soundcloudCatalog } from "@/shared/media/soundcloud/soundcloudCatalog";
 
-export type PageSearchFilter = SearchType | "library" | "youtube" | "user";
+export type PageSearchFilter = SearchType | "library" | "youtube" | "soundcloud" | "user";
+export const soundCloudLabel = "SoundCloud";
 type PageSearchItem = ApiSearchItem | { type: "user"; profile: NonNullable<SharedEntity["profile"]>; backend: "liner" | "hyprr" };
 const cache = new Map<string, { items: PageSearchItem[]; at: number }>();
 const pending = new Map<string, Promise<PageSearchItem[]>>();
@@ -22,6 +24,10 @@ async function fetchResults(query: string, filter: Exclude<PageSearchFilter, "li
       if (result?.profile) return [{ type: "user", profile: result.profile, backend: target }];
     }
     return [];
+  }
+  if (filter === "soundcloud") {
+    const tracks = await soundcloudCatalog.search(query, 20);
+    return tracks.map(track => ({ ...track, type: "track" }));
   }
   if (filter !== "youtube") return (await api.search(query, filter)).items;
   const results = await Promise.allSettled([searchCatalog(query, "all"), searchYoutubeVideos(query)]);

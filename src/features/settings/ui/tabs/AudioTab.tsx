@@ -60,6 +60,7 @@ export function AudioTab({ searchQuery }: { searchQuery?: string }) {
 
       {!isNativeApp() && <SettingSection label={t("settings.connection.title")}>
         <SettingRow
+          className="lane-connection-check-row"
           title={t("settings.connection.checks_title")}
           titleKey="settings.connection.checks_title"
           searchQuery={searchQuery}

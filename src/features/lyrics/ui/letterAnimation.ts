@@ -11,9 +11,6 @@ const RTL = "blyrics-rtl";
 const SPLIT_ATTR = "data-lane-letters";
 const GLOW_ATTR = "data-lane-letter-glow";
 const LIT = "lane-ch-lit";
-// Clear the previous line as soon as its final word ends. A long hold leaves
-// two lyric lines visibly lit during normal line changes.
-const FINISH_HOLD_S = 0;
 const PREPARE_AHEAD_S = 0.18;
 const FRAME_MS = isLowEndDevice() ? 40 : 32;
 const MAX_PREPARED_LINES = 8;
@@ -81,7 +78,7 @@ function splittable(word: HTMLElement): boolean {
   return Number.isFinite(duration) && duration > 0;
 }
 
-export function attachLetterAnimation(host: LyricsHost): () => void {
+export function attachLetterAnimation(host: LyricsHost, { glowShortWords = false } = {}): () => void {
   let lines: TimedLine[] = [];
   const repetitions = new Map<string, number>();
   const prepared = new Set<TimedLine>();
@@ -170,7 +167,7 @@ export function attachLetterAnimation(host: LyricsHost): () => void {
         for (const word of [litWord, baseWord]) word.style.setProperty("--lane-ch-dur", `${Math.round(step)}ms`);
         words.push({
           element: litWord, baseElement: baseWord, time, duration, lit, base, count: 0,
-          canGlow: duration >= SUSTAINED_WORD_S || refrain,
+          canGlow: glowShortWords || duration >= SUSTAINED_WORD_S || refrain,
           glowing: false,
         });
       });
@@ -229,9 +226,10 @@ export function attachLetterAnimation(host: LyricsHost): () => void {
       if (lines[center].start <= now + PREPARE_AHEAD_S) low = center + 1;
       else high = center;
     }
-    for (let i = low - 1; i >= 0 && lines[i].prefixEnd + FINISH_HOLD_S >= now; i--) {
+    // Drop a finished line even if Braccato is still fading its native highlight.
+    for (let i = low - 1; i >= 0 && lines[i].prefixEnd > now; i--) {
       const line = lines[i];
-      if (line.end + FINISH_HOLD_S < now) continue;
+      if (line.end <= now) continue;
       next.add(line);
       for (const word of prepare(line)) {
         const progress = (now - word.time) / word.duration;

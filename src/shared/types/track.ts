@@ -8,6 +8,8 @@ export interface TrackArtist {
 export interface Track {
   id: string;
   playlistItemId?: string;
+  /** When this entry was added to its playlist. */
+  playlistAddedAt?: string | number;
   title: string;
   artists: string;
   artistId?: string;

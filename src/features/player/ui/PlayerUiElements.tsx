@@ -32,6 +32,7 @@ import { TimelineSlider } from "./TimelineSlider";
 import { useTranslation } from "@/languages";
 
 const COVER_GAP = 16;
+const COVER_SWIPE_CONFIRM_TIMEOUT_MS = 3000;
 
 export function PlayPauseIcon({ status }: { status: string }) {
   const { t } = useTranslation();
@@ -106,8 +107,10 @@ export const PlayerUiElements = memo(function PlayerUiElements({
   }, [track, isLiked, likeMutation, unlikeMutation]);
 
   const isCoverLoaded = useCoverReady(coverUrl);
-  const previousCoverUrl = player.queue[player.currentIndex - 1]?.coverUrl;
-  const nextCoverUrl = player.queue[player.currentIndex + 1]?.coverUrl;
+  const previousTrack = player.queue[player.currentIndex - 1];
+  const nextTrack = player.queue[player.currentIndex + 1];
+  const previousCoverUrl = previousTrack?.coverUrl;
+  const nextCoverUrl = nextTrack?.coverUrl;
   useEffect(() => {
     void preloadCoverArt(previousCoverUrl);
     void preloadCoverArt(nextCoverUrl);
@@ -121,60 +124,72 @@ export const PlayerUiElements = memo(function PlayerUiElements({
   const previousCoverScale = useTransform(coverDragX, x => coverSlideScale(x, coverStep.current, -1));
   const nextCoverScale = useTransform(coverDragX, x => coverSlideScale(x, coverStep.current, 1));
   const coverAnimation = useRef<ReturnType<typeof animate> | null>(null);
-  const swipePending = useRef(false);
-  useLayoutEffect(() => {
-    coverAnimation.current?.stop();
-    setArtworkInteracting(false);
-    coverDragX.set(0);
-    swipePending.current = false;
-    coverPointerStartRef.current = null;
-  // Queue entries can share an ID; the cursor still changes and must reset the artwork.
-  }, [track?.id, player.currentIndex, isMobile, coverDragX]);
-  useEffect(() => () => { coverAnimation.current?.stop(); setArtworkInteracting(false); }, []);
+  const swipeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTapRef = useRef(0);
-  const coverPointerStartRef = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  const coverPointerStartRef = useRef<{ id: number; x: number; y: number; axis: "x" | "y" | null } | null>(null);
+  const returnCoverToCenter = useCallback(() => {
+    coverAnimation.current = animate(coverDragX, 0, { type: "spring", stiffness: 350, damping: 32 });
+  }, [coverDragX]);
+  useLayoutEffect(() => {
+    // Reset the offset as the same slide is promoted from neighbor to current.
+    coverDragX.jump(0);
+    return () => {
+      coverAnimation.current?.stop();
+      coverAnimation.current = null;
+      if (swipeTimeout.current !== null) clearTimeout(swipeTimeout.current);
+      swipeTimeout.current = null;
+      coverPointerStartRef.current = null;
+      setArtworkInteracting(false);
+    };
+  }, [track?.id, player.currentIndex, isMobile, coverDragX]);
   const onCoverPointerDown = useCallback((e: React.PointerEvent) => {
-    if (!isMobile || (e.target as HTMLElement).closest("button")) return;
-    if (swipePending.current || !e.isPrimary) return;
+    if (!isMobile || !e.isPrimary || (e.target as HTMLElement).closest("button")) return;
+    if (swipeTimeout.current !== null) return;
     coverAnimation.current?.stop();
+    coverAnimation.current = null;
     coverStep.current = e.currentTarget.getBoundingClientRect().width + COVER_GAP;
-    coverPointerStartRef.current = { x: e.clientX, y: e.clientY, axis: null };
+    coverPointerStartRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null };
   }, [isMobile]);
 
   const onCoverTap = useCallback(
     (e: React.PointerEvent) => {
       if (!isMobile || (e.target as HTMLElement).closest("button")) return;
       const start = coverPointerStartRef.current;
+      if (!start || start.id !== e.pointerId) return;
       coverPointerStartRef.current = null;
       setArtworkInteracting(false);
-      if (start) {
-        const deltaX = e.clientX - start.x;
-        const deltaY = e.clientY - start.y;
-        const intent = start.axis === "y" ? null : coverSwipeIntent(deltaX, deltaY);
-        if (intent) {
-          lastTapRef.current = 0;
-          e.stopPropagation();
-          swipePending.current = true;
-          const distance = coverStep.current;
-          const before = track?.id;
-          const beforeIndex = player.currentIndex;
-          coverAnimation.current = animate(coverDragX, intent === "next" ? -distance : distance, { duration: 0.18, ease: "easeOut" });
-          void coverAnimation.current.then(async () => {
-            try { if (intent === "next") await playerEngine.skipNext(); else await playerEngine.skipPrevious(); }
-            catch { /* The player reports playback failures through its normal state. */ }
-            finally {
-              const snapshot = playerEngine.getSnapshot();
-              if (snapshot.currentTrack?.id === before && snapshot.currentIndex === beforeIndex) {
-                swipePending.current = false;
-                coverAnimation.current = animate(coverDragX, 0, { type: "spring", stiffness: 350, damping: 32 });
-              }
-            }
-          });
+      const deltaX = e.clientX - start.x;
+      const deltaY = e.clientY - start.y;
+      const intent = start.axis === "y" ? null : coverSwipeIntent(deltaX, deltaY);
+      if (intent) {
+        lastTapRef.current = 0;
+        e.stopPropagation();
+        const neighbor = intent === "next" ? nextTrack : previousTrack;
+        const skip = () => intent === "next" ? playerEngine.skipNext() : playerEngine.skipPrevious(Boolean(neighbor));
+        if (!neighbor) {
+          returnCoverToCenter();
+          void skip().catch(() => { /* The player reports playback errors. */ });
           return;
         }
-        coverAnimation.current = animate(coverDragX, 0, { type: "spring", stiffness: 350, damping: 32 });
-        if (Math.abs(deltaX) > 12 || Math.abs(deltaY) > 12) return;
+        const destination = intent === "next" ? -coverStep.current : coverStep.current;
+        const animation = animate(coverDragX, destination, { duration: 0.18, ease: "easeOut" });
+        coverAnimation.current = animation;
+        const cancelSwipe = () => {
+          if (coverAnimation.current !== animation) return;
+          if (swipeTimeout.current !== null) clearTimeout(swipeTimeout.current);
+          swipeTimeout.current = null;
+          returnCoverToCenter();
+        };
+        // A forwarded skip can resolve before the remote track actually changes.
+        // Keep its preview centered until the cursor moves or confirmation times out.
+        swipeTimeout.current = setTimeout(cancelSwipe, COVER_SWIPE_CONFIRM_TIMEOUT_MS);
+        void animation.then(async () => {
+          if (coverAnimation.current === animation) await skip();
+        }).catch(cancelSwipe);
+        return;
       }
+      returnCoverToCenter();
+      if (Math.abs(deltaX) > 12 || Math.abs(deltaY) > 12) return;
       const now = Date.now();
       if (now - lastTapRef.current < 320) {
         lastTapRef.current = 0;
@@ -187,8 +202,7 @@ export const PlayerUiElements = memo(function PlayerUiElements({
       }
       lastTapRef.current = now;
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [track, player.currentIndex, isLiked, likeMutation, isMobile, coverDragX],
+    [track, previousTrack, nextTrack, isLiked, likeMutation, isMobile, coverDragX, returnCoverToCenter],
   );
 
   const { t } = useTranslation();
@@ -198,6 +212,7 @@ export const PlayerUiElements = memo(function PlayerUiElements({
     ? "min(80cqw, 40dvh, 336px)"
     : horizontal ? "min(28dvh, 26vw, 340px)" : "min(calc(100cqw - 44px), 54dvh, 460px)";
   const iconButtonClass = "inline-flex size-11 items-center justify-center text-white opacity-70 transition-all duration-150 ease-out hover:opacity-100 active:scale-[0.94] shrink-0 border-none bg-transparent cursor-pointer";
+  const coverOccurrences = new Map<string, number>();
   const likeButton = (
     <button
       type="button"
@@ -228,7 +243,7 @@ export const PlayerUiElements = memo(function PlayerUiElements({
         onPointerDown={onCoverPointerDown}
         onPointerMove={event => {
           const start = coverPointerStartRef.current;
-          if (!isMobile || !start || swipePending.current) return;
+          if (!isMobile || start?.id !== event.pointerId) return;
           const dx = event.clientX - start.x, dy = event.clientY - start.y;
           if (!start.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
             start.axis = Math.abs(dx) > Math.abs(dy) * 1.25 ? "x" : "y";
@@ -239,10 +254,11 @@ export const PlayerUiElements = memo(function PlayerUiElements({
           event.stopPropagation();
           coverDragX.set(dx);
         }}
-        onPointerCancel={() => {
+        onPointerCancel={event => {
+          if (coverPointerStartRef.current?.id !== event.pointerId) return;
           setArtworkInteracting(false);
           coverPointerStartRef.current = null;
-          coverAnimation.current = animate(coverDragX, 0, { type: "spring", stiffness: 350, damping: 32 });
+          returnCoverToCenter();
         }}
         onPointerUp={event => {
           if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -250,17 +266,27 @@ export const PlayerUiElements = memo(function PlayerUiElements({
         }}
       >
         <motion.div className="absolute inset-0" style={isMobile ? { x: coverDragX, willChange: "transform" } : undefined}>
-          <motion.div style={isMobile ? { scale: currentCoverScale } : undefined} className={`absolute inset-0 overflow-hidden rounded-2xl bg-black/20 ${isMobile ? "shadow-[0_8px_24px_rgba(0,0,0,0.25)]" : ""}`}>
-            {coverUrl ? <CoverImage src={coverUrl} alt={trackTitle} fill sizes="460px" priority unoptimized className="object-cover" draggable={false} />
-              : <div className="flex h-full w-full items-center justify-center bg-white/5 text-white/40"><Music2Fill size={64} /></div>}
-          </motion.div>
-          {isMobile && [-1, 1].map(direction => {
-            const adjacent = player.queue[player.currentIndex + direction];
-            // An absent queue item is not an empty album: do not slide a fake
-            // placeholder over the current artwork while the next track loads.
-            if (!adjacent) return null;
-            return <motion.div key={direction} aria-hidden className="pointer-events-none absolute inset-y-0 w-full overflow-hidden rounded-2xl bg-black/20 shadow-[0_8px_24px_rgba(0,0,0,0.25)]" style={{ left: `calc(${direction * 100}% + ${direction * COVER_GAP}px)`, scale: direction < 0 ? previousCoverScale : nextCoverScale, transformOrigin: `${direction < 0 ? "100%" : "0%"} 50%` }}>
-              {adjacent.coverUrl ? <CoverImage src={adjacent.coverUrl} alt="" fill sizes="460px" className="object-cover" draggable={false} />
+          {[
+            { item: previousTrack, offset: -1, scale: previousCoverScale },
+            { item: track, offset: 0, scale: currentCoverScale },
+            { item: nextTrack, offset: 1, scale: nextCoverScale },
+          ].map(({ item, offset, scale }) => {
+            const centered = offset === 0;
+            if (!centered && (!isMobile || !item)) return null;
+            const coverKey = JSON.stringify([item?.id, item?.coverUrl]);
+            const occurrence = coverOccurrences.get(coverKey) ?? 0;
+            coverOccurrences.set(coverKey, occurrence + 1);
+            return <motion.div
+              key={`${coverKey}:${occurrence}`}
+              aria-hidden={centered ? undefined : true}
+              className={`absolute inset-y-0 w-full overflow-hidden rounded-2xl bg-black/20 ${!centered ? "pointer-events-none" : ""} ${isMobile ? "shadow-[0_8px_24px_rgba(0,0,0,0.25)]" : ""}`}
+              style={{
+                left: centered ? 0 : `calc(${offset * 100}% + ${offset * COVER_GAP}px)`,
+                scale: isMobile ? scale : undefined,
+                transformOrigin: centered ? "50% 50%" : `${offset < 0 ? "100%" : "0%"} 50%`,
+              }}
+            >
+              {item?.coverUrl ? <CoverImage src={item.coverUrl} alt={centered ? trackTitle : ""} fill sizes="460px" priority={centered} unoptimized className="object-cover" draggable={false} />
                 : <div className="flex h-full w-full items-center justify-center bg-white/5 text-white/40"><Music2Fill size={64} /></div>}
             </motion.div>;
           })}

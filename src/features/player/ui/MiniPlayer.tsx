@@ -3,6 +3,7 @@ import { EqualizerPicker } from "./EqualizerPicker";
 import { isEqActive } from "../engine/equalizer";
 import { Settings6Line } from "@mingcute/react";
 import ConnectDevicesButton from "@/features/connect/ui/ConnectDevicesButton";
+import { getRemotePlaybackClock } from "@/features/connect/connectService";
 import { memo } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -203,23 +204,55 @@ export interface MiniPlayerProps {
   isEdgeToEdge?: boolean;
 }
 
-function MiniPlayerProgress({ durationMs, scrubRatio, color }: {
+function MiniPlayerProgress({ durationMs, isPlaying, scrubRatio, color }: {
   durationMs: number;
+  isPlaying: boolean;
   scrubRatio: number | null;
   color: string;
 }) {
-  const positionMs = usePlayerStore((state) => state.positionMs);
-  const progress = scrubRatio ?? (durationMs > 0 ? Math.min(1, Math.max(0, positionMs / durationMs)) : 0);
+  const fillRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const fill = fillRef.current;
+    if (!fill) return;
+
+    let lastProgress = -1;
+    const draw = (positionMs: number) => {
+      const progress = scrubRatio ?? (durationMs > 0 ? Math.min(1, Math.max(0, positionMs / durationMs)) : 0);
+      if (progress === lastProgress) return;
+      lastProgress = progress;
+      fill.style.transform = `scaleX(${progress})`;
+    };
+
+    if (scrubRatio !== null || durationMs <= 0) {
+      draw(0);
+      return;
+    }
+
+    if (!isPlaying) {
+      draw(usePlayerStore.getState().positionMs);
+      return usePlayerStore.subscribe((state) => draw(state.positionMs));
+    }
+
+    // Sample the playback clock on paint instead of easing between store updates.
+    let frameId: number;
+    const tick = () => {
+      const remote = getRemotePlaybackClock();
+      const audio = document.getElementById("liner-audio") as HTMLAudioElement | null;
+      const localPosition = audio && audio.readyState > 0 ? audio.currentTime * 1000 : undefined;
+      draw(remote?.positionMs ?? localPosition ?? usePlayerStore.getState().positionMs);
+      frameId = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frameId);
+  }, [durationMs, isPlaying, scrubRatio]);
+
   return (
     <div
+      ref={fillRef}
       data-mini-player-progress
-      className="absolute inset-y-0 left-0 z-0 pointer-events-none"
-      style={{
-        backgroundColor: color,
-        width: `${progress * 100}%`,
-        willChange: "width",
-        transition: scrubRatio !== null ? "none" : "width 200ms cubic-bezier(0.22, 1, 0.36, 1)",
-      }}
+      className="pointer-events-none absolute inset-0 z-0 origin-left will-change-transform"
+      style={{ backgroundColor: color }}
     />
   );
 }
@@ -628,7 +661,7 @@ function MiniPlayer({
           window.addEventListener("pointercancel", onUp);
         }}
       >
-        <MiniPlayerProgress durationMs={durationMs} scrubRatio={scrubRatio} color={accentColor} />
+        <MiniPlayerProgress durationMs={durationMs} isPlaying={isPlaying} scrubRatio={scrubRatio} color={accentColor} />
 
         {embedded ? null : (
           <div
@@ -682,7 +715,7 @@ function MiniPlayer({
                 }}
                 className="h-[38px] w-[38px] object-cover rounded-[8px]"
               />
-              <span aria-hidden className="pointer-events-none absolute bottom-[3px] right-[3px] grid size-4 place-items-center rounded-full bg-black/50 text-white backdrop-blur-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+               <span aria-hidden className="lane-frost-control lane-frost-control--cover pointer-events-none absolute bottom-[3px] right-[3px] grid size-4 place-items-center rounded-full text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 <LuChevronUp size={11} />
               </span>
             </button>

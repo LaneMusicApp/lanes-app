@@ -53,6 +53,7 @@ export function localEntryToTrack(entry: LocalPlaylistEntry): Track {
   return {
     id: entry.id,
     playlistItemId: `${LOCAL_ITEM_PREFIX}${entry.id}`,
+    playlistAddedAt: entry.addedAt,
     title: entry.title,
     artists: entry.artists,
     artistList: entry.artists

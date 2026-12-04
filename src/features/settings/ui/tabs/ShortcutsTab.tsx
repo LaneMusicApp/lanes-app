@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Play,
   SkipNext,
@@ -42,9 +42,8 @@ const font = { fontFamily: "var(--font-inter), sans-serif" } as const;
 type ScopeFilter = "mainApp" | "miniplayer" | "global";
 
 export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: string }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const { toast } = useToast();
-  const isRu = locale === "ru";
   const [activeScope, setActiveScope] = useState<ScopeFilter>("mainApp");
   const [localSearchQuery, setLocalSearchQuery] = useState("");
   const [recordingId, setRecordingId] = useState<string | null>(null);
@@ -595,11 +594,10 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
   );
 
   return (
-    <div className="flex flex-col">
-      {/* ── Top Bar: Scope Tabs (Left) + Tiny Search Field (Right) ── */}
-      <div className="lane-shortcuts-toolbar flex items-center justify-between gap-3 mt-[8px] mb-[10px] w-full min-w-0">
+    <div className="lane-shortcuts-container flex flex-col">
+      <div className="lane-shortcuts-toolbar flex flex-wrap items-center gap-3 mt-[8px] mb-[10px] w-full min-w-0">
         <div
-          className="lane-shortcuts-scopes inline-flex items-center gap-[4px] rounded-xl p-[2px] select-none shrink-0"
+          className="lane-shortcuts-scopes inline-flex max-w-full items-stretch gap-1 rounded-xl p-[2px] select-none"
           role="tablist"
           aria-label={t("settings.shortcuts.filter_scopes")}
         >
@@ -615,9 +613,7 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
                   if (localSearchQuery) setLocalSearchQuery("");
                   setActiveScope(tab.value);
                 }}
-                className={`group relative inline-flex items-center justify-center rounded-xl ${
-                  isRu ? "px-[13px]" : "px-[16px]"
-                  } py-[9px] text-[13px] leading-none transition-colors duration-150 border-0 bg-transparent cursor-pointer select-none active:scale-[0.97] ${
+                className={`group relative inline-flex min-w-0 items-center justify-center rounded-xl px-3 py-2 text-[13px] leading-tight transition-colors duration-150 border-0 bg-transparent cursor-pointer select-none active:scale-[0.97] ${
                   isActive
                     ? "text-bg-primary"
                     : "text-text-secondary bg-border-alpha-14 hover:text-text-primary"
@@ -640,10 +636,10 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
                     }}
                   />
                 )}
-                <span className="relative z-10 leading-none flex items-center gap-1.5">
-                  <span className="leading-none">{tab.label}</span>
+                <span className="lane-shortcuts-scope-content relative z-10 flex min-w-0 items-center gap-1.5">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{tab.label}</span>
                   <span
-                    className={`text-[12px] font-normal tabular-nums leading-none transition-colors ${
+                    className={`shrink-0 text-[0.92em] font-normal tabular-nums transition-colors ${
                       isActive
                         ? "text-bg-primary/65"
                         : "text-text-tertiary/60 group-hover:text-text-tertiary"
@@ -657,9 +653,8 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
           })}
         </div>
 
-        {/* Right Tools: Search Field + Small Reset Button */}
-        <div className="lane-shortcuts-tools relative flex items-center justify-end flex-1 min-w-0 gap-2">
-          <div className="lane-shortcuts-search h-[36px] px-3 rounded-xl flex items-center gap-2.5 transition-colors w-full max-w-[240px] min-w-[130px] border-none outline-none ring-0">
+        <div className="lane-shortcuts-tools relative flex items-center justify-end flex-[1_1_176px] min-w-0 gap-2">
+          <div className="lane-shortcuts-search h-[36px] px-3 rounded-xl flex items-center gap-2.5 transition-colors w-full max-w-[240px] min-w-0 border-none outline-none ring-0">
             <Search2Line size={16} className="text-text-tertiary shrink-0" />
             <input
               type="text"
@@ -698,16 +693,8 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
         </div>
       </div>
 
-      {/* ── Action Rows List with Slide-Up Animation ── */}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={isSearching ? `search:${effectiveQuery}` : activeScope}
-          initial={{ opacity: 0, y: 7 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.12, ease: "easeOut" }}
-          className="lane-shortcuts-list flex flex-wrap gap-[8px]"
-        >
+      {/* ── Action Rows List ── */}
+      <div className="lane-shortcuts-list flex flex-wrap gap-[8px]">
           {filteredItems.length === 0 ? (
             <div className="py-8 text-center text-text-tertiary text-[13px]" style={font}>
               {t("search.no_results") || "No matching shortcuts found"}
@@ -761,8 +748,7 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
               );
             })
           )}
-        </motion.div>
-      </AnimatePresence>
+      </div>
 
       {!isSearching && (
         <section className="mt-5" aria-labelledby="lane-volume-shortcuts">
@@ -772,25 +758,43 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
           <div className="lane-shortcut-card flex flex-col gap-4 rounded-xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-sm text-text-primary">{t("settings.shortcuts.volume_when_held")}</span>
-              <div role="group" aria-label={t("settings.shortcuts.volume_when_held")} className="flex gap-1 rounded-lg bg-bg-toolbox p-1">
+              <div role="group" aria-label={t("settings.shortcuts.volume_when_held")} className="relative isolate flex gap-1 rounded-lg bg-bg-toolbox p-1">
                 {[true, false].map(repeat => (
-                  <button key={String(repeat)} type="button" aria-pressed={volumeHoldRepeats === repeat}
-                    className="rounded-md px-2 py-1 text-[13px] text-text-secondary hover:bg-bg-toolbox aria-pressed:bg-bg-toolbox-active aria-pressed:text-text-primary"
+                  <motion.button key={String(repeat)} type="button" aria-pressed={volumeHoldRepeats === repeat}
+                    className="relative z-[1] rounded-md px-2 py-1 text-[13px] text-text-secondary transition-colors duration-200 hover:text-text-primary aria-pressed:text-text-primary"
                     onClick={() => setVolumeHoldRepeats(repeat)}>
-                    {t(repeat ? "settings.shortcuts.volume_repeat" : "settings.shortcuts.volume_once")}
-                  </button>
+                    {volumeHoldRepeats === repeat && (
+                      <motion.span
+                        layoutId="volume-repeat-active"
+                        className="absolute inset-0 z-0 rounded-md bg-bg-toolbox-active"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {t(repeat ? "settings.shortcuts.volume_repeat" : "settings.shortcuts.volume_once")}
+                    </span>
+                  </motion.button>
                 ))}
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-sm text-text-primary">{t("settings.shortcuts.volume_step")}</span>
-              <div role="group" aria-label={t("settings.shortcuts.volume_step")} className="flex gap-1 rounded-lg bg-bg-toolbox p-1">
+              <div role="group" aria-label={t("settings.shortcuts.volume_step")} className="relative isolate flex gap-1 rounded-lg bg-bg-toolbox p-1">
                 {VOLUME_SHORTCUT_STEPS.map(step => (
-                  <button key={step} type="button" aria-pressed={volumeStep === step}
-                    className="rounded-md px-2 py-1 text-[13px] text-text-secondary hover:bg-bg-toolbox aria-pressed:bg-bg-toolbox-active aria-pressed:text-text-primary"
+                  <motion.button key={step} type="button" aria-pressed={volumeStep === step}
+                    className="relative z-[1] rounded-md px-2 py-1 text-[13px] text-text-secondary transition-colors duration-200 hover:text-text-primary aria-pressed:text-text-primary"
                     onClick={() => setVolumeStep(step)}>
-                    {step}%
-                  </button>
+                    {volumeStep === step && (
+                      <motion.span
+                        layoutId="volume-step-active"
+                        className="absolute inset-0 z-0 rounded-md bg-bg-toolbox-active"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">{step}%</span>
+                  </motion.button>
                 ))}
               </div>
             </div>
@@ -824,23 +828,23 @@ export function ShortcutsTab({ searchQuery: externalQuery }: { searchQuery?: str
           </div>
 
           {/* Actions: Cancel + Continue */}
-          <div className="flex items-center gap-[8px] mt-[16px]">
+          <div className="grid grid-cols-2 gap-2 mt-4">
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setIsResetModalOpen(false)}
-              className="flex-1 !h-[34px] text-[13px] !rounded-lg"
+              className="min-w-0 !h-auto min-h-[34px] py-2 text-center whitespace-normal [overflow-wrap:anywhere]"
             >
-              {t("common.cancel")}
+              <span className="min-w-0">{t("common.cancel")}</span>
             </Button>
 
             <Button
               variant="primary"
               size="sm"
               onClick={handleConfirmResetAll}
-              className="flex-1 !h-[34px] text-[13px] !rounded-lg !bg-accent-secondary !text-bg-primary hover:!opacity-90"
+              className="min-w-0 !h-auto min-h-[34px] py-2 text-center whitespace-normal [overflow-wrap:anywhere] !bg-accent-secondary !text-bg-primary hover:!opacity-90"
             >
-              {t("settings.shortcuts.reset_all_button")}
+              <span className="min-w-0">{t("settings.shortcuts.reset_all_button")}</span>
             </Button>
           </div>
         </div>

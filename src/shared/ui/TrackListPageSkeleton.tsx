@@ -25,7 +25,7 @@ function TrackListPageSkeleton({ isAlbum = false, mixSidebar = false, library = 
     <div aria-busy="true" className={`pointer-events-none flex h-full w-full overflow-hidden select-none ${isMobile
       ? "flex-col gap-1 px-[14px]"
       : sidebar ? "gap-6 px-4 pt-[56px]" : "flex-col px-4"}`}>
-      <div className={sidebar ? "w-[280px] shrink-0" : `w-full shrink-0 pt-[56px] ${isMobile ? "pb-2" : library ? "pb-1" : "pb-4"}`}>
+      <div className={sidebar ? "w-[280px] shrink-0" : `w-full shrink-0 ${isMobile ? "pb-2 pt-[56px]" : library ? "pb-1" : "pb-4 pt-[56px]"}`}>
         <div className={isMobile && !library ? "mx-auto max-w-[320px]" : undefined}>
           <EntitySidebar
             layout={sidebar ? "sidebar" : "hero"}

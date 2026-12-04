@@ -533,12 +533,12 @@ export function SearchModal({
                     type="button"
                     onClick={() => setActiveFilter(key)}
                     className={`
-                      relative flex items-center gap-[7px] px-[13px] py-[7px] rounded-[6px] text-[13.5px] font-normal transition-colors border-none bg-transparent cursor-pointer select-none shrink-0
-                      ${
-                        isActive
-                          ? "text-text-primary font-medium"
-                          : "text-text-secondary hover:text-text-primary hover:bg-border-alpha-14"
-                      }
+                       relative flex items-center gap-[7px] px-[13px] py-[7px] rounded-[10px] text-[13.5px] font-normal transition-colors border-none bg-transparent cursor-pointer select-none shrink-0
+                       ${
+                         isActive
+                           ? "text-text-primary font-medium"
+                           : "text-text-secondary"
+                       }
                     `}
                     style={{
                       fontFamily: "var(--font-inter), sans-serif",
@@ -547,7 +547,7 @@ export function SearchModal({
                     {isActive && (
                       <motion.div
                         layoutId="activeFilterPillModal"
-                        className="absolute inset-0 rounded-[6px] bg-border-alpha-14 pointer-events-none z-0"
+                        className="absolute inset-0 rounded-[10px] bg-border-alpha-14 pointer-events-none z-0"
                         transition={{
                           type: "spring",
                           stiffness: 450,

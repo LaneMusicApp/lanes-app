@@ -46,11 +46,18 @@ export default function MobileMiniPlayer() {
   const index = player.currentIndex ?? -1;
   const neighbor = (step: number) => {
     const at = index + step;
-    return queue[at] ?? (player.repeat === "all" && queue.length > 1 ? queue[(at + queue.length) % queue.length] : undefined);
+    return queue[at] ?? (!remoteName && player.repeat === "all" && queue.length > 1 ? queue[(at + queue.length) % queue.length] : undefined);
   };
+  const remoteLabel = remoteName ? t("connect.playing_on", { name: remoteName }) : null;
   const info = (item: typeof track | undefined) => item ? <>
     <p className="m-0 truncate text-[14px] font-[500] text-text-primary">{item.title}</p>
-    <p className="m-0 truncate text-[12px] text-text-tertiary">{item.artists}</p>
+    {remoteName ? (
+      <p className="m-0 truncate text-[12px] text-accent-primary">
+        {remoteLabel?.includes(remoteName) ? remoteLabel : `Playing on ${remoteName}`}
+      </p>
+    ) : (
+      <p className="m-0 truncate text-[12px] text-text-tertiary">{item.artists}</p>
+    )}
   </> : null;
 
   return (
@@ -62,20 +69,13 @@ export default function MobileMiniPlayer() {
       role="button"
     >
       <div className="relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-md bg-bg-panel">
-        {track.coverUrl && <CoverImage src={track.coverUrl} alt={track.title} fill sizes="40px" className="object-cover" draggable={false} />}
+        {track.coverUrl && <CoverImage key={track.coverUrl} src={track.coverUrl} alt={track.title} fill priority sizes="40px" className="object-cover" draggable={false} />}
       </div>
       <MiniPlayerTrackInfo trackId={track.id} previous={info(neighbor(-1))} next={info(neighbor(1))} onSwipe={(direction) => {
         if (direction === "next") void playerEngine.skipNext();
         else void playerEngine.skipPrevious(true);
       }}>
-        <p className="m-0 truncate text-[14px] font-[500] text-text-primary">{track.title}</p>
-        {remoteName ? (
-          <p className="m-0 truncate text-[12px] text-accent-primary">
-            {(t("connect.playing_on", { name: remoteName }) || "").includes(remoteName) ? t("connect.playing_on", { name: remoteName }) : `Playing on ${remoteName}`}
-          </p>
-        ) : (
-          <p className="m-0 truncate text-[12px] text-text-tertiary">{track.artists}</p>
-        )}
+        {info(track)}
       </MiniPlayerTrackInfo>
       <button
         type="button"

@@ -71,7 +71,7 @@ export default function CoverImage({
       src={effectiveSrc}
       crossOrigin={corsMode}
       onLoad={(event) => {
-        markCoverReady(src, effectiveSrc, event.currentTarget);
+        markCoverReady(src, event.currentTarget.currentSrc || event.currentTarget.src, event.currentTarget);
         onLoad?.(event);
       }}
       onError={handleError}

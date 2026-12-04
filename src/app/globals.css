@@ -2,6 +2,59 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
+.lane-frost-control {
+  --lane-control-tint: var(--bg-panel);
+  --lane-control-opacity: 62%;
+  background-color: color-mix(in srgb, var(--lane-control-tint) var(--lane-control-opacity), transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+.lane-frost-control--cover {
+  --lane-control-tint: #000;
+  --lane-control-opacity: 55%;
+}
+
+button.lane-frost-control:hover,
+button.lane-frost-control[aria-expanded="true"] {
+  --lane-control-opacity: 78%;
+}
+
+button.lane-frost-control--cover:is(:hover, [aria-expanded="true"]) {
+  --lane-control-opacity: 65%;
+}
+
+.lane-dropdown-surface {
+  background-color: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .lane-frost-control,
+  .lane-dropdown-surface {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .lane-frost-control { background-color: var(--lane-control-tint); }
+  .lane-dropdown-surface { background-color: var(--bg-elevated); }
+}
+
+.lane-inline-editing {
+  background-color: var(--color-border-alpha-14);
+  border-radius: 8px;
+  padding: 5px 12px;
+}
+
+.lane-inline-editing[contenteditable="true"] {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
 :root {
   --bg-canvas: #e4e4e7;
   --bg-surface: #ffffff;
@@ -335,6 +388,31 @@ html, body {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
   user-select: none;
+}
+
+.lane-vertical-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--lane-scroll-thumb, var(--text-tertiary)) transparent;
+}
+
+.lane-vertical-scroll::-webkit-scrollbar {
+  display: block;
+  width: 7px;
+}
+
+.lane-vertical-scroll::-webkit-scrollbar-thumb {
+  background: var(--lane-scroll-thumb, var(--text-tertiary));
+  border-radius: 999px;
+}
+
+.lane-vertical-scroll--hover {
+  scrollbar-gutter: stable;
+}
+
+@media (hover: hover) {
+  .lane-vertical-scroll--hover:not(:hover, :focus-visible) {
+    --lane-scroll-thumb: transparent;
+  }
 }
 
 input,
@@ -849,6 +927,17 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lane-settings-mobile .rounded-xl.bg-bg-primary { border-radius: 0 !important; }
 /* phone settings: a row's control drops under its title when space runs out */
 .lane-settings-mobile .lane-setting-row { flex-wrap: wrap; row-gap: 10px; }
+.lane-settings-mobile .lane-connection-check-row {
+  align-items: stretch;
+}
+.lane-settings-mobile .lane-connection-check-row .lane-setting-text {
+  flex: 0 0 100%;
+}
+.lane-settings-mobile .lane-connection-check-row .lane-setting-control {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+}
 .lane-settings-mobile .lane-playback-settings .lane-setting-row:has(.lane-setting-control [role="group"]) {
   align-items: stretch;
 }
@@ -956,28 +1045,58 @@ html[data-hover-reset] [data-window-controls] button:hover {
 .lane-settings-mobile .lane-shortcuts-toolbar {
   align-items: stretch;
   flex-direction: column;
+  flex-wrap: nowrap;
   gap: 8px;
-  margin-bottom: 10px;
 }
-.lane-settings-mobile .lane-shortcuts-scopes {
-  display: grid;
-  width: 100%;
-  min-width: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.lane-shortcuts-container { container-type: inline-size; }
+.lane-shortcuts-toolbar .lane-shortcuts-scopes {
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+}
+.lane-shortcuts-toolbar .lane-shortcuts-tools {
+  flex: 1 1 220px;
+  justify-content: flex-start;
+}
+.lane-shortcuts-scopes > button[aria-selected="false"] {
+  background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+.lane-shortcuts-scopes > button[aria-selected="false"]:hover {
+  background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+@container (max-width: 700px) {
+  .lane-shortcuts-container .lane-shortcuts-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .lane-shortcuts-container .lane-shortcuts-toolbar .lane-shortcuts-scopes {
+    width: 100%;
+  }
+  .lane-shortcuts-container .lane-shortcuts-toolbar .lane-shortcuts-scopes > button {
+    flex: 1 1 auto;
+  }
+  .lane-shortcuts-container .lane-shortcuts-toolbar .lane-shortcuts-tools {
+    flex: 0 0 auto;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .lane-shortcuts-container .lane-shortcuts-toolbar .lane-shortcuts-search {
+    max-width: none;
+    flex: 1 1 auto;
+  }
 }
 .lane-settings-mobile .lane-shortcuts-scopes > button {
-  min-width: 0;
-  padding-left: 4px;
-  padding-right: 4px;
-}
-.lane-settings-mobile .lane-shortcuts-scopes > button > span {
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 3px;
+  flex: 1 1 auto;
+  padding-inline: 4px;
   font-size: 11px;
 }
-.lane-settings-mobile .lane-shortcuts-tools { width: 100%; }
-.lane-settings-mobile .lane-shortcuts-search { max-width: none; min-width: 0; }
+.lane-settings-mobile .lane-shortcuts-scope-content {
+  gap: 3px;
+}
+.lane-settings-mobile .lane-shortcuts-tools { flex: 0 0 auto; }
+.lane-settings-mobile .lane-shortcuts-search { max-width: none; }
 .lane-settings-mobile .lane-shortcuts-list { flex-direction: column; }
 .lane-settings-mobile .lane-shortcut-card {
   width: 100%;
@@ -1015,7 +1134,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
    re-blur its backdrop on every scrolled / animated frame. On these GPUs that
    alone drops frames, so the same surfaces become solid (or nearly solid)
    tints instead: the look stays, the per-frame blur goes. */
-.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass,
+.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header),
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-box,
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-panel,
 .lane-low-end .lane-fs-player [class*="backdrop-blur"],
@@ -1024,7 +1143,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass { background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent) !important; }
+.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header) { background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent) !important; }
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass.lane-dock-glass--elevated { background-color: color-mix(in srgb, var(--bg-elevated) 96%, transparent) !important; box-shadow: none !important; }
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-box,
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-panel { background-color: var(--bg-panel) !important; }
@@ -1035,7 +1154,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
 }
 
 /* A WebKit version without the transparency media feature still gets blur. */
-:root[data-lane-platform="ios"] [data-mobile-dock] .lane-dock-glass {
+:root[data-lane-platform="ios"] :is([data-mobile-dock] .lane-dock-glass, [data-liquid-glass="phone-menu"].lane-dock-glass, .lane-library-mobile-header.lane-dock-glass) {
   -webkit-backdrop-filter: blur(18px) saturate(1.2) !important;
   backdrop-filter: blur(18px) saturate(1.2) !important;
   background-color: color-mix(in srgb, var(--bg-primary) 70%, transparent) !important;
@@ -1044,7 +1163,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
   background-color: color-mix(in srgb, var(--bg-elevated) 76%, transparent) !important;
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-lane-platform="ios"] [data-mobile-dock] .lane-dock-glass {
+  :root[data-lane-platform="ios"] :is([data-mobile-dock] .lane-dock-glass, [data-liquid-glass="phone-menu"].lane-dock-glass, .lane-library-mobile-header.lane-dock-glass) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     background-color: var(--bg-primary) !important;
@@ -1370,7 +1489,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
     transition: none;
   }
 }
-/* Lane karaoke defaults; the desktop view uses Braccato's word gradients. */
+/* Lane karaoke defaults; Braccato animates words that can't be split. */
 .lane-lyrics-viewport[data-lyrics-mode="karaoke"] .blyrics-container[data-sync="richsync"] {
   --blyrics-font-weight: 575;
   --blyrics-line-height: 1.27;
@@ -1387,14 +1506,16 @@ html[data-hover-reset] [data-window-controls] button:hover {
   --blyrics-lyric-highlight-fade-out-duration: 450ms;
   --blyrics-lyric-highlight-fade-out-easing: ease-out;
 }
-.lane-fs-player--desktop[data-visual-quality="balanced"] .blyrics-container {
+.lane-fs-player--desktop[data-visual-quality="balanced"] .lane-lyrics-viewport .blyrics-container {
   --blyrics-highlight-glow-radius-from: 0.45rem;
+  --lane-lyric-glow-radius: 0.22em;
 }
 .lane-fs-player--desktop:is([data-visual-quality="all"], [data-visual-quality="balanced"]) .lane-lyrics-viewport .blyrics-container {
   --blyrics-animate-highlight-glow: 1;
 }
 .lane-fs-player--desktop:is([data-visual-quality="lite"], [data-visual-quality="blur"]) .lane-lyrics-viewport .blyrics-container {
   --blyrics-animate-highlight-glow: 0;
+  --lane-lyric-glow-opacity: 0%;
 }
 .lane-fs-player--desktop:is([data-visual-quality="lite"], [data-visual-quality="blur"]) .blyrics-word-highlight {
   filter: none !important;

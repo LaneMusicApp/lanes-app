@@ -1,7 +1,7 @@
 import type { UserProfile } from "@/shared/contracts/users";
 import type { ProfileCustomization } from "./profileCustomization";
 
-export type ProfileStatsSnapshot = Pick<UserProfile, "followersCount" | "listenedDurationMs" | "likedTracksCount">;
+export type ProfileStatsSnapshot = Partial<Pick<UserProfile, "followersCount" | "followingCount" | "listenedDurationMs" | "likedTracksCount">>;
 
 type ProfileCacheSections = {
   customization: ProfileCustomization;

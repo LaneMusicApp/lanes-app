@@ -67,7 +67,7 @@ export default function HomePage() {
   const { anchorRef: homeScrollerRef, remember: rememberHomeScroll } = useSectionScrollRestore<HTMLDivElement>(vibeExpanded, false);
 
   return (
-    <div ref={homeScrollerRef} data-page-scroller data-lane-home className={`relative h-full min-w-0 w-full overflow-x-hidden bg-transparent ${vibeExpanded ? "overflow-y-hidden" : "overflow-y-auto"}`}>
+    <div ref={homeScrollerRef} data-page-scroller data-lane-home className={`relative h-full min-w-0 w-full overflow-x-hidden bg-transparent ${vibeExpanded ? "overflow-y-hidden" : "lane-vertical-scroll overflow-y-auto"}`}>
 
       <div
         data-window-drag

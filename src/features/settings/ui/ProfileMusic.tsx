@@ -79,7 +79,7 @@ export default function ProfileMusic({ artist, tracks, disabled = false, onChoos
     <div className={`lane-profile-favorites-card ${!hasSelection ? "is-empty" : ""}`} data-playback-state={active ? status : undefined} aria-busy={loading}>
       {selectedArtist && <div className="lane-profile-music-item">
         <button type="button" className="lane-profile-music-row" onClick={() => navigate(artistHref(selectedArtist.id, selectedArtist.name))}>
-          <span className="lane-profile-artwork is-artist">{selectedArtist.coverUrl && <CoverImage src={selectedArtist.coverUrl} alt="" />}</span>
+          <span className="lane-profile-artwork is-artist">{selectedArtist.coverUrl && <CoverImage src={selectedArtist.coverUrl} alt="" fill sizes="48px" className="object-cover" />}</span>
           <span><strong>{selectedArtist.name}</strong></span>
         </button>
         <button type="button" className="lane-profile-icon" disabled={loading} aria-label={`${t(playing ? "common.pause" : "common.play")}: ${selectedArtist.name}`} onClick={() => void play()}>{playing ? <PauseFill size={18} /> : <PlayFill size={18} />}</button>
@@ -87,7 +87,7 @@ export default function ProfileMusic({ artist, tracks, disabled = false, onChoos
       </div>}
       {track && <div className="lane-profile-music-item">
         <button type="button" className="lane-profile-music-row" disabled={loading} aria-label={`${t(playing ? "common.pause" : "common.play")}: ${track.title}`} onClick={() => void play(track)}>
-          <span className="lane-profile-artwork">{track.coverUrl && <CoverImage src={track.coverUrl} alt="" />}</span>
+          <span className="lane-profile-artwork">{track.coverUrl && <CoverImage src={track.coverUrl} alt="" fill sizes="48px" className="object-cover" />}</span>
           <span><strong>{track.title}</strong><small>{track.artists}</small></span>{playing ? <PauseFill size={18} /> : <PlayFill size={18} />}
         </button>
         {onRemoveTrack && <button type="button" className="lane-profile-icon lane-profile-remove" disabled={disabled} aria-label={t("settings.profile.remove_song", { title: track.title })} onClick={() => { void onRemoveTrack(track.id).catch(() => {}); }}><CloseLine size={18} /></button>}

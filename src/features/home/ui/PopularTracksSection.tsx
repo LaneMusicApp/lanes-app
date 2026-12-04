@@ -167,7 +167,7 @@ function TrackCard({
                   ? "bg-slate-200 text-black"
                   : index === 2
                     ? "bg-amber-700 text-white"
-                    : "bg-bg-panel text-text-secondary"
+                     : "lane-frost-control lane-frost-control--cover text-white"
             }`}
           >
             #{index + 1}
@@ -189,7 +189,7 @@ function TrackCard({
         {menuItems.length > 0 && (
           <button type="button" aria-label={t("common.more_options")} aria-expanded={menuOpen}
             data-tooltip={t("common.more_options")}
-            className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg border-0 bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+            className="lane-frost-control lane-frost-control--cover pointer-events-none absolute right-[8px] top-[8px] grid size-[28px] place-items-center rounded-full border-0 p-0 text-white opacity-0 transition-[opacity,background-color] group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:pointer-events-auto aria-expanded:opacity-100 [@media(hover:none)]:hidden cursor-pointer"
             onClick={event => {
               event.stopPropagation();
               const { left, bottom } = event.currentTarget.getBoundingClientRect();
@@ -313,7 +313,7 @@ function AlbumCard({
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-md bg-border-alpha-14">
         {showRanks && (
-          <div className="absolute top-2 left-2 z-10 flex items-center justify-center min-w-[22px] h-[20px] px-1 rounded-[3px] text-[10px] font-bold tracking-tight bg-bg-panel text-text-secondary">
+          <div className="lane-frost-control lane-frost-control--cover absolute top-2 left-2 z-10 flex items-center justify-center min-w-[22px] h-[20px] px-1 rounded-[3px] text-[10px] font-bold tracking-tight text-white">
             #{index + 1}
           </div>
         )}

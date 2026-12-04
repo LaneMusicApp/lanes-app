@@ -238,7 +238,8 @@ function LibraryItemRow({ item }: { item: LibraryItemViewModel }) {
               <button
                 type="button"
                 aria-label={t("common.more_options")}
-                className="rounded-md bg-transparent border-0 p-0 text-text-primary transition-all duration-200 active:scale-[0.96] flex items-center justify-center cursor-pointer opacity-70 hover:opacity-100"
+                 aria-expanded={menuOpen}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg border-0 bg-transparent p-0 text-text-secondary transition-colors hover:text-text-primary active:scale-[0.96] cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   setMenuOpen(!menuOpen);

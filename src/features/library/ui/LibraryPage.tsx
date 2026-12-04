@@ -208,7 +208,6 @@ export default function LibraryPage() {
   };
   const [stateByTab, setStateByTab] = useState<LibraryState>(initialState);
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [showTopFog, setShowTopFog] = useState(false);
   const [viewMode, setViewMode] = useState<LibraryViewMode>(() =>
     useLibraryPreferences.getState().rememberLayout ? readSavedLibraryView() ?? "grid" : "grid",
   );
@@ -217,7 +216,6 @@ export default function LibraryPage() {
     setViewMode(newMode);
   }, []);
 
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const timeoutRef = useRef<number | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
@@ -454,14 +452,9 @@ export default function LibraryPage() {
   return (
     <div className="relative h-full w-full overflow-hidden">
       <div
-        ref={scrollContainerRef}
-        onScroll={(event) => {
-          const next = event.currentTarget.scrollTop > 2;
-          setShowTopFog((prev) => (prev === next ? prev : next));
-        }}
         data-page-scroller
         data-own-top
-        className="h-full w-full overflow-y-auto bg-transparent pb-[80px]"
+        className="lane-vertical-scroll h-full w-full overflow-y-auto bg-transparent pb-[80px]"
       >
         {isMobile ? (
           // the header itself sits outside the scroller (below), where
@@ -469,7 +462,7 @@ export default function LibraryPage() {
           <div aria-hidden style={{ height: mobileHeaderH }} />
         ) : (
         <div
-          className={`relative sticky top-0 z-20 ${
+          className={`sticky top-0 z-20 ${
             viewMode === "list"
               ? "border-b border-white/[0.06] bg-bg-primary"
               : "bg-transparent backdrop-blur-xl"
@@ -581,12 +574,16 @@ export default function LibraryPage() {
 
 
       {isMobile && (
-          <header
-            ref={mobileHeaderRef}
-            className="lane-library-mobile-header absolute inset-x-0 top-0 z-20 border-b border-border-primary/40 bg-bg-primary"
+           <header
+             ref={mobileHeaderRef}
+             className={`lane-library-mobile-header absolute inset-x-0 top-0 z-20 border-b border-border-primary/40 ${
+               viewMode === "list"
+                 ? "bg-bg-primary"
+                 : "lane-dock-glass bg-bg-primary/55 backdrop-blur-2xl backdrop-saturate-150"
+             }`}
             style={{ paddingTop: "calc(var(--lane-safe-top, 0px) + 8px)" }}
           >
-            <div data-liquid-glass="toolbar" className="flex items-center gap-[4px] pl-[16px] pr-[6px] pb-[8px]">
+             <div data-liquid-glass={viewMode === "grid" ? "toolbar" : undefined} className="lane-library-mobile-toolbar flex items-center gap-[4px] pl-[16px] pr-[6px] pb-[8px]">
               <div className="min-w-0 flex-1">
                 <h1 className="m-0 truncate text-[22px] font-[700] tracking-[-0.01em] text-text-primary">{t("library.title")}</h1>
                 <p className="m-0 truncate text-[12px] text-text-tertiary">{mobileTabLabels[activeTab]}</p>
@@ -596,7 +593,7 @@ export default function LibraryPage() {
                 type="button"
                 aria-label={t("library.create_playlist")}
                 onClick={() => setMobileAdd((v) => !v)}
-                className={`inline-flex h-[34px] w-[34px] shrink-0 p-0 items-center justify-center bg-transparent border-0 cursor-pointer transition-colors duration-150 ${hasCustomBg ? "text-white" : "text-text-secondary hover:text-text-primary"}`}
+                  className={`bg-transparent ${hasCustomBg ? "text-white/80 hover:text-white" : "text-text-secondary hover:text-text-primary"} inline-flex size-[34px] shrink-0 items-center justify-center rounded-lg border-0 p-0 cursor-pointer transition-colors duration-150`}
               >
                 <AddLine size={18} />
               </button>
@@ -616,7 +613,7 @@ export default function LibraryPage() {
                 aria-label={t("common.search") || "Search"}
                 onClick={() => setMobileSearch((v) => !v)}
                 aria-pressed={mobileSearch}
-                className={`inline-flex h-[34px] w-[34px] shrink-0 p-0 items-center justify-center bg-transparent border-0 cursor-pointer transition-colors duration-150 ${mobileSearch ? (hasCustomBg ? "text-white" : "text-text-primary") : hasCustomBg ? "text-white/80 hover:text-white" : "text-text-secondary hover:text-text-primary"}`}
+                  className={`bg-transparent inline-flex size-[34px] shrink-0 items-center justify-center rounded-lg border-0 p-0 cursor-pointer transition-colors duration-150 ${mobileSearch ? (hasCustomBg ? "text-white" : "text-text-primary") : hasCustomBg ? "text-white/80 hover:text-white" : "text-text-secondary hover:text-text-primary"}`}
               >
                 <Search2Line size={18} />
               </button>
@@ -626,7 +623,8 @@ export default function LibraryPage() {
                   ref={menuButtonRef}
                   aria-label={t("common.more") || "More"}
                   onClick={() => setMobileMenu((v) => !v)}
-                  className={`inline-flex h-[34px] w-[34px] shrink-0 p-0 items-center justify-center bg-transparent border-0 cursor-pointer transition-colors duration-150 ${hasCustomBg ? "text-white/80 hover:text-white" : "text-text-secondary hover:text-text-primary"}`}
+                   aria-expanded={mobileMenu}
+                    className={`bg-transparent ${hasCustomBg ? "text-white/80 hover:text-white" : "text-text-secondary hover:text-text-primary"} inline-flex size-[34px] shrink-0 items-center justify-center rounded-lg border-0 p-0 cursor-pointer transition-colors duration-150`}
                 >
                   <More2Fill size={18} />
                 </button>

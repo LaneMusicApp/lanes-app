@@ -1,12 +1,11 @@
 import ShareButton from "@/shared/ui/ShareButton";
 import SectionExpandButton from "@/shared/ui/SectionExpandButton";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useState, Suspense, useRef, useMemo } from "react";
+import { useState, Suspense, useRef, useMemo, useEffect } from "react";
 import {
   PlayFill,
   AddLine,
-  NewFolderLine,
-  FolderCheckFill,
+  CheckLine,
 } from "@mingcute/react";
 import Button from "@/shared/ui/Button";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
@@ -26,14 +25,17 @@ import { api, mediaUrl, toMaxQualityAvatarUrl, toClientTrack, type ApiTrack } fr
 import { useExternalItems } from "@/features/library/hooks";
 import ArtistProfileModal from "./ArtistProfileModal";
 import ArtistLink from "./ArtistLink";
+import ArtistTrackPlayCount from "./ArtistTrackPlayCount";
 import { PinFill, PinLine } from "@mingcute/react";
 import { usePinsStore } from "@/features/navigation/store/pinsStore";
 import ArtistPageSkeleton from "./ArtistPageSkeleton";
 import ArtistReleaseShelf from "./ArtistReleaseShelf";
 import ArtistSavedTracks, { ArtistSavedTracksShelf } from "./ArtistSavedTracks";
 import { useIsContentTransparent } from "@/features/settings/store/customizationStore";
-import { artistHref } from "@/shared/media/artistIdentity";
+import { artistHref, canonicalArtistId } from "@/shared/media/artistIdentity";
 import { parseMonthlyListenersCount } from "@/shared/media/innertube/monthlyListeners";
+import { innertubeCatalog } from "@/shared/media/innertube/innertubeCatalog";
+import { isSoundCloudCatalogId } from "@/shared/media/soundcloud";
 
 interface ArtistAlbumViewModel {
   id: string;
@@ -77,7 +79,7 @@ function ArtistFallback({ id, name }: { id: string | null; name: string | null }
   const title = name || tracks[0].artists;
   return (
     <div
-      className="relative h-full w-full overflow-y-auto pb-[32px]"
+      className="lane-vertical-scroll relative h-full w-full overflow-y-auto pb-[32px]"
       data-page-scroller
       onScroll={(event) => {
         const next = event.currentTarget.scrollTop > 40;
@@ -87,6 +89,8 @@ function ArtistFallback({ id, name }: { id: string | null; name: string | null }
       <StickyHeader
         isScrolled={isScrolled}
         desktopBackdrop
+        matchDesktopBackdrop
+        centerMetadata
         backButtonSurface
         frostedBackButton
         plainMetadata
@@ -137,23 +141,46 @@ function ArtistContent() {
   const requestedId = searchParams.get("id");
   const requestedName = searchParams.get("name");
   const { data, loading } = useArtist(requestedId, requestedName, searchParams.get("track"));
-  const playableTracks = useMemo(() => data?.tracks.filter(track => !track.catalogUnavailable) ?? [], [data?.tracks]);
   const id = data?.id ?? requestedId;
   const pinned = usePinsStore((st) => Boolean(id && st.pins.some((p) => p.kind === "artist" && p.id === id)));
 
   const artistImage = useArtistAvatar(data ? id ?? undefined : undefined, data?.title, data?.coverUrl ?? undefined);
   const [showAllTracks, setShowAllTracks] = useState(false);
+  const [loadDiscography, setLoadDiscography] = useState(false);
+  const [discographyTracks, setDiscographyTracks] = useState<ApiTrack[]>([]);
+  const [loadingDiscography, setLoadingDiscography] = useState(false);
+  const artistName = data?.title;
+  const releaseIds = useMemo(() => Array.from(new Set([
+    ...(data?.singles ?? []), ...(data?.albums ?? []),
+  ].filter(release => !isSoundCloudCatalogId(release.id)).map(release => release.id))), [data?.albums, data?.singles]);
+  useEffect(() => {
+    if (!loadDiscography || loading || !id || !artistName || !releaseIds.length) return;
+    const controller = new AbortController();
+    setLoadingDiscography(true);
+    void innertubeCatalog.getArtistDiscographyTracks(releaseIds, { id, name: artistName }, controller.signal, setDiscographyTracks)
+      .catch(() => undefined)
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingDiscography(false);
+      });
+    return () => controller.abort();
+  }, [loadDiscography, loading, id, artistName, releaseIds]);
+  const artistTracks = useMemo(() => {
+    const popular = data?.tracks ?? [];
+    if (!discographyTracks.length) return popular;
+    const seen = new Set(popular.filter(track => !track.catalogUnavailable).map(track => track.id));
+    return [...popular, ...discographyTracks.filter(track => !seen.has(track.id)).map(toClientTrack)];
+  }, [data?.tracks, discographyTracks]);
+  const playableTracks = useMemo(() => artistTracks.filter(track => !track.catalogUnavailable), [artistTracks]);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [loadingMore] = useState(false);
-  const [hasMore] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const heroArtRef = useRef<HTMLDivElement>(null);
   const tracksSectionRef = useRef<HTMLElement>(null);
 
   const decodedId = id ?? "";
   const { data: savedArtists } = useExternalItems("artist");
-  const inLibrary = savedArtists.some((artist) => artist.id === decodedId);
+  const savedArtist = savedArtists.find(artist => canonicalArtistId(artist.id, artist.title) === decodedId);
+  const inLibrary = Boolean(savedArtist);
 
   const handlePlayAll = () => {
     if (!data || playableTracks.length === 0) return;
@@ -174,17 +201,16 @@ function ArtistContent() {
 
   const handleSaveToLibrary = () => {
     if (!data || !id) return;
-    const decoded = id;
-    if (inLibrary) {
+    if (savedArtist) {
       useModalStore.getState().openRemoveFromLibrary({
-        id: decoded,
+        id: savedArtist.id,
         title: data.title,
         coverUrl: data.coverUrl,
         type: "artist",
       });
     } else {
       useModalStore.getState().openAddToLibrary({
-        id: decoded,
+        id,
         title: data.title,
         coverUrl: data.coverUrl,
         type: "artist",
@@ -196,26 +222,19 @@ function ArtistContent() {
     return <ArtistFallback id={requestedId} name={requestedName} />;
   }
 
-  const compact = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
-  const full = new Intl.NumberFormat(locale);
   const renderTrack = (track: Track) => {
     if (!data) return null;
     const artistName = data.title.trim().toLowerCase();
     const credits = (track.artistList ?? []).filter(artist =>
       artist.name.trim() && (!id || artist.id !== id) && artist.name.trim().toLowerCase() !== artistName,
     );
-    const plays = track.plays;
     const seconds = Math.floor(track.durationMs / 1000);
-    const playLabel = plays === 1 ? "home.chartPlay" : "home.chartPlays";
-    const subtitle = (credits.length > 0 || plays !== undefined) && (
+    const showPlayCount = !track.catalogUnavailable;
+    const subtitle = (credits.length > 0 || showPlayCount) && (
       <>
         {credits.length > 0 && <ArtistLink name={credits.map(artist => artist.name).join(", ")} artistList={credits} />}
-        {credits.length > 0 && plays !== undefined && <span className="shrink-0 px-1.5">·</span>}
-        {plays !== undefined && (
-          <span className="shrink-0" data-tooltip={t(playLabel, { plays: full.format(plays) })}>
-            {t(playLabel, { plays: compact.format(plays) })}
-          </span>
-        )}
+        {credits.length > 0 && showPlayCount && <span className="shrink-0 px-1.5">·</span>}
+        {showPlayCount && <ArtistTrackPlayCount id={track.id} plays={track.plays} />}
       </>
     );
     return (
@@ -230,6 +249,7 @@ function ArtistContent() {
         duration={seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : undefined}
         durationMs={track.durationMs}
         explicit={track.explicit}
+        showLikeButton={!track.catalogUnavailable}
         hideArtists
         subtitle={subtitle}
         unavailableNote={track.catalogUnavailable ? t("player.track_unavailable_title") : undefined}
@@ -265,11 +285,13 @@ function ArtistContent() {
           setIsScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
         }}
         data-page-scroller
-        className="relative h-full w-full overflow-y-auto pb-[32px]"
+        className="lane-vertical-scroll relative h-full w-full overflow-y-auto pb-[32px]"
       >
         <StickyHeader
           isScrolled={isScrolled}
           desktopBackdrop
+          matchDesktopBackdrop
+          centerMetadata
           backButtonSurface
           frostedBackButton
           plainMetadata
@@ -297,7 +319,7 @@ function ArtistContent() {
         <div className="relative z-1 grid grid-cols-1 items-start w-full">
           {data && (
             <div className="col-start-1 row-start-1 w-full pb-[32px]">
-              <div className="relative w-full min-h-[340px] md:min-h-[380px] flex flex-col justify-between overflow-hidden">
+              <div className="relative w-full min-h-[260px] md:min-h-[380px] flex flex-col justify-between overflow-hidden">
                 {artistImage ? (
                   <div
                     className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
@@ -406,7 +428,7 @@ function ArtistContent() {
                      </div>
                    )}
 
-                  <div className="mt-[16px] flex items-center gap-[8px]">
+                  <div className="mt-[16px] flex flex-wrap items-center gap-[8px]">
                     <Button
                       variant={hasCustomBg ? "glass-primary" : "primary"}
                       onClick={handlePlayAll}
@@ -419,47 +441,21 @@ function ArtistContent() {
 
                     <Button
                       variant={actionButtonVariant}
+                      onClick={handleSaveToLibrary}
+                      className="!h-[38px] shrink-0 gap-[6px] !px-[12px] !text-[13px]"
+                    >
+                      {inLibrary && <CheckLine size={16} aria-hidden="true" />}
+                      {t(inLibrary ? "settings.profile.unfollow" : "settings.profile.follow")}
+                    </Button>
+
+                    <Button
+                      variant={actionButtonVariant}
                       onClick={handleAddToQueue}
                       disabled={!playableTracks.length}
                       className={actionButtonClass}
                       title={t("artist.add_to_queue")}
                     >
                       <AddLine size={18} />
-                    </Button>
-
-                    <Button
-                      variant={actionButtonVariant}
-                      onClick={handleSaveToLibrary}
-                      className={actionButtonClass}
-                      title={
-                        inLibrary
-                          ? t("artist.remove_from_library")
-                          : t("artist.save_to_library")
-                      }
-                    >
-                      <AnimatePresence mode="wait">
-                        {inLibrary ? (
-                          <motion.span
-                            key="saved"
-                            initial={{ scale: 0.5, rotate: -20 }}
-                            animate={{ scale: 1, rotate: 0 }}
-                            exit={{ scale: 0.5, rotate: 20 }}
-                            className="flex"
-                          >
-                            <FolderCheckFill size={18} />
-                          </motion.span>
-                        ) : (
-                          <motion.span
-                            key="unsaved"
-                            initial={{ scale: 0.5, rotate: -20 }}
-                            animate={{ scale: 1, rotate: 0 }}
-                            exit={{ scale: 0.5, rotate: 20 }}
-                            className="flex"
-                          >
-                            <NewFolderLine size={18} />
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
                     </Button>
 
                     <Button
@@ -507,7 +503,7 @@ function ArtistContent() {
                     </h2>
                   </div>
                   <div className="flex flex-col -mt-[14px] -mx-[8px]">
-                     {data.tracks.slice(0, 5).map(renderTrack)}
+                     {artistTracks.slice(0, 5).map(renderTrack)}
 
                     <AnimatePresence initial={false}>
                       {showAllTracks && (
@@ -519,19 +515,25 @@ function ArtistContent() {
                           transition={{ duration: 0.28, ease: [0.25, 1, 0.5, 1] }}
                           className="overflow-hidden flex flex-col"
                         >
-                           {data.tracks.slice(5).map(renderTrack)}
+                           {artistTracks.slice(5).map(renderTrack)}
+                           {(loading || loadingDiscography) && (
+                             <p role="status" className="text-text-secondary px-[8px] py-[14px]">{t("common.loading")}</p>
+                           )}
                         </motion.div>
                       )}
                     </AnimatePresence>
 
-                    {data.tracks.length === 0 && (
-                      <p className="text-text-secondary px-[8px] py-[14px]">
-                        {t("artist.no_popular_songs")}
+                    {artistTracks.length === 0 && !(showAllTracks && (loading || loadingDiscography)) && (
+                      <p role={loading ? "status" : undefined} className="text-text-secondary px-[8px] py-[14px]">
+                        {t(loading ? "common.loading" : "artist.no_popular_songs")}
                       </p>
                     )}
                   </div>
-                  {data.tracks.length > 5 && <SectionExpandButton label={t(showAllTracks ? "artist.show_less" : "artist.show_all")}
-                    expanded={showAllTracks} controls="artist-tracks-section" onClick={() => setShowAllTracks(value => !value)} />}
+                  {(artistTracks.length > 5 || releaseIds.length > 0) && <SectionExpandButton label={t(showAllTracks ? "artist.show_less" : "artist.show_all")}
+                    expanded={showAllTracks} controls="artist-tracks-section" onClick={() => {
+                      setShowAllTracks(value => !value);
+                      setLoadDiscography(true);
+                    }} />}
                 </section>
 
                 {data.albums.length > 0 && (

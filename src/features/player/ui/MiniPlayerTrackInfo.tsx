@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { coverSwipeIntent } from "./coverSwipe";
 
-/** Only transform the text layer during a drag; the player shell stays still. */
+/** Slide only the text layer; the player shell stays still. */
 export default function MiniPlayerTrackInfo({ trackId, children, previous, next, onSwipe }: {
   trackId: string;
   children: ReactNode;
@@ -13,46 +13,50 @@ export default function MiniPlayerTrackInfo({ trackId, children, previous, next,
   const gesture = useRef<{ id: number; x: number; y: number; trackId: string; horizontal: boolean } | null>(null);
   const suppressClick = useRef(false);
   const animation = useRef<Animation | null>(null);
-  const frame = useRef<number | null>(null);
-  const generation = useRef(0);
-  const pendingSwap = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const currentId = useRef(trackId);
-  currentId.current = trackId;
+  const pendingSlide = useRef<{ side: -1 | 1; width: number; contents: ReactNode; expiresAt: number } | null>(null);
+  const [outgoing, setOutgoing] = useState<{ side: -1 | 1; contents: ReactNode } | null>(null);
 
-  const reset = (smooth = true) => {
+  const reset = (smooth = true, from = text.current?.style.transform || "translateX(0px)") => {
     const element = text.current;
     if (!element) return;
-    const from = element.style.transform || "translateX(0px)";
-    generation.current++;
-    if (pendingSwap.current) {
-      clearTimeout(pendingSwap.current.timer);
-      pendingSwap.current = null;
-    }
     animation.current?.cancel();
     animation.current = null;
     element.style.transform = "translateX(0px)";
-    if (smooth && element.animate) {
+    if (smooth && from !== element.style.transform && element.animate) {
       animation.current = element.animate([{ transform: from }, { transform: "translateX(0px)" }], { duration: 200, easing: "cubic-bezier(.22,1,.36,1)" });
       void animation.current.finished.catch(() => {});
     }
+    return animation.current;
   };
   useLayoutEffect(() => {
-    if (pendingSwap.current && pendingSwap.current.id !== trackId) {
-      clearTimeout(pendingSwap.current.timer);
-      pendingSwap.current = null;
-      reset(false);
-    }
     if (gesture.current && gesture.current.trackId !== trackId) {
+      suppressClick.current = true;
       gesture.current = null;
-      reset(false);
     }
+    const slide = pendingSlide.current;
+    pendingSlide.current = null;
+    const element = text.current;
+    if (!slide || !element?.animate || performance.now() > slide.expiresAt) {
+      reset(false);
+      setOutgoing(null);
+      return;
+    }
+
+    // Continue from the visible position of the preview, even if the old text was settling back.
+    const transform = getComputedStyle(element).transform;
+    const offset = transform.startsWith("matrix") && typeof DOMMatrixReadOnly !== "undefined" ? new DOMMatrixReadOnly(transform).m41 : 0;
+    const transition = reset(true, `translateX(${slide.side * slide.width + offset}px)`);
+    setOutgoing({ side: slide.side === 1 ? -1 : 1, contents: slide.contents });
+    void transition?.finished.then(() => {
+      if (animation.current === transition) setOutgoing(null);
+    }, () => {});
   }, [trackId]);
-  useEffect(() => () => {
-    generation.current++;
+  useLayoutEffect(() => () => {
     animation.current?.cancel();
-    if (pendingSwap.current) clearTimeout(pendingSwap.current.timer);
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
   }, []);
+
+  const left = outgoing?.side === -1 ? outgoing.contents : previous;
+  const right = outgoing?.side === 1 ? outgoing.contents : next;
 
   return (
     <div
@@ -61,6 +65,8 @@ export default function MiniPlayerTrackInfo({ trackId, children, previous, next,
       style={{ touchAction: "pan-y" }}
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0) return;
+        pendingSlide.current = null;
+        setOutgoing(null);
         reset(false);
         suppressClick.current = false;
         gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, trackId, horizontal: false };
@@ -76,7 +82,10 @@ export default function MiniPlayerTrackInfo({ trackId, children, previous, next,
         if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.25) start.horizontal = true;
         if (start.horizontal) {
           const width = event.currentTarget.clientWidth || 160;
-          text.current.style.transform = `translateX(${Math.max(-width, Math.min(width, dx))}px)`;
+          const preview = dx < 0 ? next : previous;
+          const limit = preview ? width / 2 : Math.min(width / 4, 12);
+          const offset = preview ? dx : dx / 4;
+          text.current.style.transform = `translateX(${Math.max(-limit, Math.min(limit, offset))}px)`;
         }
       }}
       onPointerUp={(event) => {
@@ -87,38 +96,16 @@ export default function MiniPlayerTrackInfo({ trackId, children, previous, next,
         const dy = event.clientY - start.y;
         if (Math.hypot(dx, dy) > 8) suppressClick.current = true;
         const direction = coverSwipeIntent(dx, dy);
-        const element = text.current;
-        if (!direction || start.trackId !== currentId.current || !element) { reset(); return; }
-        if (!element.animate) { reset(false); onSwipe(direction); return; }
-        const token = ++generation.current;
-        animation.current?.cancel();
-        const sign = direction === "next" ? -1 : 1;
-        const width = event.currentTarget.clientWidth || 160;
-        animation.current = element.animate([
-          { transform: element.style.transform || `translateX(${dx}px)`, opacity: 1 },
-          { transform: `translateX(${sign * (width)}px)`, opacity: previous || next ? 1 : 0 },
-        ], { duration: 220, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-        void animation.current.finished.then(() => {
-          if (generation.current !== token || currentId.current !== start.trackId) { reset(false); return; }
-          if (previous || next) {
-            pendingSwap.current = { id: start.trackId, timer: setTimeout(() => { pendingSwap.current = null; reset(false); }, 650) };
-            onSwipe(direction);
-            return;
-          }
-          onSwipe(direction);
-          frame.current = requestAnimationFrame(() => {
-            frame.current = null;
-            if (generation.current !== token || !text.current) return;
-            animation.current?.cancel();
-            text.current.style.transform = "translateX(0px)";
-            if (previous || next) return;
-            animation.current = text.current.animate([
-              { transform: `translateX(${-sign * 24}px)`, opacity: 0 },
-              { transform: "translateX(0px)", opacity: 1 },
-            ], { duration: 200, easing: "cubic-bezier(.22,1,.36,1)" });
-            void animation.current.finished.catch(() => {});
-          });
-        }).catch(() => {});
+        if (!direction) { reset(); return; }
+        pendingSlide.current = {
+          side: direction === "next" ? 1 : -1,
+          width: event.currentTarget.clientWidth || 160,
+          contents: children,
+          expiresAt: performance.now() + 2_000,
+        };
+        // If playback doesn't switch immediately, settle the current title back into place.
+        reset();
+        onSwipe(direction);
       }}
       onPointerCancel={() => { gesture.current = null; suppressClick.current = true; reset(); }}
       onLostPointerCapture={(event) => {
@@ -132,9 +119,9 @@ export default function MiniPlayerTrackInfo({ trackId, children, previous, next,
       }}
     >
       <div ref={text} className="relative will-change-transform">
-        {previous && <div aria-hidden className="absolute inset-y-0 -left-full w-full">{previous}</div>}
+        {left && <div aria-hidden className="absolute inset-y-0 -left-full w-full">{left}</div>}
         {children}
-        {next && <div aria-hidden className="absolute inset-y-0 left-full w-full">{next}</div>}
+        {right && <div aria-hidden className="absolute inset-y-0 left-full w-full">{right}</div>}
       </div>
     </div>
   );

@@ -121,6 +121,9 @@
     "back": "Înapoi",
     "link_copied": "Link copiat",
     "download": "Descărcați",
+    "download_mp3": "Descarcă în format MP3",
+    "download_mp3_preparing": "Se pregătește fișierul MP3…",
+    "download_mp3_failed": "Piesa nu a putut fi descărcată în format MP3",
     "more": "Mai mult",
     "rename": "Redenumiți",
     "edit_description": "Editați descrierea",
@@ -701,6 +704,10 @@
     "col_title": "Titlu",
     "col_album": "Album",
     "col_date_added": "Data adaugarii",
+    "sort_default": "Implicit",
+    "sort_date": "După data adăugării",
+    "sort_duration": "După durată",
+    "sort_popularity": "După popularitate",
     "change_cover": "Schimbă coperta",
     "edit_order": "Reordonați melodiile",
     "reset_cover": "Restabilește coperta originală",
@@ -1296,7 +1303,8 @@
       "search_hint": "Introduceți cel puțin două caractere pentru a căuta.",
       "searching": "Se caută…",
       "search_failed": "Căutarea nu este disponibilă. Încercați o altă interogare sau încercați din nou mai târziu.",
-      "play_failed": "Nu s-a putut reda această melodie."
+      "play_failed": "Nu s-a putut reda această melodie.",
+      "following": "Urmăriți"
     },
     "about": {
       "update_app": "Actualizați aplicația",

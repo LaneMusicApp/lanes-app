@@ -121,6 +121,9 @@
     "back": "Back",
     "link_copied": "Link copied",
     "download": "Download",
+    "download_mp3": "Download as MP3",
+    "download_mp3_preparing": "Preparing MP3…",
+    "download_mp3_failed": "Could not download the track as MP3",
     "more": "More",
     "rename": "Rename",
     "edit_description": "Edit description",
@@ -700,6 +703,10 @@
     "col_title": "Title",
     "col_album": "Album",
     "col_date_added": "Date added",
+    "sort_default": "Default",
+    "sort_date": "By date added",
+    "sort_duration": "By duration",
+    "sort_popularity": "By popularity",
     "change_cover": "Change cover",
     "edit_order": "Reorder tracks",
     "reset_cover": "Reset cover",
@@ -1296,7 +1303,8 @@
       "search_hint": "Enter at least two characters to search.",
       "searching": "Searching…",
       "search_failed": "Search is unavailable. Try another query or try again later.",
-      "play_failed": "Could not play this song."
+      "play_failed": "Could not play this song.",
+      "following": "Following"
     },
     "about": {
       "update_app": "Update app",

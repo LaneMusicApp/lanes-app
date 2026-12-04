@@ -57,7 +57,7 @@ export type RemoteAction =
   | { type: "play" }
   | { type: "pause" }
   | { type: "next" }
-  | { type: "prev" }
+  | { type: "prev"; forceTrackChange?: boolean }
   | { type: "seek"; positionMs: number }
   | { type: "volume"; volume: number }
   | { type: "rate"; rate: number }
@@ -821,7 +821,7 @@ class PlayerEngine {
   }
 
   public async skipPrevious(forceTrackChange = false): Promise<void> {
-    if (forwarded({ type: "prev" })) return;
+    if (forwarded({ type: "prev", forceTrackChange })) return;
     const store = usePlayerStore.getState();
     if (store.queue.length === 0) return;
 

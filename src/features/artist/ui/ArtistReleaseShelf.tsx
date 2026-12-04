@@ -13,12 +13,13 @@ export default function ArtistReleaseShelf<T extends { id: string }>({ label, it
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const grid = isMobile
-    ? "grid grid-cols-2 gap-[12px]"
+    ? "grid grid-cols-[repeat(2,minmax(0,var(--release-card-width)))] gap-[12px]"
     : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--release-card-width)),var(--release-card-width)))] gap-[16px]";
   const [expanded, setExpanded] = useState(false);
   const [columns, setColumns] = useState(2);
   const gridRef = useRef<HTMLDivElement>(null);
   const { anchorRef, remember } = useSectionScrollRestore(expanded);
+  const headingId = useId();
   const moreId = useId();
   const reduced = useReducedMotion();
 
@@ -43,9 +44,9 @@ export default function ArtistReleaseShelf<T extends { id: string }>({ label, it
   const cards = (releases: T[]) => releases.map(item => <div key={item.id} className="min-w-0">{renderCard(item)}</div>);
 
   return (
-    <section ref={anchorRef} className="min-w-0 [--release-card-width:180px]">
+    <section ref={anchorRef} aria-labelledby={headingId} className="min-w-0 [--release-card-width:180px]">
       <div className="mb-[16px] flex items-center justify-between gap-[12px]">
-        <h2 className="m-0 text-[22px] font-[500] text-text-primary" style={{ fontFamily: "var(--font-inter), sans-serif" }}>
+        <h2 id={headingId} className="m-0 text-[22px] font-[500] text-text-primary" style={{ fontFamily: "var(--font-inter), sans-serif" }}>
           {label}
           <span className="ml-[8px] text-[14px] font-[400] text-text-tertiary tabular-nums">{items.length}</span>
         </h2>

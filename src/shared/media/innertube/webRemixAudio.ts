@@ -5,10 +5,13 @@ import { registerPlugin } from "@capacitor/core";
 import { getClientVisitorData } from "@/shared/api/visitorSession";
 import { isAndroidApp, isNativeApp } from "@/shared/platform/native";
 
-// Android: BotGuard runs in a hidden native WebView on youtube.com
-const LanePoToken = registerPlugin<{ mint(options: { identifier: string }): Promise<{ token: string }> }>("LanePoToken");
 import { InnertubeError } from "./innertubeClient";
 import { selectBestAudioFormat, toResolvedStream, type AudioFormat, type ResolvedAudioStream } from "./innertubeAudioFormats";
+
+// Android: BotGuard runs in a hidden native WebView on youtube.com
+const LanePoToken = isAndroidApp()
+  ? registerPlugin<{ mint(options: { identifier: string }): Promise<{ token: string }> }>("LanePoToken")
+  : undefined;
 
 interface WebRemixSession {
   visitorData: string;
@@ -18,10 +21,35 @@ interface WebRemixSession {
 let sessionPromise: Promise<WebRemixSession> | null = null;
 let evaluatorInstalled = false;
 
+function evaluateInWorker(output: string, args: string[]): Promise<Record<string, unknown> | undefined> {
+  const worker = new Worker(new URL("./playerEvaluator.worker.ts", import.meta.url), { type: "module" });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      worker.terminate();
+      reject(new Error("YouTube player evaluation timed out"));
+    }, 5000);
+    const cleanup = () => {
+      clearTimeout(timer);
+      worker.terminate();
+    };
+    worker.onmessage = ({ data }) => {
+      cleanup();
+      if (data.error) reject(new Error(data.error));
+      else resolve(data.result);
+    };
+    worker.onerror = worker.onmessageerror = () => {
+      cleanup();
+      reject(new Error("YouTube player evaluation failed"));
+    };
+    worker.postMessage({ output, args });
+  });
+}
+
 function installPlayerEvaluator(): void {
   if (evaluatorInstalled) return;
   Platform.shim.eval = async (data, env) => {
     const args = [env.n, env.sp, env.sig].map((value) => JSON.stringify(value ?? ""));
+    if (!isNativeApp()) return evaluateInWorker(data.output, args);
     return new Function(`${data.output}\nreturn process(${args.join(", ")});`)();
   };
   evaluatorInstalled = true;
@@ -84,7 +112,7 @@ export async function getWebPlayer(): Promise<WebPlayer> {
 }
 
 async function mintContentPoToken(videoId: string): Promise<string> {
-  if (isAndroidApp()) {
+  if (LanePoToken) {
     try {
       const { token } = await LanePoToken.mint({ identifier: videoId });
       return token;

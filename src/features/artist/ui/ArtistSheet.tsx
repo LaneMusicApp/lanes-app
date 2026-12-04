@@ -134,9 +134,9 @@ export default function ArtistSheet() {
 
             {others.length > 0 && (
               <div className="mt-[14px] flex flex-col gap-[2px] border-t border-border-alpha-14 pt-[10px]">
-                {others.map((artist) => (
+                {others.map((artist, index) => (
                   <button
-                    key={artist.id}
+                    key={`${artist.id}:${artist.name}:${index}`}
                     type="button"
                     onClick={() => go(artist)}
                     className="flex w-full items-center gap-[12px] rounded-[12px] border-0 bg-transparent px-[6px] py-[8px] text-left cursor-pointer active:bg-border-alpha-14"

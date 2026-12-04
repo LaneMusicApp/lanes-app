@@ -1,8 +1,8 @@
-// Tags for liked songs: genre (rap, pop, soul…) and pace (fast / slow), so the
+// Track tags: genre (rap, pop, soul…) and pace (fast / slow), so the
 // list can be narrowed down with one tap. YouTube doesn't say what genre a
 // song is, Deezer does (per album) and also knows the tempo (BPM). Only the
 // tags are kept on the device, looked up once per track, a few at a time.
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Track } from "@/shared/types";
 
 export const TRACK_TAGS = ["fast", "slow", "rap", "pop", "rnb", "rock", "electronic", "jazz", "classical"] as const;
@@ -171,39 +171,30 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** tags of each track, filled in as they're looked up */
-export function useTrackTags(
-  tracks: Track[],
-  enabled: boolean,
-): {
-  tagsOf: (id: string) => TrackTag[];
-  available: TrackTag[];
-  counts: Map<TrackTag, number>;
-  /** looked up, and in none of the shown tags ("just tracks") */
-  isPlain: (id: string) => boolean;
-  plainCount: number;
-} {
+export function useTrackTagFilter(tracks: Track[], enabled: boolean) {
+  const [selectedTag, setActiveTag] = useState<TrackTag | null>(null);
   const v = useSyncExternalStore(subscribe, () => version, () => 0);
   useEffect(() => {
-    if (!enabled || tracks.length === 0) return;
+    if (!enabled) {
+      setActiveTag(null);
+      return;
+    }
     // keeps going after the page is left: the tags are kept for next time
     classifyAll(tracks);
   }, [enabled, tracks]);
-  return useMemo(() => {
+  const counts = useMemo(() => {
     const counts = new Map<TrackTag, number>();
-    for (const t of tracks) for (const tag of tags[t.id] ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    // Show a filter as soon as at least one liked track has been classified.
-    const available = TRACK_TAGS.filter((tag) => (counts.get(tag) ?? 0) > 0);
-    const shown = new Set<TrackTag>(available);
-    const isPlain = (id: string) => id in tags && !tags[id].some((tag) => shown.has(tag));
-    const seen = new Set<string>();
-    let plainCount = 0;
-    for (const t of tracks) {
-      if (seen.has(t.id)) continue;
-      seen.add(t.id);
-      if (isPlain(t.id)) plainCount += 1;
+    if (enabled) {
+      for (const t of tracks) for (const tag of tags[t.id] ?? []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
-    return { tagsOf: (id: string) => tags[id] ?? [], available, counts, isPlain, plainCount };
+    return counts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tracks, v]);
+  }, [enabled, tracks, v]);
+  const activeTag = selectedTag && counts.has(selectedTag) ? selectedTag : null;
+  const filteredTracks = useMemo(
+    () => activeTag ? tracks.filter(track => tags[track.id]?.includes(activeTag)) : tracks,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tracks, activeTag, v],
+  );
+  return { activeTag, setActiveTag, counts, filteredTracks };
 }

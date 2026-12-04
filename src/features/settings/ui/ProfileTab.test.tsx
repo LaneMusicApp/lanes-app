@@ -74,7 +74,7 @@ it("keeps the inline draft after a failed save and retries only the edited field
   expect(input(displayNameLabel).value).toBe("New name");
   expect(input(displayNameLabel).getAttribute("aria-invalid")).toBe("true");
   expect(container.querySelector('[role="alert"]')?.textContent).toContain("settings.profile.save_failed");
-  await click("settings.profile.save_changes");
+  await press(input(displayNameLabel), "Enter");
   expect(mocks.updateProfile.mock.calls).toEqual([[{ displayName: "New name" }], [{ displayName: "New name" }]]);
   expect(input(displayNameLabel)).toBeNull();
   expect(button(displayNameLabel).textContent).toBe("New name");
@@ -109,19 +109,15 @@ it("discards the draft on Escape even when the displayed name is a fallback", as
   expect(mocks.updateProfile).not.toHaveBeenCalled();
 });
 
-it("edits a multiline bio on mobile and can cancel without a keyboard", async () => {
+it("edits a multiline bio and saves it when focus leaves the field", async () => {
   mocks.mobile = true;
   await act(async () => root.render(<ProfileTab />));
   await click(bioLabel);
-  expect(input(bioLabel)).toBeInstanceOf(HTMLTextAreaElement);
-  expect(input(bioLabel).value).toBe("");
-  await type(input(bioLabel), "Do not save");
-  await click("common.cancel");
-  expect(mocks.updateProfile).not.toHaveBeenCalled();
-
-  await click(bioLabel);
-  await type(input(bioLabel), "My music\nMy second line");
-  await click("settings.profile.save_changes");
+  const field = input(bioLabel);
+  expect(field).toBeInstanceOf(HTMLTextAreaElement);
+  expect(field.value).toBe("");
+  await type(field, "My music\nMy second line");
+  await act(async () => field.blur());
   expect(mocks.updateProfile).toHaveBeenCalledExactlyOnceWith({ bio: "My music\nMy second line" });
   expect(button(bioLabel).textContent).toBe("My music\nMy second line");
 });
@@ -334,13 +330,13 @@ it("keeps the cached banner and stats if a refresh fails without showing them to
   mocks.getProfile.mockImplementationOnce(() => new Promise(() => {}));
   await act(async () => root.render(<ProfileTab />));
   expect(container.querySelector<HTMLElement>(".lane-profile-banner-upload")!.style.backgroundImage).toBe("");
-  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—"]);
+  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—", "—"]);
 });
 
 it("retries a stats failure without blocking profile editing or fabricating zero counts", async () => {
   mocks.getProfile.mockRejectedValueOnce(new Error("offline"));
   await act(async () => root.render(<ProfileTab />));
-  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—"]);
+  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—", "—"]);
   expect(button(displayNameLabel).disabled).toBe(false);
   await click("settings.profile.retry");
   expect(container.querySelector(".lane-profile-stats")!.textContent).toContain("settings.profile.followers7");

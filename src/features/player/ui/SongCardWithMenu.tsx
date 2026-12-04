@@ -135,6 +135,7 @@ function SongCardWithMenu({
     duration,
     durationMs: resolvedDurationMs,
     searchType,
+    downloadUnavailable: Boolean(unavailableNote),
     totalTracks,
     playlistId,
     playlistItemId,
@@ -196,12 +197,12 @@ function SongCardWithMenu({
       likeMutation.mutate(
         {
           trackId: id,
-          track: { id, title, artists, coverUrl, durationMs: resolvedDurationMs, playCount: 0 },
+          track: { id, title, artists, artistId, artistList, coverUrl, durationMs: resolvedDurationMs, explicit, playCount: 0 },
         },
         { onSettled },
       );
     }
-  }, [id, isLiked, unlikeMutation, likeMutation, title, artists, coverUrl, resolvedDurationMs]);
+  }, [id, isLiked, unlikeMutation, likeMutation, title, artists, artistId, artistList, coverUrl, resolvedDurationMs, explicit]);
 
   return (
     <SongCard

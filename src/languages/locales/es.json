@@ -117,6 +117,9 @@
     "back": "Atrás",
     "link_copied": "Enlace copiado",
     "download": "Descargar",
+    "download_mp3": "Descargar como MP3",
+    "download_mp3_preparing": "Preparando MP3…",
+    "download_mp3_failed": "No se pudo descargar la canción como MP3",
     "more": "Más",
     "rename": "Renombrar",
     "edit_description": "Editar descripción",
@@ -690,6 +693,10 @@
     "col_title": "Título",
     "col_album": "Álbum",
     "col_date_added": "Fecha de adición",
+    "sort_default": "Predeterminado",
+    "sort_date": "Por fecha de adición",
+    "sort_duration": "Por duración",
+    "sort_popularity": "Por popularidad",
     "change_cover": "Cambiar tapa",
     "reset_cover": "Resetear tapa",
     "cover_failed": "No se pudo utilizar esta imagen",
@@ -1220,7 +1227,8 @@
       "search_hint": "Introduce al menos dos caracteres para buscar.",
       "searching": "Buscando…",
       "search_failed": "La búsqueda no está disponible. Cambia la consulta o inténtalo más tarde.",
-      "play_failed": "No se pudo reproducir esta canción."
+      "play_failed": "No se pudo reproducir esta canción.",
+      "following": "Siguiendo"
     },
     "about": {
       "update_app": "Actualizar aplicación",
