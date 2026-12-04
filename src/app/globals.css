@@ -1134,7 +1134,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
    re-blur its backdrop on every scrolled / animated frame. On these GPUs that
    alone drops frames, so the same surfaces become solid (or nearly solid)
    tints instead: the look stays, the per-frame blur goes. */
-.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header),
+.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header):not([data-liquid-glass="phone-menu"]),
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-box,
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-search-panel,
 .lane-low-end .lane-fs-player [class*="backdrop-blur"],
@@ -1143,7 +1143,7 @@ html[data-hover-reset] [data-window-controls] button:hover {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header) { background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent) !important; }
+.lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass:not(.lane-library-mobile-header):not([data-liquid-glass="phone-menu"]) { background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent) !important; }
 .lane-low-end:not([data-color-theme="liquid-glass"]) .lane-dock-glass.lane-dock-glass--elevated { background-color: color-mix(in srgb, var(--bg-elevated) 96%, transparent) !important; box-shadow: none !important; }
 .lane-low-end:not([data-color-theme="liquid-glass"]) [data-mobile-dock] .lane-dock-glass {
   -webkit-backdrop-filter: blur(18px) saturate(1.2) !important;

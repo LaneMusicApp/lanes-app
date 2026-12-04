@@ -7,13 +7,17 @@ import profileStyles from "./profile.css?raw";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(), updateProfile: vi.fn(), navigate: vi.fn(),
-  share: vi.fn(), toast: vi.fn(), getProfile: vi.fn(),
+  share: vi.fn(), toast: vi.fn(), getProfile: vi.fn(), getFollowers: vi.fn(), getFollowing: vi.fn(),
   mobile: false,
   owner: "liner:listener",
   user: { id: "listener", username: "listener", displayName: "Listener", bio: "", isPublic: true },
 }));
 vi.mock("@/features/auth", () => ({ useAuthStore: Object.assign((selector: (state: unknown) => unknown) => selector({ user: mocks.user }), { getState: () => ({ updateProfile: mocks.updateProfile }) }) }));
-vi.mock("@/shared/api", () => ({ api: { getUserProfile: mocks.getProfile } }));
+vi.mock("@/shared/api", () => ({ api: {
+  getUserProfile: mocks.getProfile,
+  getUserFollowers: mocks.getFollowers,
+  getUserFollowing: mocks.getFollowing,
+} }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
 vi.mock("@/languages", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("@/shared/ui/UserAvatar", () => ({ default: () => <img src="/avatar.png" alt="Avatar" /> }));
@@ -61,6 +65,8 @@ beforeEach(() => {
   mocks.request.mockResolvedValue({ banner: null, links: [], artist: null, tracks: [] });
   mocks.updateProfile.mockReset().mockImplementation(async patch => Object.assign(mocks.user, patch));
   mocks.getProfile.mockReset().mockResolvedValue({ id: "listener", followersCount: 7, listenedDurationMs: 5400000, likedTracksCount: 42 });
+  mocks.getFollowers.mockReset().mockRejectedValue(new Error("not mocked"));
+  mocks.getFollowing.mockReset().mockRejectedValue(new Error("not mocked"));
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
@@ -261,6 +267,21 @@ it("shows the same profile statistics as the public page on mobile", async () =>
   expect(stats.textContent).toContain("settings.profile.liked_tracks42");
   expect(stats.querySelector("dd")!.textContent).not.toBe("—");
   expect(button(bioLabel).compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("uses the actual follow-list sizes when they differ from the aggregate profile counts", async () => {
+  mocks.getProfile.mockResolvedValue({
+    id: "listener", followersCount: 2, followingCount: 3,
+    listenedDurationMs: 5400000, likedTracksCount: 42,
+  });
+  mocks.getFollowers.mockResolvedValue([{ id: "follower" }]);
+  mocks.getFollowing.mockResolvedValue([{ id: "1" }, { id: "2" }, { id: "3" }, { id: "4" }]);
+
+  await act(async () => root.render(<ProfileTab />));
+
+  const stats = container.querySelector(".lane-profile-stats")!;
+  expect(stats.textContent).toContain("settings.profile.followers1");
+  expect(stats.textContent).toContain("settings.profile.following4");
 });
 
 it("styles the profile placeholder only while the uncached profile is loading", async () => {

@@ -65,6 +65,7 @@ export default function SearchPage() {
   const backend = signedIn ? getAuthSession()?.authBackend ?? "liner" : "liner";
   const activeFilter = query.trimStart().startsWith("@") ? "user" : filter;
   const search = usePageSearch(query, activeFilter, backend);
+  const minQueryLength = activeFilter === "library" ? 2 : 1;
   const foundUser = search.items.find(item => item.type === "user");
   const local = useLibrarySearch(deferredQuery, (activeFilter === "all" || activeFilter === "library") && deferredQuery.trim().length >= 2);
   const hasQuery = query.trim().length > 0;
@@ -146,7 +147,7 @@ export default function SearchPage() {
         {!hasQuery ? <div className="lane-vertical-scroll h-full overflow-y-auto">
           {historyCount > 0 && <SearchHistoryList onSelectQuery={(value) => { setQuery(value); rememberQuery(value); input.current?.blur(); }} onPlayTrack={play} onNavigateItem={open} onOpenArtist={rememberArtist} />}
           <RecommendedArtists />
-        </div> : query.trim().length < (activeFilter === "user" ? 1 : 2) ? null : foundUser ? (
+        </div> : query.trim().length < minQueryLength ? null : foundUser ? (
           <button type="button" className="mx-4 box-border flex w-[calc(100%-2rem)] items-center gap-3 rounded-xl border-0 bg-bg-panel p-3 text-left text-text-primary"
             onClick={() => {
               rememberQuery(query);
