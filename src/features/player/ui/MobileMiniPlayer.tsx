@@ -63,7 +63,7 @@ export default function MobileMiniPlayer() {
   return (
     <div
       data-liquid-glass="player"
-      className="lane-dock-glass lane-dock-glass--elevated relative mx-[8px] mb-[6px] flex h-[56px] items-center gap-[10px] overflow-hidden rounded-xl bg-bg-elevated/75 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.06] px-[8px] shadow-[0_6px_24px_rgba(0,0,0,0.35)]"
+      className="lane-dock-glass lane-dock-glass--elevated relative ml-[8px] mr-[4px] mb-[6px] flex h-[56px] items-center gap-[10px] overflow-hidden rounded-xl bg-bg-elevated/75 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.06] pl-[8px] pr-[4px] shadow-[0_6px_24px_rgba(0,0,0,0.35)]"
       style={{ fontFamily: "var(--font-inter), sans-serif" }}
       onClick={() => setFullscreen(true)}
       role="button"
