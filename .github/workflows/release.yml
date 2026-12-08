@@ -236,7 +236,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release
           apk="release/Lane-$VERSION.apk"
-          "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --lineage "$scratch/lineage" --rotation-min-sdk-version 33 --out "$apk" "$scratch/aligned.apk"
+          "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --lineage "$scratch/lineage" --min-sdk-version 33 --v1-signing-enabled false --v2-signing-enabled false --v3-signing-enabled true --rotation-min-sdk-version 28 --out "$apk" "$scratch/aligned.apk"
           unset ROTATED_PASSWORD
           "$tools/aapt" dump badging "$apk" > "$scratch/badging"
           grep -q "^package: name='com.therikky.lane'" "$scratch/badging"
