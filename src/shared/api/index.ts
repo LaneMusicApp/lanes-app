@@ -40,6 +40,7 @@ export type {
   RecordPlaybackEventRequest,
   PlaybackHistoryItem,
   PlaybackHistoryResponse,
+  WrappedSummary,
   PopularTimeWindow,
   PopularTrackItem,
   PopularTracksResponse,

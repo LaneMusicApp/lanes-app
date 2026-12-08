@@ -579,6 +579,7 @@ export type {
   RecordPlaybackEventRequest,
   PlaybackHistoryItem,
   PlaybackHistoryResponse,
+  WrappedSummary,
   PopularTimeWindow,
   PopularTrackItem,
   PopularTracksResponse,
@@ -602,6 +603,7 @@ import type {
   ImportReviewDecision,
   RecordPlaybackEventRequest,
   PlaybackHistoryResponse,
+  WrappedSummary,
   PopularTimeWindow,
   PopularTracksResponse,
 } from "../contracts";
@@ -1319,6 +1321,30 @@ export const api = {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) params.set("cursor", cursor);
     return request<PlaybackHistoryResponse>(`/v1/me/history?${params}`);
+  },
+
+  async getWrappedSummary(year: number): Promise<WrappedSummary> {
+    if (!Number.isInteger(year) || year < 2000 || year > new Date().getUTCFullYear() + 1) {
+      throw new ApiError(400, "Invalid Wrapped year.", "INVALID_INPUT");
+    }
+    const session = getAuthSession();
+    if (!session?.user?.id) throw new ApiError(401, "Sign in to continue.");
+    // The legacy Liner backend has not deployed this endpoint.
+    if (session.authBackend !== "hyprr") throw new ApiError(404, "Wrapped is unavailable for this account.");
+    const owner = `hyprr:${session.user.id}`;
+    const result = await request<WrappedSummary>(
+      `/v1/me/wrapped?year=${year}`,
+      { cache: "no-store" },
+      true,
+      DEFAULT_TIMEOUT_MS,
+      undefined,
+      owner,
+    );
+    const current = getAuthSession();
+    if (current?.authBackend !== "hyprr" || current.user.id !== session.user.id) {
+      throw new ApiError(401, "Playback account changed", "PLAYBACK_ACCOUNT_CHANGED");
+    }
+    return result;
   },
 
   getPopularTracks(

@@ -22,7 +22,12 @@ export function getPlaybackOutbox(): PlaybackOutbox {
         setItem: (key, value) => localStorage.setItem(key, value),
         removeItem: (key) => localStorage.removeItem(key),
       },
-      send: (event, owner) => api.recordPlaybackEvent(event, owner),
+      send: (event, owner) => {
+        if (owner.startsWith("hyprr:")) return api.recordPlaybackEvent(event, owner);
+        // Keep the unchanged legacy endpoint's wire format.
+        const { listenedAt: _originalTimestamp, ...legacyPayload } = event;
+        return api.recordPlaybackEvent(legacyPayload, owner);
+      },
       online: () => typeof navigator === "undefined" || navigator.onLine !== false,
       onError: (error) => log("yellow", "telemetry", `playback outbox: ${error instanceof Error ? error.message : String(error)}`),
     });
