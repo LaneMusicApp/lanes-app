@@ -46,15 +46,16 @@ keytool -exportcert -keystore "$new" -alias lane -storepass:env LANE_NEW_PASSWOR
 new_cert=$(sha256sum "$backup_dir/new-public.der" | awk '{print $1}')
 [[ "$new_cert" != "$old_cert" ]]
 # One-time proof of rotation, not a production APK signature using the old key.
-"$APK_SIGNER" rotate --out "$lineage" --old-signer --ks "$old" --ks-key-alias "$old_alias" --new-signer --ks "$new" --ks-key-alias lane --ks-pass env:LANE_NEW_PASSWORD
+"$APK_SIGNER" rotate --out "$lineage" --old-signer --ks "$old" --ks-key-alias "$old_alias" --set-installed-data true --set-shared-uid false --set-permission false --set-rollback false --set-auth false --new-signer --ks "$new" --ks-key-alias lane --ks-pass env:LANE_NEW_PASSWORD
 printf 'New certificate SHA-256: %s\n' "$new_cert"
 printf 'Offline backup directory: %s\n' "$backup_dir"
 echo 'Make an additional encrypted offline backup before continuing. Never commit the keystore or password.'
 read -r -p 'Type UPLOAD to place the NEW key and public lineage in GitHub Actions Secrets: ' answer
 [[ "$answer" == UPLOAD ]] || { echo 'Nothing uploaded. Backup remains on this machine.'; exit 0; }
 # Only new private key, its password and public lineage/digest are sent to the repo secret store.
-base64 -w0 "$new" | gh secret set LANE_KEYSTORE_B64 -R "$repo"
-printf '%s' "$LANE_NEW_PASSWORD" | gh secret set LANE_KEYSTORE_PASSWORD -R "$repo"
-base64 -w0 "$lineage" | gh secret set LANE_SIGNING_LINEAGE_B64 -R "$repo"
-printf '%s' "$new_cert" | gh secret set LANE_SIGNING_CERT_SHA256 -R "$repo"
+base64 -w0 "$new" | gh secret set LANE_ROTATED_KEYSTORE_B64 -R "$repo"
+printf '%s' "$LANE_NEW_PASSWORD" | gh secret set LANE_ROTATED_KEYSTORE_PASSWORD -R "$repo"
+base64 -w0 "$lineage" | gh secret set LANE_ROTATED_LINEAGE_B64 -R "$repo"
+printf '%s' "$new_cert" | gh secret set LANE_ROTATED_CERT_SHA256 -R "$repo"
+printf '%s' "$old_cert" | gh secret set LANE_PREVIOUS_CERT_SHA256 -R "$repo"
 echo 'New signing material configured. No APK has been released.'
