@@ -35,14 +35,15 @@ const DEAD_REFRESH_CODES = new Set(["INVALID_REFRESH_TOKEN", "REFRESH_SESSION_EX
 const REFRESH_PATH = "/v1/auth/refresh";
 const REFRESH_TIMEOUT_MS = 15_000;
 const REFRESH_ATTEMPTS = 2;
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-export function isTrustedApiBase(url: string): boolean {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return protocol === "https:" || (protocol === "http:" && LOOPBACK_HOSTS.has(hostname));
-  } catch {
-    return false;
-  }
+const DEFAULT_API_BASES = {
+  liner: "https://lane-app.site",
+  hyprr: "https://lane-account-api.nidenseekn.workers.dev",
+};
+export type AuthApiBases = typeof DEFAULT_API_BASES;
+
+export function isTrustedApiBase(url: string, backend: unknown = "liner", bases: AuthApiBases = DEFAULT_API_BASES): boolean {
+  const expected = bases[backend === "hyprr" ? "hyprr" : "liner"];
+  return url.replace(/\/+$/, "") === expected.replace(/\/+$/, "");
 }
 
 export function isStoredAuthSession(value: unknown): value is StoredAuthSession {
@@ -80,6 +81,7 @@ export class AuthSessionStore {
     private readonly filePath: string,
     private readonly cipher: SessionCipher,
     private readonly deps: AuthSessionStoreDeps,
+    private readonly apiBases: AuthApiBases = DEFAULT_API_BASES,
   ) {}
 
   get(): StoredAuthSession | null {
@@ -107,7 +109,7 @@ export class AuthSessionStore {
     if (usedRefreshToken && usedRefreshToken !== current.refreshToken && !this.inFlight) {
       return Promise.resolve({ outcome: "rotated", session: current });
     }
-    if (!isTrustedApiBase(apiBaseUrl)) {
+    if (!isTrustedApiBase(apiBaseUrl, current.authBackend, this.apiBases)) {
       return Promise.resolve({ outcome: "transient", session: current, reason: "untrusted api base url" });
     }
     const cooldown = this.refreshCooldown;
@@ -195,6 +197,7 @@ export class AuthSessionStore {
       },
       body,
       signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+      redirect: "error",
     });
   }
 
@@ -225,7 +228,11 @@ export class AuthSessionStore {
       const bytes = Buffer.from(envelope.data, "base64");
       const json = envelope.encrypted === true ? this.cipher.decrypt(bytes) : bytes.toString("utf8");
       const parsed: unknown = JSON.parse(json);
-      return isStoredAuthSession(parsed) ? parsed : null;
+      if (!isStoredAuthSession(parsed)) return null;
+      // Migrate old plaintext envelopes in place. If no secure keyring exists,
+      // keep the current process logged in, but do not retain plaintext on disk.
+      if (envelope.encrypted !== true || !this.cipher.available()) this.write(parsed);
+      return parsed;
     } catch (err) {
       console.error("[auth] stored session is unreadable:", describeError(err));
       return null;
@@ -239,8 +246,12 @@ export class AuthSessionStore {
         return;
       }
       const json = JSON.stringify(next);
-      const encrypted = this.cipher.available();
-      const data = (encrypted ? this.cipher.encrypt(json) : Buffer.from(json, "utf8")).toString("base64");
+      if (!this.cipher.available()) {
+        fs.rmSync(this.filePath, { force: true });
+        return;
+      }
+      const encrypted = true;
+      const data = this.cipher.encrypt(json).toString("base64");
       const contents = JSON.stringify({ version: 1, encrypted, data });
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
       const tempPath = `${this.filePath}.${process.pid}.tmp`;

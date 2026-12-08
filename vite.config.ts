@@ -13,6 +13,24 @@ export default defineConfig(({ command, mode }) => {
     if (devSigningSecret) process.env.LINER_DEV_SIGNING_SECRET = devSigningSecret;
   }
 
+  // Same trusted endpoints as the renderer, fixed at build time (not IPC input).
+  const authEnv = loadEnv(mode, process.cwd(), "VITE_");
+  const secureApi = (raw: string | undefined, fallback: string) => {
+    const value = raw?.trim().replace(/\/+$/, "");
+    if (!value) return fallback;
+    try {
+      const url = new URL(value);
+      if (url.username || url.password || url.search || url.hash) return fallback;
+      if (url.protocol === "https:" || (command === "serve" && url.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) return value;
+    } catch {}
+    return fallback;
+  };
+  const authApiBases = {
+    liner: secureApi(authEnv.VITE_API_URL === "https://api.tryliner.fun" ? undefined : authEnv.VITE_API_URL, "https://lane-app.site"),
+    hyprr: secureApi(authEnv.VITE_NEW_ACCOUNT_API_URL, "https://lane-account-api.nidenseekn.workers.dev"),
+  };
+
   // Capacitor packages the renderer without Electron.
   const mobile = ["android", "ios"].includes(process.env.LANE_TARGET ?? "");
   const securityTest = mode === "security-test";
@@ -61,7 +79,7 @@ export default defineConfig(({ command, mode }) => {
       main: {
         entry: "electron/main.ts",
         vite: {
-          define: { __LANE_SECURITY_TEST__: JSON.stringify(securityTest) },
+          define: { __LANE_SECURITY_TEST__: JSON.stringify(securityTest), __LANE_AUTH_API_BASES__: JSON.stringify(authApiBases) },
           build: electronBuild,
         },
       },

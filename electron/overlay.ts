@@ -841,7 +841,10 @@ export class OverlayManager {
         preload: this.preloadPath,
         nodeIntegration: false,
         contextIsolation: true,
-        sandbox: false,
+        sandbox: true,
+        additionalArguments: [
+          ...((process.env.HYPRLAND_INSTANCE_SIGNATURE || process.env.XDG_CURRENT_DESKTOP?.toLowerCase().includes("hyprland") || process.env.XDG_SESSION_DESKTOP?.toLowerCase().includes("hyprland")) ? ["--lane-hyprland"] : []),
+        ],
         devTools: !app.isPackaged && !this.securityTest,
       },
     });
