@@ -197,31 +197,54 @@ jobs:
           LANE_TARGET=android pnpm exec vite build --outDir dist-android
           pnpm build:potoken
           pnpm exec cap sync android
-      - name: Build signed APK
+      - name: Build Android 13+ APK without signing credentials
         env:
-          LANE_KEYSTORE_B64: ${{ secrets.LANE_KEYSTORE_B64 }}
-          LANE_KEYSTORE_PASSWORD_SECRET: ${{ secrets.LANE_KEYSTORE_PASSWORD }}
+          LANE_ANDROID_MIN_SDK: '33'
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          export LANE_VERSION_NAME="$VERSION"
-          export LANE_VERSION_CODE=$(node -p "const [a,b,c]=require('./package.json').version.split('.').map(Number); a*10000+b*100+c")
-          # No repository fallback: signing credentials must never be published.
-          if [ -z "$LANE_KEYSTORE_B64" ] || [ -z "$LANE_KEYSTORE_PASSWORD_SECRET" ]; then
-            echo "::error::Android signing secrets are required. See android/keystore/README.md."
-            exit 1
-          fi
-          umask 077
-          echo "$LANE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lane.jks"
-          export LANE_KEYSTORE_FILE="$RUNNER_TEMP/lane.jks"
-          export LANE_KEYSTORE_PASSWORD="$LANE_KEYSTORE_PASSWORD_SECRET"
-          trap 'rm -f "$RUNNER_TEMP/lane.jks"' EXIT
+          set -euo pipefail
+          unset LANE_KEYSTORE_FILE LANE_KEYSTORE_PASSWORD LANE_KEY_ALIAS
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
-          mkdir -p ../release
-          cp app/build/outputs/apk/release/app-release.apk "../release/Lane-$VERSION.apk"
-          cd ../release
-          cp "Lane-$VERSION.apk" Lane-latest.apk
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Sign with rotated production key only
+        env:
+          ROTATED_KEYSTORE: ${{ secrets.LANE_ROTATED_KEYSTORE_B64 }}
+          ROTATED_PASSWORD: ${{ secrets.LANE_ROTATED_KEYSTORE_PASSWORD }}
+          ROTATED_LINEAGE: ${{ secrets.LANE_ROTATED_LINEAGE_B64 }}
+          EXPECTED_CERT: ${{ secrets.LANE_ROTATED_CERT_SHA256 }}
+          PREVIOUS_CERT: ${{ secrets.LANE_PREVIOUS_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ROTATED_KEYSTORE" || -z "$ROTATED_PASSWORD" || -z "$ROTATED_LINEAGE" || ! "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ || ! "$PREVIOUS_CERT" =~ ^[0-9a-f]{64}$ || "$EXPECTED_CERT" == "$PREVIOUS_CERT" ]]; then
+            echo '::error::Rotated signing materials are required; old signing keys are forbidden.'
+            exit 1
+          fi
+          umask 077
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          printf '%s' "$ROTATED_KEYSTORE" | base64 -d > "$scratch/new.p12"
+          printf '%s' "$ROTATED_LINEAGE" | base64 -d > "$scratch/lineage"
+          unset ROTATED_KEYSTORE ROTATED_LINEAGE
+          "$tools/apksigner" lineage --in "$scratch/lineage" --print-certs > "$scratch/lineage-info"
+          grep -Fqi "$PREVIOUS_CERT" "$scratch/lineage-info"
+          grep -Fqi "$EXPECTED_CERT" "$scratch/lineage-info"
+          "$tools/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$scratch/aligned.apk"
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release
+          apk="release/Lane-$VERSION.apk"
+          "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --lineage "$scratch/lineage" --rotation-min-sdk-version 33 --out "$apk" "$scratch/aligned.apk"
+          unset ROTATED_PASSWORD
+          "$tools/aapt" dump badging "$apk" > "$scratch/badging"
+          grep -q "^package: name='com.therikky.lane'" "$scratch/badging"
+          grep -q "^sdkVersion:'33'" "$scratch/badging"
+          "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 33 "$apk" > "$scratch/certinfo"
+          actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' "$scratch/certinfo")
+          [[ "$actual" == "$EXPECTED_CERT" && "$actual" != "$PREVIOUS_CERT" ]]
+          cp "$apk" release/Lane-latest.apk
+          cd release
           sha256sum *.apk > SHA256SUMS-android.txt
       - name: Upload to the draft release
         env:
