@@ -1,3 +1,4 @@
+import { getPlaybackOutbox, playbackOwner, startPlaybackOutbox } from "@/shared/api/playbackOutboxRuntime";
 import { getLyricsCacheSource, needsLyricsRefresh } from "@/features/lyrics/store/lyricsRefresh";
 import { hasSuspiciousLrclibTiming } from "@/shared/media/lyrics/lrcTiming";
 import { EQ_MAX_CUSTOM_PRESETS, EQ_PRESET_NAME_MAX } from "./equalizer";
@@ -145,6 +146,8 @@ function lyricsHint(track: Track): LyricsHint {
 }
 
 class PlaybackTelemetryTracker {
+  private owner: string | null = null;
+  private listenedAt: string | undefined;
   private activeTrackId: string | null = null;
   private activeTrack: Track | null = null;
   private playbackSessionId: string = "";
@@ -182,6 +185,8 @@ class PlaybackTelemetryTracker {
   public startTrack(track: Track, contextStr: string | null) {
     this.flushCurrentTrack();
 
+    this.owner = playbackOwner();
+    this.listenedAt = undefined;
     this.playbackSessionId = this.generatePlaybackSessionId();
     this.activeTrackId = track.id;
     this.activeTrack = track;
@@ -197,6 +202,10 @@ class PlaybackTelemetryTracker {
 
   public onPlaying() {
     const now = Date.now();
+    if (!this.listenedAt) {
+      this.owner ??= playbackOwner();
+      this.listenedAt = new Date(now).toISOString();
+    }
     this.lastTickTime = now;
     this.lastActivityTime = now;
   }
@@ -220,6 +229,7 @@ class PlaybackTelemetryTracker {
     this.lastActivityTime = now;
 
     if (isPlaying) {
+      this.listenedAt ??= new Date(now).toISOString();
       if (this.lastTickTime !== null) {
         const delta = now - this.lastTickTime;
         if (delta > 0 && delta < 5000) {
@@ -260,7 +270,8 @@ class PlaybackTelemetryTracker {
           : [{ id: "unknown", name: "Unknown Artist" }]);
     return {
       playbackSessionId: this.playbackSessionId,
-      listeningSessionId: this.getOrCreateListeningSession(),
+      listenedAt: this.listenedAt,
+      listeningSessionId: this.listeningSessionId,
       trackId: this.activeTrackId!,
       trackSnapshot: {
         id: snap.id,
@@ -272,7 +283,7 @@ class PlaybackTelemetryTracker {
       },
       playedDurationMs: Math.round(this.playedDurationMs),
       trackDurationMs: this.trackDurationMs > 0 ? this.trackDurationMs : undefined,
-      completionRate: Number(Math.min(1, Math.max(0, this.playedDurationMs / durationMs)).toFixed(4)),
+      completionRate: Number(Math.min(1, Math.max(0, (durationMs > 0 ? this.playedDurationMs / durationMs : 0))).toFixed(4)),
       completed,
       skipped: !completed && this.playedDurationMs < 30_000,
       loopCount: this.loopCount,
@@ -326,13 +337,8 @@ class PlaybackTelemetryTracker {
   private sendEvent(payload: RecordPlaybackEventRequest): Promise<void> {
     // uploaded files exist only on this device; the server cannot resolve them
     if (isLocalTrackId((payload as { trackId?: string }).trackId)) return Promise.resolve();
-    return api.recordPlaybackEvent(payload).then(() => undefined, (err) => {
-      log(
-        "yellow",
-        "telemetry",
-        `playback event report failed: ${err instanceof Error ? err.message : String(err)}`,
-      );
-    });
+    if (!this.owner) return Promise.resolve();
+    return getPlaybackOutbox().enqueue(this.owner, payload);
   }
 }
 
@@ -428,10 +434,12 @@ class PlayerEngine {
         }
       });
 
+      const unsubscribeOutbox = startPlaybackOutbox();
       const unsubscribePreferences = useRecommendationPreferences.subscribe(() => this.pruneRecommendations());
       g.__playerEngineUnsub = () => {
         unsub();
         unsubscribePreferences();
+        unsubscribeOutbox();
       };
 
       const restoreLyricsForHydratedTrack = () => {

@@ -16,6 +16,8 @@ export interface PlaybackContext {
 
 export interface RecordPlaybackEventRequest {
   playbackSessionId: string;
+  /** Original UTC playback time, including events delivered after offline use. */
+  listenedAt?: string;
   listeningSessionId: string;
   trackId: string;
   trackSnapshot?: Track;

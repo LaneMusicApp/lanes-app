@@ -73,6 +73,7 @@ scratch/
 *.test.tsx
 !/src/app/themeStartup.test.ts
 !/src/shared/theme/themePreferences.test.ts
+!/src/shared/api/playbackOutbox.test.ts
 !electron/cors.test.ts
 !electron/ipc-guard.test.ts
 !src/features/library/services/import/manager/finalizeImport.test.ts
