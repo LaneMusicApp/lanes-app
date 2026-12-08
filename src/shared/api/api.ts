@@ -71,6 +71,7 @@ async function fetchWithTimeout(
   url: string,
   init?: RequestInit,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  quiet = false,
 ): Promise<Response> {
   const controller = new AbortController();
   const userSignal = init?.signal;
@@ -103,7 +104,7 @@ async function fetchWithTimeout(
     return res;
   } catch (err: any) {
     if (didTimeout) {
-      if (!useConnectivityStore.getState().visible) {
+      if (!quiet && !useConnectivityStore.getState().visible) {
         showToast(translate("common.error_timeout_title"), "error", {
           id: "network-timeout-toast",
           description: translate("common.error_network"),
@@ -118,7 +119,7 @@ async function fetchWithTimeout(
     if (userSignal?.aborted) {
       throw err;
     }
-    if (!useConnectivityStore.getState().visible) {
+    if (!quiet && !useConnectivityStore.getState().visible) {
       showToast(translate("common.error_network_title"), "error", {
         id: "network-error-toast",
         description: translate("common.error_network"),
@@ -205,7 +206,16 @@ async function executeRequest<T>(
   allowRefresh = true,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   apiBaseUrl?: string,
+  expectedPlaybackOwner?: string,
 ): Promise<T> {
+  const assertPlaybackOwner = () => {
+    if (!expectedPlaybackOwner) return;
+    const session = getAuthSession();
+    if (!session?.user?.id || `${session.authBackend ?? "liner"}:${session.user.id}` !== expectedPlaybackOwner) {
+      throw new ApiError(401, "Playback account changed", "PLAYBACK_ACCOUNT_CHANGED");
+    }
+  };
+  assertPlaybackOwner();
   const startTime = performance.now();
   const method = (init?.method ?? "GET").toUpperCase();
   const currentSession = getAuthSession();
@@ -258,6 +268,12 @@ async function executeRequest<T>(
     correlationHeaders["x-session-id"] = activeSessionId;
   }
 
+  assertPlaybackOwner();
+  // An older refresh may have finished after an account switch. Never send
+  // a session-bound request using a token that no longer belongs to the store.
+  if (expectedPlaybackOwner && accessToken !== getAuthSession()?.accessToken) {
+    throw new ApiError(401, "Playback token changed", "PLAYBACK_ACCOUNT_CHANGED");
+  }
   let res: Response;
   try {
     res = await fetchWithTimeout(
@@ -273,6 +289,7 @@ async function executeRequest<T>(
         },
       },
       timeoutMs,
+      !!expectedPlaybackOwner,
     );
   } catch (err: any) {
     if (init?.signal?.aborted || err?.name === "AbortError") {
@@ -280,7 +297,7 @@ async function executeRequest<T>(
     }
     const durationMs = Math.round(performance.now() - startTime);
     telemetry.trackNetwork(method, path, 0, durationMs, requestId);
-    if (isConnectivityFailure(err) && !isPlaybackPath(path)) {
+    if (!expectedPlaybackOwner && isConnectivityFailure(err) && !isPlaybackPath(path)) {
       recordConnectivityFailure({
         method,
         path: stripQuery(path),
@@ -298,6 +315,7 @@ async function executeRequest<T>(
   }
 
   if (res.status === 401 && allowRefresh && !path.startsWith("/v1/auth/")) {
+    assertPlaybackOwner();
     const currentSession = getAuthSession();
     // If the token in session store was already rotated by another parallel request,
     // retry immediately with the rotated token without firing duplicate refresh requests
@@ -336,6 +354,10 @@ async function executeRequest<T>(
     }
 
     const refreshedSignedHeaders = await signApiRequest(method, path, rawBody);
+    assertPlaybackOwner();
+    if (expectedPlaybackOwner && nextToken !== getAuthSession()?.accessToken) {
+      throw new ApiError(401, "Playback token changed", "PLAYBACK_ACCOUNT_CHANGED");
+    }
     try {
       res = await fetchWithTimeout(
         apiBaseUrl + path,
@@ -350,6 +372,7 @@ async function executeRequest<T>(
           },
         },
         timeoutMs,
+        !!expectedPlaybackOwner,
       );
       const retryDateHeader = res.headers?.get?.("date");
       if (retryDateHeader) {
@@ -358,7 +381,7 @@ async function executeRequest<T>(
     } catch (err) {
       const durationMs = Math.round(performance.now() - startTime);
       telemetry.trackNetwork(method, path, 0, durationMs, requestId);
-      if (isConnectivityFailure(err) && !isPlaybackPath(path)) {
+      if (!expectedPlaybackOwner && isConnectivityFailure(err) && !isPlaybackPath(path)) {
         recordConnectivityFailure({
           method,
           path: stripQuery(path),
@@ -408,7 +431,7 @@ async function executeRequest<T>(
         ? body.requestId
         : undefined);
 
-    if (res.status >= 500) {
+    if (!expectedPlaybackOwner && res.status >= 500) {
       showToast(translate("common.error_server_title"), "error", {
         id: `server-error-${res.status}`,
         description: translate("common.error_server"),
@@ -427,7 +450,7 @@ async function executeRequest<T>(
       resRequestId ?? requestId,
       cfRay,
     );
-    if (isConnectivityFailure(apiErr) && !isPlaybackPath(path)) {
+    if (!expectedPlaybackOwner && isConnectivityFailure(apiErr) && !isPlaybackPath(path)) {
       recordConnectivityFailure({
         method,
         path: stripQuery(path),
@@ -449,11 +472,13 @@ async function request<T>(
   allowRefresh = true,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   apiBaseUrl?: string,
+  expectedPlaybackOwner?: string,
 ): Promise<T> {
   const resolvedApiBaseUrl = apiBaseUrl ?? getApiBaseUrlForAuthBackend(getAuthSession()?.authBackend);
   const method = (init?.method ?? "GET").toUpperCase();
-  if (method === "GET" && !init?.signal && init?.cache !== "no-store") {
-    const key = `${resolvedApiBaseUrl}${path}::${allowRefresh}`;
+  if (method === "GET" && !expectedPlaybackOwner && !init?.signal && init?.cache !== "no-store") {
+    const session = getAuthSession();
+    const key = JSON.stringify([resolvedApiBaseUrl, path, allowRefresh, session?.authBackend, session?.user?.id]);
     const inFlight = inFlightGetRequests.get(key);
     if (inFlight) {
       return inFlight as Promise<T>;
@@ -464,7 +489,7 @@ async function request<T>(
     inFlightGetRequests.set(key, promise);
     return promise;
   }
-  const promise = executeRequest<T>(path, init, allowRefresh, timeoutMs, resolvedApiBaseUrl);
+  const promise = executeRequest<T>(path, init, allowRefresh, timeoutMs, resolvedApiBaseUrl, expectedPlaybackOwner);
   return method === "GET" ? promise : trackPendingWrite(promise);
 }
 
@@ -563,6 +588,7 @@ export type {
   RecordPlaybackEventRequest,
   PlaybackHistoryItem,
   PlaybackHistoryResponse,
+  WrappedSummary,
   PopularTimeWindow,
   PopularTrackItem,
   PopularTracksResponse,
@@ -586,6 +612,7 @@ import type {
   ImportReviewDecision,
   RecordPlaybackEventRequest,
   PlaybackHistoryResponse,
+  WrappedSummary,
   PopularTimeWindow,
   PopularTracksResponse,
 } from "../contracts";
@@ -1292,17 +1319,41 @@ export const api = {
   },
 
 
-  recordPlaybackEvent(payload: RecordPlaybackEventRequest): Promise<void> {
+  recordPlaybackEvent(payload: RecordPlaybackEventRequest, expectedOwner?: string): Promise<void> {
     return request<void>("/v1/me/playback/events", {
       method: "POST",
       body: JSON.stringify(payload),
-    });
+    }, true, DEFAULT_TIMEOUT_MS, undefined, expectedOwner);
   },
 
   getHistory(cursor?: string, limit = 30): Promise<PlaybackHistoryResponse> {
     const params = new URLSearchParams({ limit: String(limit) });
     if (cursor) params.set("cursor", cursor);
     return request<PlaybackHistoryResponse>(`/v1/me/history?${params}`);
+  },
+
+  async getWrappedSummary(year: number): Promise<WrappedSummary> {
+    if (!Number.isInteger(year) || year < 2000 || year > new Date().getUTCFullYear() + 1) {
+      throw new ApiError(400, "Invalid Wrapped year.", "INVALID_INPUT");
+    }
+    const session = getAuthSession();
+    if (!session?.user?.id) throw new ApiError(401, "Sign in to continue.");
+    // The legacy Liner backend has not deployed this endpoint.
+    if (session.authBackend !== "hyprr") throw new ApiError(404, "Wrapped is unavailable for this account.");
+    const owner = `hyprr:${session.user.id}`;
+    const result = await request<WrappedSummary>(
+      `/v1/me/wrapped?year=${year}`,
+      { cache: "no-store" },
+      true,
+      DEFAULT_TIMEOUT_MS,
+      undefined,
+      owner,
+    );
+    const current = getAuthSession();
+    if (current?.authBackend !== "hyprr" || current.user.id !== session.user.id) {
+      throw new ApiError(401, "Playback account changed", "PLAYBACK_ACCOUNT_CHANGED");
+    }
+    return result;
   },
 
   getPopularTracks(

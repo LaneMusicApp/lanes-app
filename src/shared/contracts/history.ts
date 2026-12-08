@@ -16,6 +16,8 @@ export interface PlaybackContext {
 
 export interface RecordPlaybackEventRequest {
   playbackSessionId: string;
+  /** Original UTC playback time, including events delivered after offline use. */
+  listenedAt?: string;
   listeningSessionId: string;
   trackId: string;
   trackSnapshot?: Track;
@@ -68,4 +70,27 @@ export interface PopularTracksResponse {
   window: PopularTimeWindow;
   generatedAt: string;
   items: PopularTrackItem[];
+}
+
+/** Owner-only summary for the UTC period January 1 through December 10. */
+export interface WrappedSummary {
+  year: number;
+  start: string;
+  endExclusive: string;
+  totalPlayedMs: number;
+  qualifiedPlays: number;
+  uniqueTracks: number;
+  uniqueArtists: number;
+  uniqueAlbums: number;
+  skips: number;
+  loops: number;
+  listeningSessions: number;
+  activeDays: number;
+  longestDay: { day: string; ms: number } | null;
+  topTracks: Array<{ track_id: string; track: Partial<Track>; plays: number; ms: number }>;
+  topArtists: Array<{ artist_key: string; name: string; plays: number; ms: number }>;
+  topAlbums: Array<{ album_id: string; title: string | null; plays: number; ms: number }>;
+  byMonth: Array<{ month: string; ms: number }>;
+  byHour: Array<{ hour: number; ms: number }>;
+  byContext: Array<{ type: string; plays: number; ms: number }>;
 }
