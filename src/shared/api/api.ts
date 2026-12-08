@@ -269,6 +269,11 @@ async function executeRequest<T>(
   }
 
   assertPlaybackOwner();
+  // An older refresh may have finished after an account switch. Never send
+  // a session-bound request using a token that no longer belongs to the store.
+  if (expectedPlaybackOwner && accessToken !== getAuthSession()?.accessToken) {
+    throw new ApiError(401, "Playback token changed", "PLAYBACK_ACCOUNT_CHANGED");
+  }
   let res: Response;
   try {
     res = await fetchWithTimeout(
@@ -350,6 +355,9 @@ async function executeRequest<T>(
 
     const refreshedSignedHeaders = await signApiRequest(method, path, rawBody);
     assertPlaybackOwner();
+    if (expectedPlaybackOwner && nextToken !== getAuthSession()?.accessToken) {
+      throw new ApiError(401, "Playback token changed", "PLAYBACK_ACCOUNT_CHANGED");
+    }
     try {
       res = await fetchWithTimeout(
         apiBaseUrl + path,
@@ -468,8 +476,9 @@ async function request<T>(
 ): Promise<T> {
   const resolvedApiBaseUrl = apiBaseUrl ?? getApiBaseUrlForAuthBackend(getAuthSession()?.authBackend);
   const method = (init?.method ?? "GET").toUpperCase();
-  if (method === "GET" && !init?.signal && init?.cache !== "no-store") {
-    const key = `${resolvedApiBaseUrl}${path}::${allowRefresh}`;
+  if (method === "GET" && !expectedPlaybackOwner && !init?.signal && init?.cache !== "no-store") {
+    const session = getAuthSession();
+    const key = JSON.stringify([resolvedApiBaseUrl, path, allowRefresh, session?.authBackend, session?.user?.id]);
     const inFlight = inFlightGetRequests.get(key);
     if (inFlight) {
       return inFlight as Promise<T>;

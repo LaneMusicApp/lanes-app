@@ -18,6 +18,7 @@ export class PlaybackOutbox {
   private inFlight: Promise<void> | null = null;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryDelay = RETRY_MIN;
+  private readonly deferred = new Set<string>();
 
   constructor(private readonly options: PlaybackOutboxOptions) {}
 
@@ -28,6 +29,7 @@ export class PlaybackOutbox {
   enqueue(owner: string, event: RecordPlaybackEventRequest): Promise<void> {
     const key = this.prefix(owner) + encodeURIComponent(event.playbackSessionId);
     const value = JSON.stringify(event);
+    this.deferred.delete(key);
     try {
       // Synchronous persistence also works during beforeunload.
       this.options.storage.setItem(key, value);
@@ -106,7 +108,14 @@ export class PlaybackOutbox {
     // Do not monopolize the network during a large offline backlog.
     const maxBatch = 20;
     while (this.options.online() && this.options.owner() === owner && processed < maxBatch) {
-      const batch = [...this.pending(owner)].filter(([key]) => !rejected.has(key));
+      const pending = this.pending(owner);
+      // Put permanently rejected rows behind fresh ones across batches, so
+      // twenty bad snapshots cannot starve the rest of the listening history.
+      for (const key of this.deferred) {
+        if (key.startsWith(this.prefix(owner)) && !pending.has(key)) this.deferred.delete(key);
+      }
+      const batch = [...pending].filter(([key]) => !rejected.has(key))
+        .sort(([a], [b]) => Number(this.deferred.has(a)) - Number(this.deferred.has(b)));
       if (!batch.length) break;
       for (const [key, value] of batch) {
         if (!this.options.online() || this.options.owner() !== owner || processed >= maxBatch) break;
@@ -115,6 +124,7 @@ export class PlaybackOutbox {
           const event = JSON.parse(value) as RecordPlaybackEventRequest;
           await this.options.send(event, owner);
           this.acknowledge(key, value);
+          this.deferred.delete(key);
           // Skip if removing from storage failed; a newer snapshot is still eligible.
           try {
             if (this.options.storage.getItem(key) === value || this.volatile.get(key) === value) {
@@ -130,6 +140,7 @@ export class PlaybackOutbox {
           rejected.add(key);
           failed = true;
           if (status !== 400 && status !== 404 && status !== 422) break;
+          this.deferred.add(key);
         }
       }
       if (failed) break;

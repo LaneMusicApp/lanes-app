@@ -97,4 +97,20 @@ describe("PlaybackOutbox", () => {
     expect(send.mock.calls.map(([e]) => e.playbackSessionId)).toEqual(["a", "b"]);
     expect(localStorage.length).toBe(1);
   });
+  it("does not starve valid records behind a full batch of rejected rows", async () => {
+    const box = make();
+    online = false;
+    for (let i = 0; i < 20; i++) await box.enqueue(owner!, event("bad-" + i));
+    await box.enqueue(owner!, event("good"));
+    send.mockImplementation(async (e) => {
+      if (e.playbackSessionId.startsWith("bad-")) throw { status: 422 };
+    });
+    online = true;
+    await box.flush();
+    expect(send.mock.calls).toHaveLength(20);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(send).toHaveBeenCalledWith(event("good"), owner);
+    expect(localStorage.length).toBe(20);
+  });
+
 });
