@@ -205,14 +205,16 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           export LANE_VERSION_NAME="$VERSION"
           export LANE_VERSION_CODE=$(node -p "const [a,b,c]=require('./package.json').version.split('.').map(Number); a*10000+b*100+c")
-          if [ -n "$LANE_KEYSTORE_B64" ]; then
-            echo "$LANE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lane.jks"
-            export LANE_KEYSTORE_FILE="$RUNNER_TEMP/lane.jks"
-            export LANE_KEYSTORE_PASSWORD="$LANE_KEYSTORE_PASSWORD_SECRET"
-          else
-            export LANE_KEYSTORE_FILE="$GITHUB_WORKSPACE/android/keystore/lane-release.jks"
-            export LANE_KEYSTORE_PASSWORD="$(cat android/keystore/lane-release.password)"
+          # No repository fallback: signing credentials must never be published.
+          if [ -z "$LANE_KEYSTORE_B64" ] || [ -z "$LANE_KEYSTORE_PASSWORD_SECRET" ]; then
+            echo "::error::Android signing secrets are required. See android/keystore/README.md."
+            exit 1
           fi
+          umask 077
+          echo "$LANE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lane.jks"
+          export LANE_KEYSTORE_FILE="$RUNNER_TEMP/lane.jks"
+          export LANE_KEYSTORE_PASSWORD="$LANE_KEYSTORE_PASSWORD_SECRET"
+          trap 'rm -f "$RUNNER_TEMP/lane.jks"' EXIT
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
