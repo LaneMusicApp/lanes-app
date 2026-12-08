@@ -170,11 +170,7 @@ export interface LinerElectronApi {
   keepAwake?: (on: boolean) => Promise<boolean>;
 }
 
-const isHyprland = Boolean(
-  process.env.HYPRLAND_INSTANCE_SIGNATURE ||
-  process.env.XDG_CURRENT_DESKTOP?.toLowerCase().includes("hyprland") ||
-  process.env.XDG_SESSION_DESKTOP?.toLowerCase().includes("hyprland"),
-);
+const isHyprland = process.argv.includes("--lane-hyprland");
 
 const api: LinerElectronApi = {
   platform: process.platform,

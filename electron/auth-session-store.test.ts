@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ it("shares the 503 cooldown between windows and resumes after Retry-After", asyn
     const store = new AuthSessionStore(join(dir, "session.json"), cipher, { fetch, syncClock: vi.fn() });
     const current = store.set({ accessToken: "old-access", refreshToken: "old-refresh" });
 
-    const refresh = (windowId: number) => store.refresh("https://api.example.test", "old-refresh", windowId);
+    const refresh = (windowId: number) => store.refresh("https://lane-app.site", "old-refresh", windowId);
     const first = refresh(1);
     expect(refresh(2)).toBe(first);
     expect(await first).toMatchObject({ outcome: "transient", session: current });
@@ -35,4 +35,43 @@ it("shares the 503 cooldown between windows and resumes after Retry-After", asyn
     vi.useRealTimers();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("only refreshes against the authenticated account backend and rejects redirects", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lane-auth-test-"));
+  try {
+    const fetch = vi.fn().mockResolvedValue(Response.json({ accessToken: "new", refreshToken: "next" }));
+    const store = new AuthSessionStore(join(dir, "session.json"), { available: () => false, encrypt: Buffer.from, decrypt: b => b.toString() }, { fetch, syncClock: vi.fn() });
+    store.set({ accessToken: "a", refreshToken: "r", authBackend: "hyprr" });
+    for (const url of ["https://evil.example", "https://lane-app.site", "https://lane-account-api.nidenseekn.workers.dev.evil.example", "http://localhost:1234"]) {
+      expect(await store.refresh(url)).toMatchObject({ outcome: "transient", reason: "untrusted api base url" });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect((await store.refresh("https://lane-account-api.nidenseekn.workers.dev/")).outcome).toBe("refreshed");
+    expect(fetch).toHaveBeenCalledWith("https://lane-account-api.nidenseekn.workers.dev/v1/auth/refresh", expect.objectContaining({ redirect: "error" }));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it("migrates a plaintext session and keeps it usable in memory without a keyring", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lane-auth-test-"));
+  const file = join(dir, "session.json");
+  const session = { accessToken: "a", refreshToken: "r" };
+  const deps = { fetch: vi.fn(), syncClock: vi.fn() };
+  try {
+    const old = JSON.stringify({ encrypted: false, data: Buffer.from(JSON.stringify(session)).toString("base64") });
+    writeFileSync(file, old);
+    const store = new AuthSessionStore(file, { available: () => false, encrypt: Buffer.from, decrypt: b => b.toString() }, deps);
+    expect(store.get()).toEqual(session);
+    expect(existsSync(file)).toBe(false);
+    store.set(session);
+    expect(store.get()).toEqual(session);
+    expect(existsSync(file)).toBe(false);
+
+    writeFileSync(file, old);
+    const cipher = { available: () => true, encrypt: (v: string) => Buffer.from("sealed:" + v), decrypt: (b: Buffer) => b.toString().slice(7) };
+    const secure = new AuthSessionStore(file, cipher, deps);
+    expect(secure.get()).toEqual(session);
+    expect(JSON.parse(readFileSync(file, "utf8")).encrypted).toBe(true);
+    expect(new AuthSessionStore(file, cipher, deps).get()).toEqual(session);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

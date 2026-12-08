@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, net, safeStorage, type IpcMainEvent, type IpcMainInvokeEvent } from "electron";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { AuthSessionStore } from "./auth-session-store.js";
+import { AuthSessionStore, type AuthApiBases } from "./auth-session-store.js";
 import { syncServerTime } from "./crypto.js";
 import { isAppUrl, isTrustedSender } from "./ipc-guard.js";
 
@@ -9,9 +9,12 @@ function fromApp(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
   return isTrustedSender(event);
 }
 
+declare const __LANE_AUTH_API_BASES__: AuthApiBases;
+
 export function registerAuthSessionIpc(): AuthSessionStore {
   const cipher = {
-    available: () => safeStorage.isEncryptionAvailable(),
+    available: () => safeStorage.isEncryptionAvailable() &&
+      (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
     encrypt: (plain: string) => safeStorage.encryptString(plain),
     decrypt: (data: Buffer) => safeStorage.decryptString(data),
   };
@@ -25,6 +28,7 @@ export function registerAuthSessionIpc(): AuthSessionStore {
     path.join(app.getPath("userData"), "auth", "session.json"),
     cipher,
     deps,
+    __LANE_AUTH_API_BASES__,
   );
   const youtubeStores = new Map<string, AuthSessionStore>();
   const youtubeStoreFor = (ownerKey: string): AuthSessionStore => {

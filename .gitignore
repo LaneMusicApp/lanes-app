@@ -84,3 +84,6 @@ scratch/
 !/build/entitlements.mac.plist
 .lane-security-build/
 release-security-test/
+
+!electron/bundle-archive.test.ts
+!electron/auth-session-store.test.ts

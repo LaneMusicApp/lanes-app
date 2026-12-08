@@ -257,7 +257,10 @@ function createWindow() {
       preload: path.join(__dirname, "preload.cjs"),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
+      sandbox: true,
+      additionalArguments: [
+        ...((process.env.HYPRLAND_INSTANCE_SIGNATURE || process.env.XDG_CURRENT_DESKTOP?.toLowerCase().includes("hyprland") || process.env.XDG_SESSION_DESKTOP?.toLowerCase().includes("hyprland")) ? ["--lane-hyprland"] : []),
+      ],
       devTools: !app.isPackaged && !SECURITY_TEST,
       backgroundThrottling: false, // keeps audio timer and playback ticks running when app is in background or another workspace
       webSecurity: true,

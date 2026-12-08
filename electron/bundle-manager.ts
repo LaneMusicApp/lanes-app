@@ -2,7 +2,7 @@ import { app, BrowserWindow } from "electron";
 import path from "node:path";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import * as tar from "tar";
+import { extractBundle, verifyBundleFiles, MAX_BUNDLE_BYTES } from "./bundle-archive.js";
 import type { BundleUpdateState } from "./bundle-stamp";
 
 export interface BundleManifest {
@@ -23,6 +23,7 @@ export interface ActiveBundleState {
   installedAt: string;
   sha256: string;
   minAppVersion: string;
+  signature?: string;
   isFallback?: boolean;
 }
 
@@ -88,11 +89,11 @@ export class BundleManager {
       if (fs.existsSync(this.stateFilePath)) {
         const raw = fs.readFileSync(this.stateFilePath, "utf-8");
         const parsed = JSON.parse(raw) as ActiveBundleState;
-        const indexHtml = path.join(parsed.bundleDir, "dist", "index.html");
+
 
         // Validate bundle exists on disk and is compatible with current appVersion
         if (
-          fs.existsSync(indexHtml) &&
+          this.verifyInstalledBundle(parsed) &&
           this.isVersionCompatible(app.getVersion(), parsed.minAppVersion)
         ) {
           this.activeState = parsed;
@@ -110,6 +111,23 @@ export class BundleManager {
 
     this.activeState = null;
     this.installedState = null;
+  }
+
+  private verifyInstalledBundle(state: ActiveBundleState): boolean {
+    try {
+      if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(state.bundleVersion) ||
+          !/^[0-9a-f]{64}$/i.test(state.sha256) || !state.signature) return false;
+      const expectedDir = path.resolve(this.bundlesRoot, `bundle-${state.bundleVersion}-${state.sha256.slice(0, 8)}`);
+      if (path.resolve(state.bundleDir) !== expectedDir || !fs.lstatSync(expectedDir).isDirectory()) return false;
+      const archiveFile = path.join(expectedDir, "archive.tar.gz");
+      const stat = fs.lstatSync(archiveFile);
+      if (!stat.isFile() || stat.size > MAX_BUNDLE_BYTES) return false;
+      const archive = fs.readFileSync(archiveFile);
+      const hash = crypto.createHash("sha256").update(archive).digest("hex");
+      if (hash !== state.sha256.toLowerCase() || !this.verifySignature(Buffer.from(hash), state.signature)) return false;
+      verifyBundleFiles(archive, expectedDir);
+      return true;
+    } catch { return false; }
   }
 
   /**
@@ -291,20 +309,30 @@ export class BundleManager {
     if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(String(manifest.bundleVersion)) || !/^[0-9a-f]{64}$/i.test(String(manifest.sha256))) {
       return { success: false, error: "Invalid bundle manifest" };
     }
+    try {
+      const target = new URL(manifest.downloadUrl);
+      if (target.protocol !== "https:" || target.origin !== new URL(this.updaterUrl).origin ||
+          target.username || target.password) return { success: false, error: "Untrusted bundle URL" };
+    } catch { return { success: false, error: "Invalid bundle URL" }; }
+    if (!this.isVersionCompatible(app.getVersion(), manifest.minAppVersion) ||
+        !this.isUpgradeOver(this.installedState, manifest)) {
+      return { success: false, error: "Incompatible or outdated bundle" };
+    }
     this.isDownloading = true;
 
     const bundleDir = path.join(
       this.bundlesRoot,
       `bundle-${manifest.bundleVersion}-${manifest.sha256.slice(0, 8)}`
     );
-    const tempDir = path.join(this.bundlesRoot, `temp-${manifest.bundleVersion}-${Date.now()}`);
+    let tempDir: string | undefined;
 
     try {
       console.log(`\x1b[36m[BundleManager]\x1b[0m Downloading ${manifest.downloadUrl}...`);
-      const res = await fetch(manifest.downloadUrl, { signal });
+      const res = await fetch(manifest.downloadUrl, { signal, redirect: "error" });
       if (!res.ok) throw new Error(`Download failed with status ${res.status}`);
 
       const total = Number(res.headers.get("content-length")) || manifest.size || 0;
+      if (total > MAX_BUNDLE_BYTES) throw new Error("Bundle too large");
       const chunks: Buffer[] = [];
       let transferred = 0;
 
@@ -317,6 +345,10 @@ export class BundleManager {
         const chunkBuf = Buffer.from(value);
         chunks.push(chunkBuf);
         transferred += chunkBuf.length;
+        if (transferred > MAX_BUNDLE_BYTES) {
+          await reader.cancel();
+          throw new Error("Bundle too large");
+        }
       }
 
       const archiveBuffer = Buffer.concat(chunks);
@@ -334,15 +366,11 @@ export class BundleManager {
       }
 
       // Extract to tempDir first
-      fs.mkdirSync(tempDir, { recursive: true });
+      tempDir = fs.mkdtempSync(path.join(this.bundlesRoot, "temp-"));
       const tempArchive = path.join(tempDir, "archive.tar.gz");
       fs.writeFileSync(tempArchive, archiveBuffer);
 
-      tar.extract({
-        sync: true,
-        file: tempArchive,
-        cwd: tempDir,
-      });
+      extractBundle(archiveBuffer, tempDir);
 
       // Verify that extracted files contain dist/index.html
       const extractedDist = path.join(tempDir, "dist");
@@ -362,6 +390,7 @@ export class BundleManager {
         bundleDir,
         installedAt: new Date().toISOString(),
         sha256: hash,
+        signature: manifest.signature,
         minAppVersion: manifest.minAppVersion,
       };
 
@@ -375,7 +404,7 @@ export class BundleManager {
     } catch (err: any) {
       console.error("\x1b[31m[BundleManager]\x1b[0m Failed to install bundle:", err.message);
       try {
-        if (fs.existsSync(tempDir)) fs.rmSync(tempDir, { recursive: true, force: true });
+        if (tempDir && fs.existsSync(tempDir)) fs.rmSync(tempDir, { recursive: true, force: true });
       } catch {}
       return { success: false, error: err.message };
     } finally {
@@ -388,7 +417,10 @@ export class BundleManager {
    */
   public hotSwap(): boolean {
     if (!this.mainWindow || this.mainWindow.isDestroyed()) return false;
-    if (this.installedState) this.activeState = this.installedState;
+    if (this.installedState) {
+      if (!this.verifyInstalledBundle(this.installedState)) return false;
+      this.activeState = this.installedState;
+    }
     const indexPath = this.getEffectiveIndexPath();
     console.log(`\x1b[35m[BundleManager]\x1b[0m Performing Hot Swap to: ${indexPath}`);
     this.mainWindow.loadFile(indexPath);
