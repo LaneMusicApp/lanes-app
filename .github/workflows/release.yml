@@ -16,6 +16,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      draft_only:
+        description: Build and verify all packages without replacing the stable release
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -276,6 +281,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$DRAFT_TAG" ios-artifacts/*.ipa --clobber
       - name: Replace the `releases` release with the draft
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.draft_only }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
