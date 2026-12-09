@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddLine, ExitLine, Share2Line } from "@mingcute/react";
+import { AddLine, Edit2Line, ExitLine, Share2Line } from "@mingcute/react";
 import { useAuthStore } from "@/features/auth";
 import { useTranslation } from "@/languages";
 import ToggleSwitch from "@/shared/ui/ToggleSwitch";
@@ -12,6 +12,7 @@ import { api } from "@/shared/api";
 import AvatarEditor from "./AvatarEditor";
 import ProfileMusic from "./ProfileMusic";
 import ProfileStats from "./ProfileStats";
+import ProfileBio, { hasProfileBioLinks } from "./ProfileBio";
 import ProfileMusicPicker from "./ProfileMusicPicker";
 import FollowListDialog, { type FollowListKind } from "./FollowListDialog";
 import ImageCropDialog from "./ImageCropDialog";
@@ -243,7 +244,11 @@ function ProfileContent({ owner }: { owner: string | null }) {
           </div>
         </div>
         <p className={`lane-profile-bio ${user?.bio ? "has-bio" : ""}`}>
-          {renderField("bio", t("settings.profile.bio_label"), user?.bio || t("settings.profile.bio_placeholder"))}
+          {user?.bio && editor?.field !== "bio" && hasProfileBioLinks(user.bio) ? <>
+            <ProfileBio bio={user.bio} />
+            <button type="button" className="lane-bio-edit" aria-label={t("settings.profile.bio_label")} disabled={busy || Boolean(editor)}
+              onClick={() => setEditor({ field: "bio", value: user.bio ?? "" })}><Edit2Line size={15} /></button>
+          </> : renderField("bio", t("settings.profile.bio_label"), user?.bio || t("settings.profile.bio_placeholder"))}
         </p>
         {user && <ProfileStats followersCount={stats?.followersCount} followingCount={stats?.followingCount}
           listenedDurationMs={stats?.listenedDurationMs} likedTracksCount={stats?.likedTracksCount}

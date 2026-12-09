@@ -1,3 +1,4 @@
+import { profileLinkIds, splitProfileBio } from "./profile-links.mjs";
 import { profileCustomization, normalizeProfile } from "./profile-customization.mjs";
 import { integrationSession } from "./integration-sessions.mjs";
 import { schemaStatements } from "./schema.mjs";
@@ -294,6 +295,25 @@ async function loadShare(env, id) {
   }
   return { id: row.id, type: row.entity_type, entityId: row.entity_id, snapshot, sender: JSON.parse(row.sender_json), ...(profile ? { profile } : {}) };
 }
+async function profileBioPreviews(env, share) {
+  const ids = profileLinkIds(splitProfileBio(share.profile.bio));
+  const previews = new Map();
+  // Do not recursively render the linked profiles' bios or hold the main
+  // profile hostage if an optional linked account is slow or unavailable.
+  let timer;
+  const pending = Promise.all(ids.map(async id => {
+    try {
+      const linked = id === share.id ? share : await loadShare(env, id);
+      if (linked.type === "profile" && linked.profile) {
+        const { displayName, username, avatarUrl } = linked.profile;
+        previews.set(id, { displayName, username, avatarUrl: Boolean(avatarUrl) });
+      }
+    } catch { /* Leave unavailable links as ordinary URLs. */ }
+  }));
+  try { await Promise.race([pending, new Promise(resolve => { timer = setTimeout(resolve, 3000); })]); }
+  finally { clearTimeout(timer); }
+  return previews;
+}
 async function readShare(request, env, id, html) {
   let share;
   try { share = await loadShare(env, id); }
@@ -305,7 +325,8 @@ async function readShare(request, env, id, html) {
     } });
   }
   if (!html) return request.method === "HEAD" ? new Response(null, { headers: { "cache-control": "no-store" } }) : json(share);
-  return new Response(request.method === "HEAD" ? null : (share.type === "profile" ? renderProfilePage(share, PUBLIC_ORIGIN) : renderSharePage(share, PUBLIC_ORIGIN)), { headers: {
+  const previews = request.method !== "HEAD" && share.type === "profile" ? await profileBioPreviews(env, share) : undefined;
+  return new Response(request.method === "HEAD" ? null : (share.type === "profile" ? renderProfilePage(share, PUBLIC_ORIGIN, previews) : renderSharePage(share, PUBLIC_ORIGIN)), { headers: {
     "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
     "content-security-policy": "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   } });

@@ -11,6 +11,7 @@ import UserAvatar from "@/shared/ui/UserAvatar";
 import ProfileMusic from "./ProfileMusic";
 import ProfileMusicPicker from "./ProfileMusicPicker";
 import ProfileStats from "./ProfileStats";
+import ProfileBio from "./ProfileBio";
 import { profileOwner, profileRequest, type ProfileCustomization } from "../store/profileCustomization";
 import { showToast } from "@/shared/ui/Toast";
 import { shareEntity, shareProfileLink } from "@/shared/utils/share";
@@ -173,7 +174,7 @@ export default function PublicProfilePage() {
              </div>
              <div><h2>{profile.displayName || profile.username || "Lane"}</h2>{profile.username && <p>@{profile.username}</p>}</div>
            </div>
-          {profile.bio && <div className="lane-profile-bio has-bio"><span>{profile.bio}</span></div>}
+          {profile.bio && <div className="lane-profile-bio has-bio"><ProfileBio key={targetOwner} bio={profile.bio} /></div>}
            <ProfileStats followersCount={social?.followersCount ?? profile.followersCount}
              followingCount={social?.followingCount ?? profile.followingCount ?? null}
              listenedDurationMs={social?.listenedDurationMs === undefined ? profile.listenedDurationMs : social.listenedDurationMs}

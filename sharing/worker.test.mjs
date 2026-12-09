@@ -29,7 +29,7 @@ function fixture(t) {
     assert.ok(init.headers.get("x-liner-signature"));
     if (path === "/v1/me") return Response.json(state.authorized ? { id: init.headers.get("authorization") === "Bearer other-token" ? "other-id" : "owner-id", username: "alice", displayName: "Alice", email: "private@example.test", isPublic: state.public } : {}, { status: state.authorized ? 200 : 401 });
     if (path === "/v1/users/search") return Response.json([{ id: "owner-id", username: "alice", displayName: "Alice in Lane", isPublic: state.public }]);
-    if (path === "/v1/users/owner-id" || path === "/v1/users/alice") return Response.json({ id: "owner-id", username: "alice", displayName: "Alice", bio: "Hello", avatarUrl: state.avatar, email: "private@example.test", isPublic: state.public, showHistory: state.historyVisible, showLikedTracks: state.likesVisible, listenedDurationMs: state.listenedDurationMs === undefined ? 5400000 : state.listenedDurationMs, likedTracksCount: state.likedTracksCount === undefined ? 42 : state.likedTracksCount, followersCount: 7, followingCount: "12" }, { status: state.profileStatus });
+    if (path === "/v1/users/owner-id" || path === "/v1/users/alice") return Response.json({ id: "owner-id", username: "alice", displayName: "Alice", bio: state.bio ?? "Hello", avatarUrl: state.avatar, email: "private@example.test", isPublic: state.public, showHistory: state.historyVisible, showLikedTracks: state.likesVisible, listenedDurationMs: state.listenedDurationMs === undefined ? 5400000 : state.listenedDurationMs, likedTracksCount: state.likedTracksCount === undefined ? 42 : state.likedTracksCount, followersCount: 7, followingCount: "12" }, { status: state.profileStatus });
     if (path === `/v1/me/playlists/${playlistId}`) return Response.json({ playlist: { id: playlistId, title: "My public playlist", ownerId: state.owner, isPublic: state.public, description: "Hello⁣lane-local:secret-device-data⁣lane-cover:https://example.test/cover.jpg" }, items: [
       { id: "local-item", track: { id: "local:private", title: "Private file" } },
       { id: "item", position: 0, track: { id: "dQw4w9WgXcQ", title: "Song", artists: [{ id: "artist", name: "Artist" }], durationMs: 1000, privateProperty: "secret" } },
@@ -298,6 +298,20 @@ test("shares another user's public profile using verified live data and revokes 
   assert.equal((await read()).status, 404);
   assert.equal((await worker.fetch(request(`/s/${link.id}`), env)).status, 404);
   assert.equal((await worker.fetch(request(`/thumb/${link.id}.jpg`), env)).status, 404);
+});
+test("bio renders repeated profile links as compact account mentions without re-fetching or recursing", async t => {
+  const { env, create, state } = fixture(t);
+  const own = await (await create({ type: "profile", entityId: "liner:owner-id" })).json();
+  const linked = await (await create({ type: "profile", entityId: "liner:owner-id" })).json();
+  state.bio = `Мои друзья: ${linked.url} и ${linked.url}
+${own.url}`;
+  state.calls.length = 0;
+  const html = await (await worker.fetch(request(`/s/${own.id}`), env)).text();
+  assert.equal((html.match(/class="bio-account"/g) || []).length, 3);
+  assert.match(html, /class="bio-account-name">Alice/);
+  assert.ok(html.includes(`src="https://lane-app.site/thumb/${linked.id}.jpg"`));
+  assert.equal(state.calls.filter(call => call.path === "/v1/users/owner-id").length, 2);
+  assert.ok(html.includes("Мои друзья:"));
 });
 test("profile previews advertise the current name and photo; HTTPS avatars do not depend on image resizing", async t => {
   const { env, create, state } = fixture(t);
