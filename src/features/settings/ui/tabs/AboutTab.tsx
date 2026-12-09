@@ -62,7 +62,9 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
   };
 
   const checkAndroidRelease = async (): Promise<boolean> => {
-    const response = await fetch("https://api.github.com/repos/therikky-lk/lanes-app/releases/tags/releases", {
+    const legacy = import.meta.env.VITE_LANE_ANDROID_LEGACY === "1";
+    const tag = legacy ? "android-legacy" : "releases";
+    const response = await fetch(`https://api.github.com/repos/therikky-lk/lanes-app/releases/tags/${tag}`, {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
     });
@@ -73,8 +75,7 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
       assets?: Array<{ name?: string; browser_download_url?: string }>;
     };
     const latest = (release.name?.match(/(\d+\.\d+\.\d+)/)?.[1] || release.tag_name || "").replace(/^v/i, "");
-    const apk = release.assets?.find((asset) => asset.name?.toLowerCase() === "lane-latest.apk") ||
-      release.assets?.find((asset) => asset.name?.toLowerCase().endsWith(".apk"));
+    const apk = release.assets?.find((asset) => asset.name?.toLowerCase() === (legacy ? "lane-legacy-latest.apk" : "lane-latest.apk"));
     if (latest && compareVersions(latest, appVersion) > 0 && apk?.browser_download_url) {
       window.open(apk.browser_download_url, "_blank");
       toast(`Доступна версия v${latest}. Открываю загрузку APK`, "checkmark");
