@@ -48,8 +48,7 @@ import {
 } from "@/features/search/hooks";
 import { mediaUrl, toClientTrack, toMaxQualityAvatarUrl } from "@/shared/api";
 import { getAuthSession } from "@/shared/api/auth-session";
-import UserAvatar from "@/shared/ui/UserAvatar";
-import { soundCloudLabel, usePageSearch } from "@/features/search/hooks/usePageSearch";
+import { soundCloudLabel, usePageSearch, userSearchRows } from "@/features/search/hooks/usePageSearch";
 import { FaSoundcloud } from "react-icons/fa";
 import {
   FullscreenPlayer,
@@ -273,9 +272,8 @@ export default function AppFrame({ children }: AppFrameProps) {
   const isPlaylistSearchFilter = effectiveFilter === "playlists";
   const isLibrarySearchFilter = effectiveFilter === "library";
   const profileBackend = getAuthSession()?.authBackend ?? "liner";
-  const userSearch = usePageSearch(searchOpen && isUserSearchFilter ? searchQuery : "", "user", profileBackend);
+  const userSearch = usePageSearch(searchOpen && (isUserSearchFilter || isAllSearchFilter) ? searchQuery : "", "user", profileBackend);
   const soundCloudSearch = usePageSearch(searchOpen && isSoundCloudSearchFilter ? searchQuery : "", "soundcloud");
-  const matchedUser = userSearch.items.find(item => item.type === "user");
   const hasSearchQuery = searchQuery.trim().length > 0;
   const isFullscreenRoute = pathname === "/player";
   const isFullscreenPlayer = isFullscreenRoute || fullscreenPlayerOpen;
@@ -424,6 +422,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
   const catalogResults = useMemo(() => {
     if (isLibrarySearchFilter) return [];
+    if (isUserSearchFilter) return userSearchRows(userSearch.items);
     if (isSoundCloudSearchFilter) return soundCloudSearch.items.flatMap(item =>
       item.type === "track" ? [{ ...toClientTrack(item), _type: "track" }] : []);
     // the YouTube tab mixes songs, videos, artists, albums and playlists just
@@ -524,6 +523,8 @@ export default function AppFrame({ children }: AppFrameProps) {
     return [];
   }, [
     isLibrarySearchFilter,
+    isUserSearchFilter,
+    userSearch.items,
     isAllSearchFilter,
     isTrackSearchFilter,
     isYoutubeSearchFilter,
@@ -544,6 +545,7 @@ export default function AppFrame({ children }: AppFrameProps) {
   // a heading each, so a playlist doesn't look like one more song
   const searchResults = useMemo(() => {
     const sectionTitles: Record<string, string> = {
+      user: t("search.user_profiles"),
       track: t("search.section.tracks"),
       artist: t("search.section.artists"),
       album: t("search.section.albums"),
@@ -580,14 +582,14 @@ export default function AppFrame({ children }: AppFrameProps) {
             ...fromLibrary,
           ]
         : []),
-      ...grouped(catalog, ""),
+      ...grouped([...userSearchRows(userSearch.items), ...catalog], ""),
     ];
-  }, [isAllSearchFilter, isLibrarySearchFilter, isYoutubeSearchFilter, libraryResults, catalogResults, t]);
+  }, [isAllSearchFilter, isLibrarySearchFilter, isYoutubeSearchFilter, libraryResults, catalogResults, userSearch.items, t]);
 
   const searchLoading = isSoundCloudSearchFilter ? soundCloudSearch.loading : isUserSearchFilter ? userSearch.loading : isLibrarySearchFilter
     ? false
     : isAllSearchFilter
-    ? allLoading
+    ? allLoading || userSearch.loading
     : isTrackSearchFilter
       ? trackLoading
         : isYoutubeSearchFilter
@@ -601,7 +603,7 @@ export default function AppFrame({ children }: AppFrameProps) {
   const searchHasLoaded = isSoundCloudSearchFilter ? !soundCloudSearch.loading : isUserSearchFilter ? !userSearch.loading : isLibrarySearchFilter
     ? true
     : isAllSearchFilter
-    ? allHasLoaded
+    ? allHasLoaded && !userSearch.loading
     : isTrackSearchFilter
       ? trackHasLoaded
         : isYoutubeSearchFilter
@@ -616,7 +618,7 @@ export default function AppFrame({ children }: AppFrameProps) {
     searchQuery.trim().length >= (isUserSearchFilter ? 1 : 2) &&
     !searchLoading &&
     searchHasLoaded &&
-    (isUserSearchFilter ? !matchedUser : searchResults.length === 0);
+    searchResults.length === 0;
 
   const runSearchNow = () => {
     if (isUserSearchFilter) { void userSearch.runNow(); return; }
@@ -624,6 +626,7 @@ export default function AppFrame({ children }: AppFrameProps) {
     if (isLibrarySearchFilter) return;
     if (isAllSearchFilter) {
       runAllSearchNow();
+      void userSearch.runNow();
       return;
     }
     if (isTrackSearchFilter) runTrackSearchNow();
@@ -749,6 +752,10 @@ export default function AppFrame({ children }: AppFrameProps) {
   const handleNavigateItem = useCallback(
     (it: any) => {
       closeSearch();
+      if (it._type === "user") {
+        navigate(`/user?${new URLSearchParams({ username: it.profile.username, backend: it.backend })}`);
+        return;
+      }
       if (typeof it._href === "string") {
         addHistoryItem({
           id: it.id,
@@ -1327,22 +1334,7 @@ export default function AppFrame({ children }: AppFrameProps) {
 
                   <div className="relative flex-1 min-h-0 overflow-hidden">
                     <AnimatePresence mode="wait">
-                       {isUserSearchFilter && matchedUser ? (
-                         <motion.div key="search-user" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="px-[14px] pt-2">
-                           <button type="button" className="flex w-full min-w-0 items-center gap-3 rounded-xl border-0 bg-transparent p-3 text-left text-text-primary hover:bg-border-alpha-14"
-                             onClick={() => {
-                               submitSearchQuery(searchQuery);
-                               closeSearch();
-                               navigate(`/user?${new URLSearchParams({ username: matchedUser.profile.username, backend: matchedUser.backend })}`);
-                             }}>
-                             <UserAvatar user={matchedUser.profile} size={44} />
-                             <span className="min-w-0">
-                               <strong className="block truncate">{matchedUser.profile.displayName || matchedUser.profile.username}</strong>
-                               <span className="block truncate text-text-secondary">@{matchedUser.profile.username}</span>
-                             </span>
-                           </button>
-                         </motion.div>
-                       ) : isSearchEmpty ? (
+                       {isSearchEmpty ? (
                         <motion.div
                           key="search-empty"
                           initial={{ opacity: 0 }}
@@ -1368,7 +1360,7 @@ export default function AppFrame({ children }: AppFrameProps) {
                              {t("common.try_another_search")}
                           </p>
                         </motion.div>
-                       ) : !isUserSearchFilter && searchResults.length > 0 ? (
+                       ) : searchResults.length > 0 ? (
                         <motion.div
                           key={`search-results-${activeFilter}`}
                           initial={{ opacity: 0 }}

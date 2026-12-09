@@ -6,7 +6,12 @@ import { soundcloudCatalog } from "@/shared/media/soundcloud/soundcloudCatalog";
 
 export type PageSearchFilter = SearchType | "library" | "youtube" | "soundcloud" | "user";
 export const soundCloudLabel = "SoundCloud";
-type PageSearchItem = ApiSearchItem | { type: "user"; profile: NonNullable<SharedEntity["profile"]>; backend: "liner" | "hyprr" };
+export type PageSearchItem = ApiSearchItem | { type: "user"; profile: NonNullable<SharedEntity["profile"]>; backend: "liner" | "hyprr" };
+export function userSearchRows(items: PageSearchItem[]) {
+  return items.flatMap(item => item.type === "user" ? [{
+    id: `user:${item.backend}:${item.profile.id}`, _type: "user", profile: item.profile, backend: item.backend,
+  }] : []);
+}
 const cache = new Map<string, { items: PageSearchItem[]; at: number }>();
 const pending = new Map<string, Promise<PageSearchItem[]>>();
 const keyOf = (query: string, filter: PageSearchFilter) => `${filter}:${query.toLowerCase()}`;
@@ -16,14 +21,16 @@ async function fetchResults(query: string, filter: Exclude<PageSearchFilter, "li
     const exact = query.startsWith("@");
     const username = query.replace(/^@/, "");
     if (!(exact ? /^[\p{L}\p{N}_.-]{1,64}$/u : /^[\p{L}\p{N}_. -]{1,64}$/u).test(username)) return [];
-    for (const target of [backend, backend === "liner" ? "hyprr" : "liner"] as const) {
+    const targets = [backend, backend === "liner" ? "hyprr" : "liner"] as const;
+    const matches = await Promise.allSettled(targets.map(async target => {
       const result = await api.getPublicProfileByUsername(username, target, exact).catch(error => {
         if (error instanceof ApiError && error.status === 404 && error.code === "PROFILE_UNAVAILABLE") return null;
         throw error;
       });
-      if (result?.profile) return [{ type: "user", profile: result.profile, backend: target }];
-    }
-    return [];
+      return result?.profile ? { type: "user" as const, profile: result.profile, backend: target } : null;
+    }));
+    if (matches.every(result => result.status === "rejected")) throw new Error("User search unavailable");
+    return matches.flatMap(result => result.status === "fulfilled" && result.value ? [result.value] : []);
   }
   if (filter === "soundcloud") {
     const tracks = await soundcloudCatalog.search(query, 20);

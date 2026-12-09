@@ -3,20 +3,6 @@ import { loadAlbumWithFallback } from "./albumFallback";
 import { loadArtistWithFallback } from "./artistFallback";
 import { isSoundCloudCatalogId, isSoundCloudUrl, resolveSoundCloudUrl, soundcloudCatalog } from "@/shared/media/soundcloud";
 import { audiusCatalog, isAudiusId } from "@/shared/media/audius";
-import {
-  getQueryTokens,
-  isJunkVideo,
-  matchesQueryWell,
-  normalizeSearchText,
-} from "@/shared/media/innertube/innertubeSearchRanking";
-
-/** at least half of the query's words in the title / artist */
-function matchesQueryLoosely(query: string, title: string, artistNames: string[]): boolean {
-  const tokens = getQueryTokens(query);
-  if (tokens.length === 0) return true;
-  const combined = normalizeSearchText(`${title} ${artistNames.join(" ")}`);
-  return tokens.filter((token) => combined.includes(token)).length >= Math.ceil(tokens.length / 2);
-}
 import { isAbortError } from "@/shared/utils/abort";
 import { log } from "@/shared/utils/logger";
 import { isVideoTrack } from "@/shared/media/isVideoTrack";
@@ -39,41 +25,20 @@ export function isClientCatalogId(id: string): boolean {
 
 const norm = (value: string) => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/**
- * YouTube Music songs first (no clips, no uploads). SoundCloud and Audius add
- * full tracks YouTube Music doesn't have (Russian underground, sped up
- * versions…); SoundCloud steps in when YouTube found only a few matching
- * songs, and its tracks carry an orange cloud so they're easy to tell apart.
- */
-async function withAudius(items: SearchResponse["items"], query: string, type: SearchType): Promise<SearchResponse["items"]> {
-  if (type !== "all" && type !== "track") return items;
-  const ytMatches = items.filter(
-    (item) => item.type === "track" && matchesQueryWell(query, item.title, item.artists.map((a) => a.name)),
-  ).length;
-  const [audius, soundcloud] = await Promise.all([
-    audiusCatalog.search(query, 8).catch(() => []),
-    ytMatches < 6 ? soundcloudCatalog.search(query, 15).catch(() => []) : Promise.resolve([]),
-  ]);
-  const extra = [
-    ...soundcloud.filter(
-      (t) =>
-        t.durationMs > 60_000 &&
-        !isJunkVideo(t.title, query) &&
-        matchesQueryLoosely(query, t.title, t.artists.map((a) => a.name)),
-    ),
-    ...audius,
-  ];
-  if (extra.length === 0) return items;
-  const have = new Set(
-    items.flatMap((item) =>
-      item.type === "track" ? [norm(`${item.title} ${item.artists.map((a) => a.name).join(" ")}`)] : [],
-    ),
-  );
-  const fresh = extra
-    .filter((t) => !have.has(norm(`${t.title} ${t.artists.map((a) => a.name).join(" ")}`)))
-    .slice(0, type === "track" ? 10 : 5)
-    .map((t) => ({ ...t, type: "track" as const }));
-  return [...items, ...fresh];
+function mergeSearchSources(items: SearchResponse["items"], soundcloud: Track[], audius: Track[], type: SearchType): SearchResponse["items"] {
+  const seen = new Set(items.map(item => `${item.type}:${item.id}`));
+  const add = (tracks: Track[]) => tracks.filter(track => {
+    const key = `track:${track.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).map(track => ({ ...track, type: "track" as const }));
+  // The same song from a different provider is useful when one source is
+  // unavailable. Do not hide SoundCloud because YouTube found enough tracks.
+  const sc = add(soundcloud).slice(0, type === "all" ? 10 : 15);
+  const names = new Set([...items, ...sc].flatMap(item =>
+    item.type === "track" ? [norm(`${item.title} ${item.artists.map(artist => artist.name).join(" ")}`)] : []));
+  return [...items, ...sc, ...add(audius.filter(track => !names.has(norm(`${track.title} ${track.artists.map(artist => artist.name).join(" ")}`)))).slice(0, 5)];
 }
 
 async function preferClient<T>(label: string, client: () => Promise<T>, server: () => Promise<T>): Promise<T> {
@@ -119,17 +84,21 @@ export const clientCatalog = {
   async search(query: string, type: SearchType, server: () => Promise<SearchResponse>): Promise<SearchResponse> {
     if (appleArtistIdFromUrl(query)) return { items: await searchAppleArtists(query) };
     if (isSoundCloudUrl(query)) return { items: await resolveSoundCloudUrl(query, type).catch(() => []) };
-    const [main] = await Promise.all([
+    const mixed = type === "all" || type === "track";
+    const [main, sc, audius] = await Promise.allSettled([
       preferClient("search", async () => ({ items: await innertubeCatalog.search(query, type) }), server),
+      mixed ? soundcloudCatalog.search(query, 15) : Promise.resolve([]),
+      mixed ? audiusCatalog.search(query, 8) : Promise.resolve([]),
     ]);
-    const items = main.items.filter(item => item.type !== "track" || !isVideoTrack(item));
+    if (main.status === "rejected" && (!mixed || (sc.status === "rejected" && audius.status === "rejected"))) throw main.reason;
+    const items = (main.status === "fulfilled" ? main.value.items : []).filter(item => item.type !== "track" || !isVideoTrack(item));
     const short = /^[aа]\d+$/iu.test(query.trim());
     if ((type === "artist" && !items.some(item => item.type === "artist" && sameArtistName(item.name, query))) ||
       ((type === "all" || type === "artist") && short)) {
       const supplemental = await searchAppleArtists(query).catch(() => []);
       if (supplemental.length) items.unshift(...supplemental);
     }
-    return { items: await withAudius(items, query, type) };
+    return { items: mergeSearchSources(items, sc.status === "fulfilled" ? sc.value : [], audius.status === "fulfilled" ? audius.value : [], type) };
   },
 
   getTrack(id: string, server: () => Promise<TrackDetails>): Promise<TrackDetails> {

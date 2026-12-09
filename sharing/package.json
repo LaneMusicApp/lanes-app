@@ -5,7 +5,7 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node --test worker.test.mjs",
+    "test": "node --test worker.test.mjs soundcloud-search.test.mjs",
     "check": "node --check worker.mjs",
     "sync:signer": "node sync-signer.mjs"
   },
