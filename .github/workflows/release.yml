@@ -262,13 +262,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$DRAFT_TAG" release/*.apk release/SHA256SUMS-android.txt --clobber
 
+  android_legacy:
+    name: Android 7–12 (Legacy)
+    needs: [prepare]
+    uses: ./.github/workflows/android-legacy.yml
+    secrets:
+      LANE_ROTATED_KEYSTORE_B64: ${{ secrets.LANE_ROTATED_KEYSTORE_B64 }}
+      LANE_ROTATED_KEYSTORE_PASSWORD: ${{ secrets.LANE_ROTATED_KEYSTORE_PASSWORD }}
+      LANE_ROTATED_CERT_SHA256: ${{ secrets.LANE_ROTATED_CERT_SHA256 }}
+      LANE_PREVIOUS_CERT_SHA256: ${{ secrets.LANE_PREVIOUS_CERT_SHA256 }}
+
   ios:
     name: Build iOS IPA
     uses: ./.github/workflows/ios-ipa.yml
 
   publish:
     name: Publish release
-    needs: [linux, windows, macos, android, ios]
+    needs: [linux, windows, macos, android, android_legacy, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -276,6 +286,19 @@ jobs:
         with:
           name: Lane-iOS-unsigned
           path: ios-artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-legacy-signed
+          path: legacy-artifacts
+      - name: Add the verified Android Legacy APK to the same draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          (cd legacy-artifacts && sha256sum -c SHA256SUMS-android-legacy.txt)
+          cp legacy-artifacts/Lane-legacy-latest.apk "legacy-artifacts/Lane-$VERSION-legacy.apk"
+          gh release upload "$DRAFT_TAG" legacy-artifacts/* --clobber
       - name: Add the iOS IPA to the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
