@@ -1,6 +1,7 @@
 import { memo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import SongCardWithMenu from "@/features/player/ui/SongCardWithMenu";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { useTranslation } from "@/languages";
 
 export interface SearchResultsListProps {
@@ -84,6 +85,17 @@ export const SearchResultsList = memo(function SearchResultsList({
                 </div>
               </div>
             );
+          }
+
+          if (it._type === "user") {
+            return <div key={virtualRow.key} ref={rowVirtualizer.measureElement} data-index={virtualRow.index}
+              style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${virtualRow.start}px)` }}>
+              <button type="button" className="flex min-h-[64px] w-full min-w-0 items-center gap-3 rounded-xl border-0 bg-transparent p-2 text-left text-text-primary hover:bg-border-alpha-14"
+                onClick={() => onNavigateItem(it)}>
+                <UserAvatar user={it.profile} size={44} />
+                <span className="min-w-0"><strong className="block truncate">{it.profile.displayName || it.profile.username}</strong><span className="block truncate text-text-secondary">@{it.profile.username}</span></span>
+              </button>
+            </div>;
           }
 
           const isArtist =

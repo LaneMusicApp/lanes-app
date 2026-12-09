@@ -14,9 +14,8 @@ import Button from "@/shared/ui/Button";
 import { debouncedStorage } from "@/shared/utils/storage";
 import { useAuthStore } from "@/features/auth";
 import { getAuthSession } from "@/shared/api/auth-session";
-import UserAvatar from "@/shared/ui/UserAvatar";
 import { useLibrarySearch } from "../hooks/useLibrarySearch";
-import { soundCloudLabel, usePageSearch, type PageSearchFilter } from "../hooks/usePageSearch";
+import { soundCloudLabel, usePageSearch, userSearchRows, type PageSearchFilter } from "../hooks/usePageSearch";
 import { useSearchPageStore } from "../store/searchPageStore";
 import { useSearchHistoryStore } from "../store/searchHistoryStore";
 import RecommendedArtists from "./RecommendedArtists";
@@ -66,16 +65,18 @@ export default function SearchPage() {
   const activeFilter = query.trimStart().startsWith("@") ? "user" : filter;
   const search = usePageSearch(query, activeFilter, backend);
   const minQueryLength = activeFilter === "library" ? 2 : 1;
-  const foundUser = search.items.find(item => item.type === "user");
+  const people = usePageSearch(activeFilter === "all" ? query : "", "user", backend);
   const local = useLibrarySearch(deferredQuery, (activeFilter === "all" || activeFilter === "library") && deferredQuery.trim().length >= 2);
   const hasQuery = query.trim().length > 0;
   const results = useMemo(() => {
+    const users = userSearchRows(activeFilter === "user" ? search.items : people.items);
     const catalog = search.items.filter(item => item.type !== "user").map(displayItem);
-    if (filter === "library") return local;
-    if (filter !== "all") return catalog;
+    if (activeFilter === "library") return local;
+    if (activeFilter === "user") return users;
+    if (activeFilter !== "all") return catalog;
     const seen = new Set(local.map((item) => `${item._type}:${item.id}`));
-    return [...local, ...catalog.filter((item) => !seen.has(`${item._type}:${item.id}`))];
-  }, [search.items, local, filter]);
+    return [...users, ...local, ...catalog.filter((item) => !seen.has(`${item._type}:${item.id}`))];
+  }, [search.items, people.items, local, activeFilter]);
 
   const rememberQuery = useCallback((value: string) => {
     const title = value.trim();
@@ -104,6 +105,10 @@ export default function SearchPage() {
     input.current?.blur();
     rememberQuery(useSearchPageStore.getState().query);
     const type = item._type ?? item.type;
+    if (type === "user") {
+      navigate(`/user?${new URLSearchParams({ username: item.profile.username, backend: item.backend })}`);
+      return;
+    }
     addHistory({ id: item.id, type: type === "artist" ? "artist" : type === "album" ? "album" : "playlist", title: item.title ?? item.name, subtitle: item.artists, coverUrl: item.coverUrl, itemData: item });
     navigate(type === "artist"
       ? artistHref(item.id, item.name ?? item.title)
@@ -120,8 +125,8 @@ export default function SearchPage() {
     <section className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-bg-primary" style={{ paddingTop: "calc(var(--lane-safe-top, 0px) + 12px)", paddingBottom: "var(--lane-dock-h, 120px)", fontFamily: "var(--font-inter), sans-serif" }}>
       <header className="shrink-0 px-[16px] pb-[10px]">
         <h1 className="m-0 mb-[14px] text-[26px] font-bold text-text-primary">{t("common.search")}</h1>
-        <form data-liquid-glass="field" className="flex h-[48px] items-center gap-[10px] rounded-[12px] bg-bg-panel px-[12px]" role="search" onSubmit={(event) => { event.preventDefault(); rememberQuery(query); void search.runNow(); input.current?.blur(); }}>
-          {search.loading ? <span role="status" aria-label={t("common.loading")} className="h-[20px] w-[20px] shrink-0 animate-spin rounded-full border-2 border-text-secondary border-t-transparent" /> : <SearchLine size={21} className="shrink-0 text-text-secondary" />}
+        <form data-liquid-glass="field" className="flex h-[48px] items-center gap-[10px] rounded-[12px] bg-bg-panel px-[12px]" role="search" onSubmit={(event) => { event.preventDefault(); rememberQuery(query); void search.runNow(); if (activeFilter === "all") void people.runNow(); input.current?.blur(); }}>
+          {(search.loading || people.loading) ? <span role="status" aria-label={t("common.loading")} className="h-[20px] w-[20px] shrink-0 animate-spin rounded-full border-2 border-text-secondary border-t-transparent" /> : <SearchLine size={21} className="shrink-0 text-text-secondary" />}
           <input ref={input} type="search" enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label={t("common.search")} placeholder={t("search.placeholder")} value={query} onChange={(event) => setQuery(event.target.value)} className="min-w-0 flex-1 border-0 bg-transparent text-[16px] text-text-primary outline-none [&::-webkit-search-cancel-button]:hidden" />
           {hasQuery && <button type="button" aria-label={t("common.clear_search")} className="flex h-[36px] w-[36px] shrink-0 items-center justify-center border-0 bg-transparent text-text-secondary" onClick={() => { setQuery(""); input.current?.focus(); }}><CloseLine size={20} /></button>}
         </form>
@@ -147,21 +152,8 @@ export default function SearchPage() {
         {!hasQuery ? <div className="lane-vertical-scroll h-full overflow-y-auto">
           {historyCount > 0 && <SearchHistoryList onSelectQuery={(value) => { setQuery(value); rememberQuery(value); input.current?.blur(); }} onPlayTrack={play} onNavigateItem={open} onOpenArtist={rememberArtist} />}
           <RecommendedArtists />
-        </div> : query.trim().length < minQueryLength ? null : foundUser ? (
-          <button type="button" className="mx-4 box-border flex w-[calc(100%-2rem)] items-center gap-3 rounded-xl border-0 bg-bg-panel p-3 text-left text-text-primary"
-            onClick={() => {
-              rememberQuery(query);
-              input.current?.blur();
-              navigate(`/user?${new URLSearchParams({ username: foundUser.profile.username, backend: foundUser.backend })}`);
-            }}>
-            <UserAvatar user={foundUser.profile} size={44} />
-            <span className="min-w-0">
-              <strong className="block truncate">{foundUser.profile.displayName || foundUser.profile.username}</strong>
-              <span className="block truncate text-text-secondary">@{foundUser.profile.username}</span>
-            </span>
-          </button>
-        ) : <>
-          {results.length > 0 ? <SearchResultsList items={results} isArtistSearchFilter={filter === "artist"} isPlaylistSearchFilter={filter === "playlist"} onPlayFromSearch={play} onNavigateItem={open} onOpenArtist={rememberArtist} /> : search.loading ? <div role="status" className="flex h-full items-center justify-center gap-[10px] text-[14px] text-text-secondary"><span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-text-secondary border-t-transparent" />{t("common.loading")}</div> : <div className="flex h-full flex-col items-center justify-center gap-[12px] px-[24px] text-center text-text-secondary"><p>{search.error ? t("common.error_network") : t("common.no_results")}</p>{search.error && <Button variant="secondary" onClick={() => void search.runNow()}><SearchLine size={18} />{t("common.search")}</Button>}</div>}
+        </div> : query.trim().length < minQueryLength ? null : <>
+          {results.length > 0 ? <SearchResultsList items={results} isArtistSearchFilter={filter === "artist"} isPlaylistSearchFilter={filter === "playlist"} onPlayFromSearch={play} onNavigateItem={open} onOpenArtist={rememberArtist} /> : (search.loading || people.loading) ? <div role="status" className="flex h-full items-center justify-center gap-[10px] text-[14px] text-text-secondary"><span className="h-[18px] w-[18px] animate-spin rounded-full border-2 border-text-secondary border-t-transparent" />{t("common.loading")}</div> : <div className="flex h-full flex-col items-center justify-center gap-[12px] px-[24px] text-center text-text-secondary"><p>{search.error ? t("common.error_network") : t("common.no_results")}</p>{search.error && <Button variant="secondary" onClick={() => void search.runNow()}><SearchLine size={18} />{t("common.search")}</Button>}</div>}
         </>}
       </div>
     </section>
