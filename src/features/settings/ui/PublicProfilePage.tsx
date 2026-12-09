@@ -65,7 +65,13 @@ export default function PublicProfilePage() {
       if (!viewerOwner || viewerOwner.split(":")[0] !== backendOf(result)) return;
       try {
         const details = await api.getUserProfile(result.profile.id);
-        if (active && revision === socialRevision.current) setSocial(details);
+        if (active && revision === socialRevision.current && details.id === result.profile.id) {
+          if (viewerOwner !== `${backendOf(result)}:${details.id}` && (details.isPublic === false || details.privacy?.isPublic === false)) {
+            setShare(null); setUnavailable(true); setFailed(true);
+            return;
+          }
+          setSocial(details);
+        }
       } catch { if (active) setSocialFailed(true); }
     }).catch(cause => {
       if (!active) return;
@@ -132,7 +138,7 @@ export default function PublicProfilePage() {
       }
       const next = await api.getUserProfile(profile.id).catch(() => null);
       if (!stillCurrent()) return;
-      if (next?.isFollowing === desired) setSocial(next);
+      if (next?.id === profile.id && next.isFollowing === desired) setSocial(next);
       // A successful write can return a cached relationship snapshot (or no
       // body on a legacy worker). An older read must not roll back the write.
     } catch (error) {
@@ -141,10 +147,10 @@ export default function PublicProfilePage() {
       // commit the change before the response is lost or fails to serialize.
       const confirmed = await api.getUserProfile(profile.id).catch(() => null);
       if (stillCurrent()) {
-        if (confirmed?.isFollowing === desired) {
+        if (confirmed?.id === profile.id && confirmed.isFollowing === desired) {
           setSocial(confirmed);
         } else {
-          setSocial(confirmed?.isFollowing === previous ? confirmed : before);
+          setSocial(confirmed?.id === profile.id && confirmed.isFollowing === previous ? confirmed : before);
           const message = resolveApiErrorMessage(error, t, "settings.profile.follow_failed");
           if (error instanceof ApiError && error.requestId) showToast(message, "error", { requestId: error.requestId });
           else showToast(message, "error");
@@ -169,7 +175,9 @@ export default function PublicProfilePage() {
            </div>
           {profile.bio && <div className="lane-profile-bio has-bio"><span>{profile.bio}</span></div>}
            <ProfileStats followersCount={social?.followersCount ?? profile.followersCount}
-             listenedDurationMs={social?.listenedDurationMs ?? profile.listenedDurationMs} likedTracksCount={social?.likedTracksCount ?? profile.likedTracksCount} />
+             followingCount={social?.followingCount ?? profile.followingCount ?? null}
+             listenedDurationMs={social?.listenedDurationMs === undefined ? profile.listenedDurationMs : social.listenedDurationMs}
+             likedTracksCount={social?.likedTracksCount === undefined ? profile.likedTracksCount : social.likedTracksCount} />
            <div className="lane-profile-actions lane-public-profile-actions">
              {!own && <button type="button" className="lane-profile-button is-primary" disabled={following || !social || !sameBackend} onClick={() => void toggleFollow()}>{t(social?.isFollowing ? "settings.profile.unfollow" : "settings.profile.follow")}</button>}
            </div>

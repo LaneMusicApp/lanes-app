@@ -18,8 +18,8 @@ export interface SharedEntity {
     banner: string | null;
     artist: { id: string; name: string; coverUrl: string } | null;
     tracks: Track[];
-    followersCount?: number;
-    followingCount?: number;
+    followersCount?: number | null;
+    followingCount?: number | null;
     listenedDurationMs?: number | null;
     likedTracksCount?: number | null;
   };

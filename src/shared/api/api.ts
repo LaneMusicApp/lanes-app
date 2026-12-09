@@ -770,12 +770,12 @@ export const api = {
       { method: "DELETE" }, true, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
   },
   getShare(id: string): Promise<SharedEntity> {
-    return request(`/v1/public/shares/${encodeURIComponent(id)}`, undefined, true, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
+    return request(`/v1/public/shares/${encodeURIComponent(id)}`, { cache: "no-store" }, false, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
   },
   getPublicProfileByUsername(username: string, backend = getAuthSession()?.authBackend ?? "liner", exact = true): Promise<SharedEntity> {
     const params = new URLSearchParams({ username, backend });
     if (exact) params.set("exact", "1");
-    return request(`/v1/public/profile-by-username?${params}`, { cache: "no-store" }, true, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
+    return request(`/v1/public/profile-by-username?${params}`, { cache: "no-store" }, false, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
   },
   getPublicPlaylist(id: string): Promise<{ playlist: ApiUserPlaylist; items: ApiUserPlaylistItem[] }> {
     return request(`/v1/public/playlists/${encodeURIComponent(id)}`, undefined, true, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);

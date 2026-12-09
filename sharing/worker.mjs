@@ -128,6 +128,11 @@ async function publicProfile(env, entityId, byUsername = false) {
   if (typeof id !== "string" || !matches || (user.isPublic ?? user.privacy?.isPublic) !== true) error(404, "PROFILE_UNAVAILABLE", "Этот профиль приватный или недоступен.");
   const row = await requireDatabase(env).prepare("SELECT document_json FROM profile_customization WHERE owner=?").bind(JSON.stringify([backend, id])).first();
   const customization = normalizeProfile(row ? JSON.parse(row.document_json) : {});
+  const count = value => {
+    if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value))) return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number >= 0 ? number : null;
+  };
   // Explicit allowlist: never expose email, privacy settings or account credentials.
   return {
     id, authBackend: backend, username: typeof user.username === "string" ? user.username.slice(0, 200) : "",
@@ -136,9 +141,10 @@ async function publicProfile(env, entityId, byUsername = false) {
     avatarUrl: profileImage(user.avatarUrl, backend === "hyprr" ? NEW_ACCOUNT_ORIGIN : accountOrigin(env)), banner: customization.banner || null,
     artist: customization.artist || null,
     tracks: customization.tracks || [],
-    followersCount: Math.max(0, Number(user.followersCount) || 0),
-    listenedDurationMs: Number.isFinite(user.listenedDurationMs) ? Math.max(0, user.listenedDurationMs) : null,
-    likedTracksCount: Number.isFinite(user.likedTracksCount) ? Math.max(0, user.likedTracksCount) : null,
+    followersCount: count(user.followersCount),
+    followingCount: count(user.followingCount),
+    listenedDurationMs: count(user.listenedDurationMs),
+    likedTracksCount: count(user.likedTracksCount),
   };
 }
 async function findPublicProfile(env, backend, query, exact) {
@@ -311,6 +317,16 @@ async function readThumbnail(request, env, id) {
     const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
     return new Response(request.method === "HEAD" ? null : bytes, { headers: {
       "content-type": header.slice(5, header.indexOf(";")), "cache-control": "no-store", "x-content-type-options": "nosniff",
+    } });
+  }
+  // Profile avatars must remain live and revocable. Redirect public HTTPS
+  // images rather than relying on a paid image transformation or caching a
+  // previous owner's avatar. The profile's public status is checked above.
+  if (share.type === "profile") {
+    const avatar = safeImage(share.profile.avatarUrl);
+    if (!avatar) error(404, "NOT_FOUND", "Avatar is unavailable.");
+    return new Response(null, { status: 302, headers: {
+      "location": avatar, "cache-control": "no-store", "referrer-policy": "no-referrer",
     } });
   }
   const source = safeImage(share.snapshot.coverUrl);

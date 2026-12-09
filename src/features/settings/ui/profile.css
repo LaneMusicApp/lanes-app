@@ -59,7 +59,7 @@
 .lane-profile-stats > [role="button"]:hover dt,
 .lane-profile-stats > [role="button"]:focus-visible dt { color: var(--text-secondary); }
 .lane-profile-follow-actions .lane-profile-button { width: 100%; }
-.lane-public-profile .lane-profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lane-public-profile .lane-profile-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lane-public-profile-actions .lane-profile-button { flex: 1; width: 100%; }
 .lane-profile-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .lane-profile-links a { display: inline-flex; gap: 5px; align-items: center; color: var(--text-secondary); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { isArtistArtwork, latestReleaseArtwork } from "@/shared/media/artistArtwork";
 import { useEffect, useState } from "react";
 import { api, mediaUrl, toMaxQualityAvatarUrl, toClientTrack } from "@/shared/api";
 import type { Track } from "@/shared/types";
@@ -68,13 +69,17 @@ export function useArtist(id: string | null, expectedName: string | null = null,
         if (!active || !matches(artist)) return;
         const tracks = artist.tracks.map(toClientTrack);
         const credit = { id: artist.id, name: artist.name };
+        const releaseArtwork = latestReleaseArtwork([...artist.albums, ...artist.singles], artist.tracks);
+        const artistArtwork = artist.cover?.url;
         const formatted: ArtistPageData = {
           id: artist.id,
           title: nativeArtistName(artist.id, artist.name),
           monthlyListeners: artist.monthlyListeners,
           verified: Boolean(artist.verified),
           description: artist.bio?.trim() || "",
-          coverUrl: artist.cover ? toMaxQualityAvatarUrl(mediaUrl(artist.cover.url)) : "",
+          coverUrl: isArtistArtwork(artistArtwork)
+            ? toMaxQualityAvatarUrl(mediaUrl(artistArtwork))
+            : releaseArtwork ? mediaUrl(releaseArtwork) : "",
           geniusImageUrl: artist.geniusImageUrl ? mediaUrl(artist.geniusImageUrl) : undefined,
           geniusAka: artist.geniusAka,
           geniusUsername: artist.geniusUsername,
@@ -85,7 +90,7 @@ export function useArtist(id: string | null, expectedName: string | null = null,
             id: album.id,
             title: nativeTrackTitle(album.title, credit),
             coverUrl: album.cover ? mediaUrl(album.cover.url) : "",
-            ...(album.year ? { releaseDate: String(album.year) } : {}),
+            ...(album.releaseDate || album.year ? { releaseDate: album.releaseDate || String(album.year) } : {}),
             totalTracks: album.totalTracks ?? album.trackCount,
             explicit: album.explicit,
           })),
@@ -95,7 +100,7 @@ export function useArtist(id: string | null, expectedName: string | null = null,
             title: nativeTrackTitle(single.title, credit),
             coverUrl: single.cover ? mediaUrl(single.cover.url) : "",
             releaseType: single.releaseType,
-            ...(single.year ? { releaseDate: String(single.year) } : {}),
+            ...(single.releaseDate || single.year ? { releaseDate: single.releaseDate || String(single.year) } : {}),
             totalTracks: single.totalTracks ?? single.trackCount,
             explicit: single.explicit,
           })),
