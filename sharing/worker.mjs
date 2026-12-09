@@ -1,3 +1,4 @@
+import { followerCount } from "./profile-followers.mjs";
 import { profileLinkIds, splitProfileBio } from "./profile-links.mjs";
 import { profileCustomization, normalizeProfile } from "./profile-customization.mjs";
 import { integrationSession } from "./integration-sessions.mjs";
@@ -115,7 +116,7 @@ async function publicPlaylist(env, id) {
   if (!Array.isArray(list.items) || !list.items.some(item => item.id === id && item.isPublic === true)) error(404, "NOT_FOUND", "Playlist is no longer public.");
   return JSON.parse(row.document_json);
 }
-async function publicProfile(env, entityId, byUsername = false) {
+async function publicProfile(env, entityId, byUsername = false, includeFollowers = true) {
   const [backend, identifier] = entityId.split(":");
   let user;
   try {
@@ -127,7 +128,10 @@ async function publicProfile(env, entityId, byUsername = false) {
   const id = user?.id;
   const matches = byUsername ? user?.username?.toLowerCase() === identifier.toLowerCase() : id === identifier;
   if (typeof id !== "string" || !matches || (user.isPublic ?? user.privacy?.isPublic) !== true) error(404, "PROFILE_UNAVAILABLE", "Этот профиль приватный или недоступен.");
-  const row = await requireDatabase(env).prepare("SELECT document_json FROM profile_customization WHERE owner=?").bind(JSON.stringify([backend, id])).first();
+  const [row, followers] = await Promise.all([
+    requireDatabase(env).prepare("SELECT document_json FROM profile_customization WHERE owner=?").bind(JSON.stringify([backend, id])).first(),
+    includeFollowers ? accountRequest(env, `/v1/users/${encodeURIComponent(id)}/followers`, undefined, backend === "hyprr" ? NEW_ACCOUNT_ORIGIN : accountOrigin(env)).catch(() => null) : null,
+  ]);
   const customization = normalizeProfile(row ? JSON.parse(row.document_json) : {});
   const count = value => {
     if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value))) return null;
@@ -138,11 +142,11 @@ async function publicProfile(env, entityId, byUsername = false) {
   return {
     id, authBackend: backend, username: typeof user.username === "string" ? user.username.slice(0, 200) : "",
     displayName: typeof user.displayName === "string" ? user.displayName.slice(0, 300) : "",
-    bio: typeof user.bio === "string" ? user.bio.slice(0, 280) : "",
+    bio: typeof user.bio === "string" ? user.bio : "",
     avatarUrl: profileImage(user.avatarUrl, backend === "hyprr" ? NEW_ACCOUNT_ORIGIN : accountOrigin(env)), banner: customization.banner || null,
     artist: customization.artist || null,
     tracks: customization.tracks || [],
-    followersCount: count(user.followersCount),
+    followersCount: followerCount(followers, count(user.followersCount)),
     followingCount: count(user.followingCount),
     listenedDurationMs: count(user.listenedDurationMs),
     likedTracksCount: count(user.likedTracksCount),
@@ -280,13 +284,13 @@ async function readPlaylistArtwork(request, env, id) {
     "cache-control": "public, max-age=60",
   } });
 }
-async function loadShare(env, id) {
+async function loadShare(env, id, includeFollowers = true) {
   const row = await requireDatabase(env).prepare("SELECT * FROM shared_links WHERE id=?").bind(id).first();
   if (!row) error(404, "NOT_FOUND", "Link is unavailable.");
   let snapshot = JSON.parse(row.snapshot_json);
   let profile;
   if (row.entity_type === "profile") {
-    profile = await publicProfile(env, row.entity_id);
+    profile = await publicProfile(env, row.entity_id, false, includeFollowers);
     snapshot = profileSnapshot(profile);
   }
   if (row.entity_type === "playlist" && isUserPlaylist(row.entity_id)) {
@@ -303,16 +307,27 @@ async function profileBioPreviews(env, share) {
   let timer;
   const pending = Promise.all(ids.map(async id => {
     try {
-      const linked = id === share.id ? share : await loadShare(env, id);
+      const linked = id === share.id ? share : await loadShare(env, id, false);
       if (linked.type === "profile" && linked.profile) {
         const { displayName, username, avatarUrl } = linked.profile;
-        previews.set(id, { displayName, username, avatarUrl: Boolean(avatarUrl) });
+        previews.set(id, { type: "profile", entityId: linked.entityId, displayName, username, avatarUrl: Boolean(avatarUrl) });
+      } else if (linked.type !== "profile" && linked.snapshot?.title) {
+        previews.set(id, { type: linked.type, entityId: linked.entityId, displayName: linked.snapshot.title, subtitle: linked.snapshot.subtitle, coverUrl: safeImage(linked.snapshot.coverUrl || linked.snapshot.artistAvatarUrl) });
       }
     } catch { /* Leave unavailable links as ordinary URLs. */ }
   }));
   try { await Promise.race([pending, new Promise(resolve => { timer = setTimeout(resolve, 3000); })]); }
   finally { clearTimeout(timer); }
   return previews;
+}
+async function withBioPreviews(env, share) {
+  const previews = await profileBioPreviews(env, share);
+  return { ...share, bioPreviews: Array.from(previews, ([id, preview]) => ({
+    id, type: preview.type, entityId: preview.entityId,
+    snapshot: { title: preview.displayName || preview.username || "Lane", subtitle: preview.subtitle, coverUrl: preview.coverUrl },
+    ...(preview.type === "profile" ? { profile: { displayName: preview.displayName, username: preview.username,
+      avatarUrl: preview.avatarUrl ? `${PUBLIC_ORIGIN}/thumb/${encodeURIComponent(id)}.jpg` : "" } } : {}),
+  })) };
 }
 async function readShare(request, env, id, html) {
   let share;
@@ -324,7 +339,8 @@ async function readShare(request, env, id, html) {
       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     } });
   }
-  if (!html) return request.method === "HEAD" ? new Response(null, { headers: { "cache-control": "no-store" } }) : json(share);
+  if (!html) return request.method === "HEAD" ? new Response(null, { headers: { "cache-control": "no-store" } })
+    : json(share.type === "profile" && new URL(request.url).searchParams.get("bioPreviews") === "1" ? await withBioPreviews(env, share) : share);
   const previews = request.method !== "HEAD" && share.type === "profile" ? await profileBioPreviews(env, share) : undefined;
   return new Response(request.method === "HEAD" ? null : (share.type === "profile" ? renderProfilePage(share, PUBLIC_ORIGIN, previews) : renderSharePage(share, PUBLIC_ORIGIN)), { headers: {
     "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
@@ -332,7 +348,7 @@ async function readShare(request, env, id, html) {
   } });
 }
 async function readThumbnail(request, env, id) {
-  const share = await loadShare(env, id);
+  const share = await loadShare(env, id, false);
   if (share.type === "profile" && share.profile.avatarUrl.startsWith("data:")) {
     const [header, base64] = share.profile.avatarUrl.split(",");
     const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
@@ -373,7 +389,8 @@ async function handle(request, env) {
     if (!["liner", "hyprr"].includes(backend) || !/^[\p{L}\p{N}_. -]{1,64}$/u.test(username)) error(404, "PROFILE_UNAVAILABLE", "Profile unavailable.");
     await initializeDatabase(env);
     const profile = await findPublicProfile(env, backend, username, url.searchParams.get("exact") === "1");
-    return json({ id: profile.id, type: "profile", entityId: `${backend}:${profile.id}`, snapshot: profileSnapshot(profile), sender: { username: profile.username, displayName: profile.displayName }, profile });
+    const share = { id: profile.id, type: "profile", entityId: `${backend}:${profile.id}`, snapshot: profileSnapshot(profile), sender: { username: profile.username, displayName: profile.displayName }, profile };
+    return json(url.searchParams.get("bioPreviews") === "1" ? await withBioPreviews(env, share) : share);
   }
   if (/^\/v1\/track-comments(?:\/|$)/.test(url.pathname)) {
     const match = url.pathname.match(/^\/v1\/track-comments\/([A-Za-z0-9_:-]{1,68})(?:\/(\d{1,16})(?:\/(photo|profile|avatar))?)?$/);
