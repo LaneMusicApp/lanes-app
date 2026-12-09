@@ -2,9 +2,6 @@ name: Android Legacy (7–12)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [.github/workflows/android-legacy.yml]
 
 permissions:
   contents: read
@@ -123,10 +120,10 @@ jobs:
           API: ${{ matrix.api }}
         run: |
           set -euo pipefail
-          sudo chmod 666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
           image="system-images;android-$API;google_apis;x86_64"
           sdkmanager "$image"
-          echo no | avdmanager create avd --force --name lane-test --package "$image"
+          printf 'no\n' | avdmanager create avd --force --name lane-test --package "$image"
           nohup emulator -avd lane-test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 240 adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
