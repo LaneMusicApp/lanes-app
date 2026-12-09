@@ -56,12 +56,12 @@ it("resolves more than six unique links and plays a track preview without openin
   expect(mocks.playTrack).toHaveBeenCalledWith(track, [track], track.artists, track.coverUrl);
 });
 
-it("renders editable previews without nested interactive links", async () => {
+it("navigates to a profile when an inline preview is activated", async () => {
   mocks.getShare.mockResolvedValue({ id, type: "profile", profile: { displayName: "Alice", username: "alice" } });
-  await act(async () => root.render(<MemoryRouter><button><ProfileBio bio={url} editable /></button></MemoryRouter>));
+  await act(async () => root.render(<MemoryRouter><ProfileBio bio={url} /></MemoryRouter>));
   expect(container.querySelector(".lane-bio-account")?.textContent).toBe("Alice");
-  expect(container.querySelector("a")).toBeNull();
-  expect(container.querySelectorAll("button")).toHaveLength(1);
+  expect(container.querySelector("a")?.getAttribute("href")).toBe(`/user?share=${id}`);
+  expect(container.querySelector("button a")).toBeNull();
 });
 
 it("never displays the raw URL while a preview is pending", async () => {

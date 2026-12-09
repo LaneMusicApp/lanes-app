@@ -16,7 +16,7 @@ export function hasProfileBioLinks(bio: string): boolean {
   return splitProfileBio(bio).some(part => part.type === "link");
 }
 
-export default function ProfileBio({ bio, editable = false, initialPreviews }: { bio: string; editable?: boolean; initialPreviews?: BioLinkPreview[] }) {
+export default function ProfileBio({ bio, initialPreviews }: { bio: string; initialPreviews?: BioLinkPreview[] }) {
   const { t } = useTranslation();
   const parts = useMemo(() => splitProfileBio(bio), [bio]);
   const prepared = useMemo(() => new Map((initialPreviews ?? []).map(item => [item.id, item])), [initialPreviews]);
@@ -63,9 +63,7 @@ export default function ProfileBio({ bio, editable = false, initialPreviews }: {
     const share = prepared.get(part.id) ?? (state.bio === bio ? state.links[part.id] : undefined);
     // Do not flash a long URL before the preview request completes.
     if (share === undefined) return <span key={index} className="lane-bio-account lane-bio-pending" aria-label={t("common.loading")}><span className="lane-bio-placeholder-art" /><span className="lane-bio-placeholder-name" /></span>;
-    if (share === null) return editable
-      ? <span key={index} className="lane-bio-link">{part.url}</span>
-      : <a key={index} className="lane-bio-link" href={part.url} target="_blank" rel="noopener noreferrer">{part.url}</a>;
+    if (share === null) return <a key={index} className="lane-bio-link" href={part.url} target="_blank" rel="noopener noreferrer">{part.url}</a>;
     const profile = share.profile;
     const name = profile
       ? profile.displayName?.trim() || profile.username?.trim() || "Lane"
@@ -78,7 +76,6 @@ export default function ProfileBio({ bio, editable = false, initialPreviews }: {
         : <span aria-hidden="true" className="lane-bio-track-art">♪</span>}
       <span className="lane-bio-account-name">{name}</span>
     </>;
-    if (editable) return <span key={index} className="lane-bio-account" title={title}>{content}</span>;
     if (share.type === "track") return <button key={index} type="button" className="lane-bio-account" title={title} aria-label={`${t("common.play")}: ${name}`} onClick={() => void play(share)}>{content}</button>;
     const href = share.type === "profile" ? `/user?share=${encodeURIComponent(part.id)}`
       : share.type === "artist" ? artistHref(share.entityId, name)
