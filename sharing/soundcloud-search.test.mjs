@@ -8,6 +8,7 @@ test("SoundCloud search relay validates arguments, uses fixed upstream and cache
     const target = new URL(input);
     calls.push(target);
     assert.equal(new Headers(init.headers).get("authorization"), null);
+    if (target.hostname === "soundcloud.com" && target.pathname === "/") return new Response(null, { status: 302, headers: { location: "/discover" } });
     if (target.hostname === "soundcloud.com") return new Response('<script src="https://a-v2.sndcdn.com/assets/test.js"></script>');
     if (target.hostname === "a-v2.sndcdn.com") return new Response('client_id:"0123456789abcdefghijABCDEFGHIJKL"');
     assert.equal(target.origin, "https://api-v2.soundcloud.com");
@@ -25,6 +26,17 @@ test("SoundCloud search relay validates arguments, uses fixed upstream and cache
   assert.deepEqual(await res.json(), { collection: [{ id: 1 }, { id: 2 }] });
   assert.equal(res.headers.get("access-control-allow-origin"), "*");
   assert.equal((await search()).status, 200);
-  assert.equal(calls.filter(target => target.hostname === "soundcloud.com").length, 1);
+  assert.equal(calls.filter(target => target.hostname === "soundcloud.com").length, 2);
   assert.equal(calls.filter(target => target.hostname === "api-v2.soundcloud.com").length, 2);
+});
+
+
+test("SoundCloud relay rejects redirects to other origins and returns only a bounded diagnostic stage", async t => {
+  const { searchSoundCloud } = await import("./soundcloud-search.mjs?redirect-test");
+  const fetch = mock.method(globalThis, "fetch", async () => new Response(null, { status: 302, headers: { location: "https://example.test/" } }));
+  t.after(() => fetch.mock.restore());
+  const res = await searchSoundCloud(new Request(url + "?q=nightmare&limit=2"));
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { code: "SOUNDCLOUD_UNAVAILABLE", stage: "homepage_redirect" });
+  assert.equal(fetch.mock.callCount(), 1);
 });
