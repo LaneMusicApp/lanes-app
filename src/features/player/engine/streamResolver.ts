@@ -1,3 +1,4 @@
+import { recordPlaybackDiagnostic } from "@/shared/media/playbackDiagnostics";
 import { PlaybackRateLimitError } from "@/shared/media/playbackRateLimit";
 import { getAuthSession } from "@/shared/api/auth-session";
 import { resolveDirectAudioStream, toVideoId, type InnertubeProfile } from "@/shared/media/innertube";
@@ -37,21 +38,30 @@ function isLossless(stream: PlaybackStream): boolean {
 
 async function resolveYoutubeStandIn(track: PlayableTrack, signal?: AbortSignal, quality: AudioQuality = "high"): Promise<PlaybackStream> {
   const videoId = await findYoutubeStandIn(track, signal);
-  if (!videoId) throw new Error("No matching YouTube track found");
+  if (!videoId) {
+    recordPlaybackDiagnostic("youtube", "resolve", "unavailable");
+    throw new Error("No matching YouTube track found");
+  }
   log("cyan", "playback", `playing youtube stand-in ${videoId} for "${track.title}"`);
   return fromInnertubeStream(await resolveDirectAudioStream(videoId, { signal, ...audioOptions(quality) }));
 }
 
 async function resolveSoundCloud(track: PlayableTrack, signal?: AbortSignal, quality: AudioQuality = "high"): Promise<PlaybackStream> {
   try {
-    return fromSoundCloudStream(await resolveSoundCloudStream(track.id, { signal }));
+    const stream = fromSoundCloudStream(await resolveSoundCloudStream(track.id, { signal }));
+    recordPlaybackDiagnostic("soundcloud", "resolve", "ok");
+    return stream;
   } catch (soundCloudError) {
+    if (!isAbortError(soundCloudError, signal)) recordPlaybackDiagnostic("soundcloud", "resolve", "failed", soundCloudError);
     if (soundCloudError instanceof PlaybackRateLimitError || isAbortError(soundCloudError, signal)) throw soundCloudError;
     log("yellow", "playback", `soundcloud resolution failed, searching youtube: ${String(soundCloudError)}`);
     try {
-      return await resolveYoutubeStandIn(track, signal, quality);
+      const stream = await resolveYoutubeStandIn(track, signal, quality);
+      recordPlaybackDiagnostic("youtube", "resolve", "ok");
+      return stream;
     } catch (standInError) {
       if (isAbortError(standInError, signal)) throw standInError;
+      recordPlaybackDiagnostic("youtube", "resolve", "failed", standInError);
       throw soundCloudError;
     }
   }
@@ -64,17 +74,24 @@ async function withSoundCloudFallback(
   signal?: AbortSignal,
 ): Promise<PlaybackStream> {
   try {
-    return await primary();
+    const stream = await primary();
+    recordPlaybackDiagnostic("youtube", "resolve", "ok");
+    return stream;
   } catch (youtubeError) {
+    if (!isAbortError(youtubeError, signal)) recordPlaybackDiagnostic("youtube", "resolve", "failed", youtubeError);
     if (youtubeError instanceof PlaybackRateLimitError || isAbortError(youtubeError, signal)) throw youtubeError;
     try {
       const scId = await findSoundCloudStandIn(track, signal);
       if (scId) {
         log("cyan", "playback", `youtube failed, playing soundcloud stand-in ${scId} for "${track.title}"`);
-        return fromSoundCloudStream(await resolveSoundCloudStream(scId, { signal }));
+        const stream = fromSoundCloudStream(await resolveSoundCloudStream(scId, { signal }));
+        recordPlaybackDiagnostic("soundcloud", "resolve", "ok");
+        return stream;
       }
+      recordPlaybackDiagnostic("soundcloud", "resolve", "unavailable");
     } catch (scError) {
       if (isAbortError(scError, signal)) throw scError;
+      recordPlaybackDiagnostic("soundcloud", "resolve", "failed", scError);
       log("yellow", "playback", `soundcloud fallback failed: ${String(scError)}`);
     }
     throw youtubeError;

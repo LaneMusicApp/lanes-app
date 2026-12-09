@@ -1,3 +1,4 @@
+import { recordPlaybackDiagnostic } from "@/shared/media/playbackDiagnostics";
 import { recordTvPlaybackFailure, resetTvPlaybackBackoff, tvPlaybackDelay } from "./tvPlaybackBackoff";
 import { PlaybackRateLimitError, recordPlaybackRateLimit, requirePlaybackProvider } from "@/shared/media/playbackRateLimit";
 import { rememberStreamUserAgent, setStreamUserAgent } from "@/shared/platform/native";
@@ -97,9 +98,12 @@ async function assertStreamReachable(url: string, contentLength: number | undefi
   for (const candidate of streamHostCandidates(url)) {
     try {
       await probeStream(candidate, contentLength, signal);
+      recordPlaybackDiagnostic("youtube", "probe", "ok");
       return candidate;
     } catch (error) {
-      if (signal?.aborted || error instanceof PlaybackRateLimitError) throw error;
+      if (signal?.aborted) throw error;
+      recordPlaybackDiagnostic("youtube", "probe", "failed", error);
+      if (error instanceof PlaybackRateLimitError) throw error;
       lastError = error;
       // a 403 means the URL itself is refused: other nodes won't change that
       if (error instanceof InnertubeError && error.status === 403) throw error;

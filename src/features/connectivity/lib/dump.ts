@@ -2,6 +2,7 @@ import type { MainNetResult } from "../../../../electron/netdiag";
 import type { DiagCheck } from "./diagnostics";
 import type { FailureEntry } from "../store/connectivityStore";
 import { APP_VERSION } from "@/shared/config/version";
+import { getPlaybackDiagnostics, type PlaybackDiagnostic } from "@/shared/media/playbackDiagnostics";
 
 export interface OfflineDump {
   generatedAt: string;
@@ -17,6 +18,7 @@ export interface OfflineDump {
   checks: DiagCheck[];
   failures: FailureEntry[];
   machine: MainNetResult | null;
+  playback: PlaybackDiagnostic[];
 }
 
 // everything support needs and nothing they don't: routes and timings,
@@ -44,11 +46,12 @@ export function buildOfflineDump(input: {
     checks: input.checks,
     failures: input.failures,
     machine: input.main,
+    playback: getPlaybackDiagnostics(),
   };
 }
 
 export function dumpFilename(dump: OfflineDump): string {
-  return `liner-offline-dump-${dump.generatedAt.replace(/[:.]/g, "-")}.json`;
+  return `lane-offline-dump-${dump.generatedAt.replace(/[:.]/g, "-")}.json`;
 }
 
 export interface SaveDumpResult {

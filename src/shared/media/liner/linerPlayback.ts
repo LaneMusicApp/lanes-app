@@ -1,3 +1,4 @@
+import { recordPlaybackDiagnostic } from "@/shared/media/playbackDiagnostics";
 import { diag } from "@/shared/platform/diag";
 import { isNativeApp, nativeResponseTiming } from "@/shared/platform/native";
 import { recordPlaybackRateLimit } from "@/shared/media/playbackRateLimit";
@@ -52,12 +53,14 @@ export async function resolveLinerStream(videoId: string, signal?: AbortSignal):
     const dateHeader = res.headers.get("date");
     if (dateHeader) syncServerTime(dateHeader);
     if (res.status === 204) {
+      recordPlaybackDiagnostic("lane", "resolve", "unavailable", undefined, undefined, res.status);
       pausedUntil = Date.now() + UNAVAILABLE_BACKOFF_MS;
       return null;
     }
     if (res.ok) {
       consecutiveMisses = 0;
       const stream = (await res.json()) as LinerAudioStream;
+      recordPlaybackDiagnostic("lane", "resolve", "ok", undefined, undefined, res.status);
       if (isNativeApp()) {
         const server = (res.headers.get("server-timing") ?? "").split(",")
           .map(item => /^\s*([\w-]+)\s*;\s*dur=([\d.]+)/i.exec(item))
@@ -75,6 +78,7 @@ export async function resolveLinerStream(videoId: string, signal?: AbortSignal):
 
     const body = (await res.json().catch(() => ({}))) as { code?: string; retryAfterSeconds?: number };
     if (res.status === 404 && body.code === "PLAYBACK_NOT_FOUND") {
+      recordPlaybackDiagnostic("lane", "resolve", "unavailable", undefined, undefined, res.status);
       missingTracks.delete(videoId);
       missingTracks.set(videoId, Date.now() + UNAVAILABLE_BACKOFF_MS);
       if (missingTracks.size > 256) missingTracks.delete(missingTracks.keys().next().value!);
@@ -86,6 +90,7 @@ export async function resolveLinerStream(videoId: string, signal?: AbortSignal):
       }
       return null;
     }
+    recordPlaybackDiagnostic("lane", "resolve", "failed", undefined, undefined, res.status);
     if (res.status === 429) {
       const limited = recordPlaybackRateLimit(res, "liner", Math.max(1, body.retryAfterSeconds ?? 60) * 1000);
       pause(Math.max(0, limited.retryAt - Date.now()), "rate limited");
@@ -94,6 +99,7 @@ export async function resolveLinerStream(videoId: string, signal?: AbortSignal):
     return null;
   } catch (error) {
     if (isAbortError(error, signal) && signal?.aborted) throw error;
+    recordPlaybackDiagnostic("lane", "resolve", "failed", error);
     pause(30_000, "network failure");
     log("yellow", "playback", `liner audio lookup failed, using youtube: ${String(error)}`);
     return null;
