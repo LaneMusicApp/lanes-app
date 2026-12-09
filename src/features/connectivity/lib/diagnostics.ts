@@ -1,9 +1,8 @@
-import { getApiBaseUrl } from "@/shared/api/baseUrl";
+import { getApiBaseUrlForAuthBackend } from "@/shared/api/baseUrl";
+import { getAuthSession } from "@/shared/api/auth-session";
 import type { MainNetResult } from "../../../../electron/netdiag";
 import { SHARE_BASE_URL } from "@/shared/utils/share";
 
-// Import the standalone URL resolver to avoid an import cycle through the API barrel.
-const API_BASE = getApiBaseUrl();
 const COVERS_BASE =
   (import.meta.env.VITE_COVERS_PROXY_URL as string | undefined)?.replace(/\/+$/, "") ||
   "https://covers.tryliner.fun";
@@ -11,11 +10,9 @@ const COVERS_BASE =
 const CHECK_TIMEOUT_MS = 8000;
 
 // real origins probed, reused for the dump file metadata
-export const DIAG_ENDPOINTS = {
-  api: API_BASE,
-  covers: COVERS_BASE,
-  link: SHARE_BASE_URL,
-};
+export function getDiagnosticEndpoints(apiBase = getApiBaseUrlForAuthBackend(getAuthSession()?.authBackend)) {
+  return { api: apiBase, covers: COVERS_BASE, link: SHARE_BASE_URL };
+}
 
 export type CheckStatus = "ok" | "fail" | "skip";
 
@@ -30,6 +27,7 @@ export interface DiagCheck {
 export interface DiagnosticsResult {
   checks: DiagCheck[];
   main: MainNetResult | null;
+  endpoints: ReturnType<typeof getDiagnosticEndpoints>;
 }
 
 function hostOf(url: string): string {
@@ -52,10 +50,10 @@ async function timedFetch(url: string, init?: RequestInit): Promise<DiagCheck> {
   try {
     const res = await fetch(url, { ...init, signal: controller.signal });
     const ms = Math.round(performance.now() - start);
-    if (!res.ok) return { id: "api", status: "fail", detail: `HTTP ${res.status}`, latencyMs: ms };
-    return { id: "api", status: "ok", detail: `HTTP ${res.status}`, latencyMs: ms };
+    if (!res.ok) return { id: "api", host: hostOf(url), status: "fail", detail: `HTTP ${res.status}`, latencyMs: ms };
+    return { id: "api", host: hostOf(url), status: "ok", detail: `HTTP ${res.status}`, latencyMs: ms };
   } catch (err) {
-    return { id: "api", status: "fail", detail: shortError(err) };
+    return { id: "api", host: hostOf(url), status: "fail", detail: shortError(err) };
   } finally {
     clearTimeout(timer);
   }
@@ -64,7 +62,8 @@ async function timedFetch(url: string, init?: RequestInit): Promise<DiagCheck> {
 // runs every connectivity probe: browser state, http reachability per backend,
 // then real dns + tcp from the user machine via the electron bridge.
 // never throws, every probe degrades to fail/skip with a reason.
-export async function runAllChecks(): Promise<DiagnosticsResult> {
+export async function runAllChecks(apiBase?: string): Promise<DiagnosticsResult> {
+  const endpoints = getDiagnosticEndpoints(apiBase);
   const checks: DiagCheck[] = [];
 
   checks.push(
@@ -73,30 +72,32 @@ export async function runAllChecks(): Promise<DiagnosticsResult> {
       : { id: "device", status: "fail", detail: "os reports offline" },
   );
 
-  checks.push(await timedFetch(`${API_BASE}/health`));
-
   const ping = async (id: DiagCheck["id"], url: string): Promise<DiagCheck> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
     const start = performance.now();
     try {
       // opaque ping, no cors needed, resolving at all means reachable
-      await fetch(url, { mode: "no-cors", signal: controller.signal });
-      return { id, status: "ok", latencyMs: Math.round(performance.now() - start) };
+      const response = await fetch(url, { method: "HEAD", mode: "no-cors", credentials: "omit", signal: controller.signal });
+      return { id, host: hostOf(url), status: "ok", ...(response.type !== "opaque" ? { detail: `HTTP ${response.status}` } : {}), latencyMs: Math.round(performance.now() - start) };
     } catch (err) {
-      return { id, status: "fail", detail: shortError(err) };
+      return { id, host: hostOf(url), status: "fail", detail: shortError(err) };
     } finally {
       clearTimeout(timer);
     }
   };
-  if (typeof window !== "undefined" && window.linerElectron?.diagnoseNetwork) {
-    checks.push({ id: "covers", status: "ok" });
-  } else {
-    checks.push(await ping("covers", COVERS_BASE));
-  }
-  checks.push(await ping("link", `${SHARE_BASE_URL}/health`));
+  // Run independent probes concurrently, and never report an untested endpoint as OK.
+  const api = timedFetch(`${endpoints.api}/health`, { cache: "no-store" });
+  const covers = ping("covers", endpoints.covers);
+  const link = endpoints.link === endpoints.api
+    ? api.then(check => ({ ...check, id: "link" as const }))
+    : ping("link", `${endpoints.link}/health`);
+  // These probes only establish network reachability, not availability of a particular track.
+  const youtube = ping("control", "https://music.youtube.com/");
+  const soundcloud = ping("control", "https://soundcloud.com/");
+  checks.push(...await Promise.all([api, covers, link, youtube, soundcloud]));
 
-  const hosts = [API_BASE, COVERS_BASE, SHARE_BASE_URL].map(hostOf);
+  const hosts = [...new Set(Object.values(endpoints).map(hostOf))];
   let main: MainNetResult | null = null;
   try {
     const bridge = typeof window !== "undefined" ? window.linerElectron?.diagnoseNetwork : undefined;
@@ -163,5 +164,5 @@ export async function runAllChecks(): Promise<DiagnosticsResult> {
     checks.push({ id: "main", status: "fail", detail: shortError(err) });
   }
 
-  return { checks, main };
+  return { checks, main, endpoints };
 }

@@ -1,3 +1,4 @@
+import { diagnosticProvider, recordPlaybackDiagnostic } from "@/shared/media/playbackDiagnostics";
 import { playbackPrefetchDelay, PlaybackRateLimitError } from "@/shared/media/playbackRateLimit";
 import { prefetchInOrder } from "@/shared/utils/prefetchInOrder";
 import { downloadsDb } from "@/shared/storage/downloadsDb";
@@ -47,6 +48,7 @@ export class PlayerRuntime {
   private stallStartTime: number | null = null;
   private loadStartTime = 0;
   private diagnosedPlayingEpoch = -1;
+  private reportedPlayingEpoch = -1;
   private nativePlayingTrackId: string | null = null;
   private ttfbMs = 0;
   private activePlayPromise: Promise<void> | null = null;
@@ -64,6 +66,7 @@ export class PlayerRuntime {
   private nativeStreams = new Map<string, PlaybackStream>();
   private backgroundCacheAbortController: AbortController | null = null;
   private currentSessionExpiresAt: number | null = null;
+  private currentStreamSource: PlaybackStream["source"];
   private recoveryAttempts = 0;
   // after a recovery, the retry budget only refills once playback gets past this
   // position: a "playing" event alone is not proof (a bad frame further on would
@@ -104,6 +107,7 @@ export class PlayerRuntime {
         this.nativePlayingTrackId = snapshot.playing ? trackId : null;
         this.attachedTrackId = trackId;
         this.currentSessionExpiresAt = queued?.expiry.get(trackId) ?? null;
+        this.currentStreamSource = prepared?.source;
         this.recoveryAttempts = 0;
         this.recoveryHoldUntilMs = null;
         return import("./playerEngine").then(({ playerEngine }) => {
@@ -399,6 +403,10 @@ export class PlayerRuntime {
       if (this.isResetting || audioEl !== this.audio) return;
       this.nativePlayingTrackId = isAndroidApp() ? this.currentTrackId : null;
       log("green", "audio", "playing");
+      if (this.currentTrackId && this.attachedTrackId === this.currentTrackId && this.reportedPlayingEpoch !== this.loadEpoch) {
+        this.reportedPlayingEpoch = this.loadEpoch;
+        recordPlaybackDiagnostic(this.activeBlobUrl ? "cache" : diagnosticProvider(this.currentStreamSource), "start", "ok");
+      }
       if (isNativeApp() && this.diagnosedPlayingEpoch !== this.loadEpoch && this.currentTrackId) {
         this.diagnosedPlayingEpoch = this.loadEpoch;
         diag(`audio timing: native playing event after ${Math.round(performance.now() - this.loadStartTime)}ms track=${this.currentTrackId}`);
@@ -442,6 +450,7 @@ export class PlayerRuntime {
 
       const message = audioEl.error?.message || "Audio playback error";
       const code = audioEl.error?.code;
+      recordPlaybackDiagnostic(this.activeBlobUrl ? "cache" : diagnosticProvider(this.currentStreamSource), "media", "failed", message, code);
       console.error("[AudioElementError]", this.currentTrackId, code, message, audioEl.src);
       log("red", "audio", `error (code ${code}): ${message}`);
 
@@ -852,6 +861,9 @@ export class PlayerRuntime {
     startPositionMs: number = 0,
     bypassCache: boolean = false,
   ) {
+    const avoidInvidious = bypassCache && this.currentTrackId === track.id && this.currentStreamSource === "invidious";
+    const preferDirect = bypassCache && this.currentTrackId === track.id && this.currentStreamSource === "liner";
+    this.currentStreamSource = undefined;
     this.cancelFade();
     this.pendingStartPositionMs = startPositionMs;
     const epoch = ++this.loadEpoch;
@@ -878,6 +890,7 @@ export class PlayerRuntime {
     this.nativePlayingTrackId = null;
     this.loadStartTime = performance.now();
     this.diagnosedPlayingEpoch = -1;
+    this.reportedPlayingEpoch = -1;
     this.updateMediaSessionMetadata(track);
 
     store.setStatus("loading", null);
@@ -957,11 +970,11 @@ export class PlayerRuntime {
 
       const prepared = this.nativeStreams.get(track.id);
       this.nativeStreams.delete(track.id);
-      const preparedValid = Boolean(prepared && (prepared.expiresAtMs == null || prepared.expiresAtMs > Date.now() + NATIVE_STREAM_MARGIN_MS));
+      const preparedValid = Boolean(!bypassCache && prepared && (prepared.expiresAtMs == null || prepared.expiresAtMs > Date.now() + NATIVE_STREAM_MARGIN_MS));
       const resolveStartedAt = performance.now();
       const stream = preparedValid
         ? prepared!
-        : await resolvePlaybackStream(track, controller.signal, usePlayerStore.getState().audioQuality);
+        : await resolvePlaybackStream(track, controller.signal, usePlayerStore.getState().audioQuality, preferDirect, avoidInvidious);
       this.ttfbMs = Math.round(performance.now() - this.loadStartTime);
       if (isNativeApp()) diag(`audio timing: stream-resolve=${Math.round(performance.now() - resolveStartedAt)}ms prepared=${preparedValid ? 1 : 0}`);
 
@@ -974,6 +987,7 @@ export class PlayerRuntime {
       const streamCodec = stream.codec;
       const streamBitrate = stream.bitrate;
       this.currentSessionExpiresAt = stream.expiresAtMs;
+      this.currentStreamSource = stream.source;
       log("cyan", "playback", `resolved stream for ${track.title}`);
       const playable = stream;
       const url = playable.blob ? URL.createObjectURL(playable.blob) : playable.url!;
@@ -1048,6 +1062,7 @@ export class PlayerRuntime {
         return;
       }
 
+      recordPlaybackDiagnostic(this.attachedTrackId === track.id && this.activeBlobUrl && !this.currentStreamSource ? "cache" : diagnosticProvider(this.currentStreamSource), "start", "failed", error);
       if (error instanceof DOMException && error.name === "NotAllowedError") {
         log("yellow", "playback", "autoplay blocked — waiting for user gesture");
         usePlayerStore.getState().setStatus("paused");

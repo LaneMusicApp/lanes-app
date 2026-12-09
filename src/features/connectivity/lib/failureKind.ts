@@ -17,14 +17,16 @@ export function isServerOutage(checks: { id: string; detail?: string }[]): boole
 
 /** A reachable device with several unrelated Lane origins blocked often means ISP filtering. */
 export function isLikelyNetworkRestriction(
-  checks: { id: string; status: string }[],
+  checks: { id: string; status: string; host?: string }[],
 ): boolean {
   const deviceOnline = checks.some((check) => check.id === "device" && check.status === "ok");
   const apiBlocked = checks.some((check) => check.id === "api" && check.status === "fail");
-  const otherOriginsBlocked = ["covers", "link"].filter((id) =>
-    checks.some((check) => check.id === id && check.status === "fail"),
-  ).length;
-  return deviceOnline && apiBlocked && otherOriginsBlocked === 2;
+  const apiHost = checks.find(check => check.id === "api")?.host;
+  const otherOriginsBlocked = new Set(checks
+    .filter(check => (check.id === "covers" || check.id === "link") && check.status === "fail")
+    .filter(check => !check.host || check.host !== apiHost)
+    .map(check => check.host ?? check.id));
+  return deviceOnline && apiBlocked && otherOriginsBlocked.size === 2;
 }
 
 export function stripQuery(path: string): string {

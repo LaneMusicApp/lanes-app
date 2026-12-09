@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { WifiOffLine, CopyLine, DownloadLine, CloseLine, DownLine } from "@mingcute/react";
 import Button from "@/shared/ui/Button";
@@ -7,7 +7,7 @@ import { useToast } from "@/shared/ui";
 import { dismissToast } from "@/shared/ui/Toast";
 import { useConnectivityStore } from "../store/connectivityStore";
 import type { DiagCheck } from "../lib/diagnostics";
-import { DIAG_ENDPOINTS } from "../lib/diagnostics";
+import { getDiagnosticEndpoints } from "../lib/diagnostics";
 import { buildOfflineDump, copyDump, downloadDump } from "../lib/dump";
 import { isLikelyNetworkRestriction, isServerOutage } from "../lib/failureKind";
 
@@ -31,6 +31,8 @@ export default function ConnectivityWall() {
   const checks = useConnectivityStore((s) => s.checks);
   const failures = useConnectivityStore((s) => s.failures);
   const main = useConnectivityStore((s) => s.main);
+  const endpoints = useConnectivityStore((s) => s.endpoints);
+  const failingApiBase = useConnectivityStore((s) => s.failingApiBase);
   const lastRunAt = useConnectivityStore((s) => s.lastRunAt);
   const retry = useConnectivityStore((s) => s.retry);
   const reset = useConnectivityStore((s) => s.reset);
@@ -42,16 +44,9 @@ export default function ConnectivityWall() {
     dismissToast("network-error-toast");
   }, [visible]);
 
-  const dump = useMemo(
-    () =>
-      buildOfflineDump({
-        checks,
-        failures,
-        main,
-        endpoints: DIAG_ENDPOINTS,
-      }),
-    [checks, failures, main],
-  );
+  const dump = () => buildOfflineDump({
+    checks, failures, main, endpoints: endpoints ?? getDiagnosticEndpoints(failingApiBase),
+  });
 
   if (!visible) return null;
 
@@ -71,7 +66,7 @@ export default function ConnectivityWall() {
   };
 
   const handleCopy = async () => {
-    const done = await copyDump(dump);
+    const done = await copyDump(dump());
     toast(
       done ? t("connectivity.dump_copied") : t("connectivity.dump_copy_failed"),
       done ? "info" : "error",
@@ -240,7 +235,7 @@ export default function ConnectivityWall() {
           </Button>
           <Button
             variant="outline"
-            onClick={() => downloadDump(dump)}
+            onClick={() => downloadDump(dump())}
             className="!h-[38px] px-[14px] !text-[13px] flex items-center gap-[6px]"
           >
             <DownloadLine size={15} />

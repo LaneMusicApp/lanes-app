@@ -10,6 +10,7 @@ export interface AudioFormat {
 }
 
 export interface ResolvedAudioStream {
+  provider?: "invidious";
   url: string;
   mimeType: string;
   codec: "opus" | "aac";

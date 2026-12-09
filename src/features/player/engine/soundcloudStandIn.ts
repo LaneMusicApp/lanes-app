@@ -4,10 +4,14 @@ import { fetchSoundCloudApi, soundCloudTrackId } from "@/shared/media/soundcloud
 import { artistsMatch } from "@/shared/media/matching/artists";
 import { normalizeTrackString } from "@/shared/media/matching/phonetic";
 import { cleanBaseTitle } from "@/shared/media/matching";
+import { parseSoundCloudTrack } from "@/shared/media/soundcloud/soundcloudTrack";
+import { playableTranscodings } from "@/shared/media/soundcloud/soundcloudTranscodings";
 import { diag } from "@/shared/platform/diag";
 import type { PlayableTrack } from "./playbackStream";
 
-const remembered = new Map<string, string | null>();
+const remembered = new Map<string, { ids: string[]; expiresAt: number }>();
+const STAND_IN_LIMIT = 3;
+const CACHE_TTL_MS = 5 * 60_000;
 
 interface Candidate {
   id: number;
@@ -35,7 +39,17 @@ function parse(raw: unknown): Candidate | null {
   const r = raw as Record<string, unknown>;
   const user = (r.user ?? {}) as Record<string, unknown>;
   const meta = (r.publisher_metadata ?? {}) as Record<string, unknown>;
-  if (typeof r.id !== "number" || typeof r.title !== "string") return null;
+  if (typeof r.id !== "number" || typeof r.title !== "string" || r.streamable === false) return null;
+  // Search results sometimes include detailed formats. Reject known previews,
+  // encrypted or empty formats, but let the resolver inspect incomplete data.
+  const media = r.media as { transcodings?: unknown } | undefined;
+  if (Array.isArray(media?.transcodings)) {
+    try {
+      const track = parseSoundCloudTrack(r);
+      if (!track) return null;
+      playableTranscodings(track);
+    } catch { return null; }
+  }
   return {
     id: r.id,
     title: r.title,
@@ -70,23 +84,27 @@ function score(track: PlayableTrack, c: Candidate): number {
   return s;
 }
 
-/** SoundCloud track id ("sc:123") for the same song, or null */
-export async function findSoundCloudStandIn(track: PlayableTrack, signal?: AbortSignal): Promise<string | null> {
-  if (remembered.has(track.id)) return remembered.get(track.id) ?? null;
+/** Ranked matches of the same song. No previews or known unplayable tracks. */
+export async function findSoundCloudStandIns(track: PlayableTrack, signal?: AbortSignal): Promise<string[]> {
+  signal?.throwIfAborted();
+  const cached = remembered.get(track.id);
+  if (cached && cached.expiresAt > Date.now()) return [...cached.ids];
   const query = `${track.artists.split(",")[0] ?? ""} ${cleanBaseTitle(track.title)}`.trim();
-  if (!query) return null;
+  if (!query) return [];
   const response = await fetchSoundCloudApi("/search/tracks", { q: query, limit: "20" }, { signal });
   if (!response.ok) throw new Error(`SoundCloud search returned HTTP ${response.status}`);
   const body = (await response.json()) as { collection?: unknown[] };
-  let best: { c: Candidate; s: number } | null = null;
-  for (const raw of body.collection ?? []) {
+  const ranked: { c: Candidate; s: number }[] = [];
+  for (const raw of Array.isArray(body.collection) ? body.collection : []) {
     const c = parse(raw);
     if (!c) continue;
     const s = score(track, c);
-    if (s > 0 && (!best || s > best.s)) best = { c, s };
+    if (s > 0) ranked.push({ c, s });
   }
-  const id = best ? soundCloudTrackId(best.c.id) : null;
-  remembered.set(track.id, id);
-  diag(id ? `SoundCloud stand-in for "${track.title}": ${best!.c.user} — ${best!.c.title}` : `no SoundCloud match for "${track.title}"`);
-  return id;
+  const ids = [...new Set(ranked.sort((a, b) => b.s - a.s).map(({ c }) => soundCloudTrackId(c.id)))].slice(0, STAND_IN_LIMIT);
+  remembered.delete(track.id);
+  remembered.set(track.id, { ids, expiresAt: Date.now() + CACHE_TTL_MS });
+  if (remembered.size > 256) remembered.delete(remembered.keys().next().value!);
+  diag(`${ids.length} SoundCloud matches for "${track.title}"`);
+  return [...ids];
 }

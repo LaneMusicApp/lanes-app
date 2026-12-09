@@ -299,6 +299,7 @@ async function executeRequest<T>(
     telemetry.trackNetwork(method, path, 0, durationMs, requestId);
     if (!expectedPlaybackOwner && isConnectivityFailure(err) && !isPlaybackPath(path)) {
       recordConnectivityFailure({
+        apiBase: apiBaseUrl,
         method,
         path: stripQuery(path),
         status: statusOf(err),
@@ -383,6 +384,7 @@ async function executeRequest<T>(
       telemetry.trackNetwork(method, path, 0, durationMs, requestId);
       if (!expectedPlaybackOwner && isConnectivityFailure(err) && !isPlaybackPath(path)) {
         recordConnectivityFailure({
+          apiBase: apiBaseUrl,
           method,
           path: stripQuery(path),
           status: statusOf(err),
@@ -452,6 +454,7 @@ async function executeRequest<T>(
     );
     if (!expectedPlaybackOwner && isConnectivityFailure(apiErr) && !isPlaybackPath(path)) {
       recordConnectivityFailure({
+        apiBase: apiBaseUrl,
         method,
         path: stripQuery(path),
         status: res.status,

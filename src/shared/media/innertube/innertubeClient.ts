@@ -117,14 +117,18 @@ export async function postInnertube(
     },
   });
 
-  const request = (requestVisitorData = visitorData) => fetch(requestUrl, {
-    method: "POST",
-    headers: browserTransport && !authorization
-      ? { "content-type": "application/json", accept: "application/json" }
-      : buildHeaders(profile, requestVisitorData, authorization),
-    body: JSON.stringify(payload(requestVisitorData)),
-    signal: options.signal,
-  });
+  const request = (requestVisitorData = visitorData) => {
+    const deadline = endpoint === "player" ? AbortSignal.timeout(12_000) : undefined;
+    const signal = deadline && options.signal ? AbortSignal.any([options.signal, deadline]) : deadline ?? options.signal;
+    return fetch(requestUrl, {
+      method: "POST",
+      headers: browserTransport && !authorization
+        ? { "content-type": "application/json", accept: "application/json" }
+        : buildHeaders(profile, requestVisitorData, authorization),
+      body: JSON.stringify(payload(requestVisitorData)),
+      signal,
+    });
+  };
   let response: Response;
   try {
     response = await request().catch(async error => {
@@ -141,7 +145,7 @@ export async function postInnertube(
     }
   } catch (error) {
     if (options.signal?.aborted) throw error;
-    throw new InnertubeError("YouTube Music is unreachable.", 0);
+    throw new InnertubeError(error instanceof Error && error.name === "TimeoutError" ? "YouTube Music player request timed out." : "YouTube Music is unreachable.", 0);
   }
 
   if (endpoint === "player" && response.status === 429) {
