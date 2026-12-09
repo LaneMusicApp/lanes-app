@@ -1,0 +1,176 @@
+name: Android Legacy (7–12)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-legacy-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    name: Android Legacy signed APK
+    env:
+      LANE_ANDROID_LEGACY: '1'
+      VITE_LANE_ANDROID_LEGACY: '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Build Android interface and token helper
+        run: |
+          pnpm exec tsc -b
+          LANE_TARGET=android pnpm exec vite build --outDir dist-android
+          pnpm build:potoken
+          pnpm exec cap sync android
+      - name: Build Android Legacy APK without signing credentials
+        env:
+          LANE_ANDROID_MIN_SDK: '24'
+        run: |
+          set -euo pipefail
+          unset LANE_KEYSTORE_FILE LANE_KEYSTORE_PASSWORD LANE_KEY_ALIAS
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Sign with rotated production key only
+        env:
+          ROTATED_KEYSTORE: ${{ secrets.LANE_ROTATED_KEYSTORE_B64 }}
+          ROTATED_PASSWORD: ${{ secrets.LANE_ROTATED_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT: ${{ secrets.LANE_ROTATED_CERT_SHA256 }}
+          PREVIOUS_CERT: ${{ secrets.LANE_PREVIOUS_CERT_SHA256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ROTATED_KEYSTORE" || -z "$ROTATED_PASSWORD" || ! "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ || ! "$PREVIOUS_CERT" =~ ^[0-9a-f]{64}$ || "$EXPECTED_CERT" == "$PREVIOUS_CERT" ]]; then
+            echo '::error::Rotated signing materials are required; old signing keys are forbidden.'
+            exit 1
+          fi
+          umask 077
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          printf '%s' "$ROTATED_KEYSTORE" | base64 -d > "$scratch/new.p12"
+          unset ROTATED_KEYSTORE
+          "$tools/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$scratch/aligned.apk"
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p release
+          apk="release/Lane-legacy-latest.apk"
+          "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --min-sdk-version 24 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out "$apk" "$scratch/aligned.apk"
+          unset ROTATED_PASSWORD
+          "$tools/aapt" dump badging "$apk" > "$scratch/badging"
+          grep -q "^package: name='com.therikky.lane.legacy'" "$scratch/badging"
+          grep -q "^sdkVersion:'24'" "$scratch/badging"
+          "$tools/aapt" dump permissions "$apk" > "$scratch/permissions"
+          grep -Fq 'com.therikky.lane.legacy.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' "$scratch/permissions"
+          if grep -Fq 'com.therikky.lane.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' "$scratch/permissions"; then
+            echo '::error::Legacy APK declares the previous package permission.'
+            exit 1
+          fi
+          "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 24 --max-sdk-version 32 "$apk" > "$scratch/certinfo"
+          actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' "$scratch/certinfo")
+          [[ "$actual" == "$EXPECTED_CERT" && "$actual" != "$PREVIOUS_CERT" ]]
+          cd release
+          sha256sum *.apk > SHA256SUMS-android-legacy.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-legacy-signed
+          path: release/*
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 30, 32]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-legacy-signed
+          path: release
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools emulator"
+      - name: Install and boot Android emulator
+        shell: bash
+        env:
+          API: ${{ matrix.api }}
+        run: |
+          set -euo pipefail
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+          test -r /dev/kvm && test -w /dev/kvm
+          image="system-images;android-$API;google_apis;x86_64"
+          sdkmanager "$image"
+          printf 'no\n' | avdmanager create avd --force --name lane-test --package "$image"
+          nohup emulator -avd lane-test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+      - name: Verify installation and launch
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum -c SHA256SUMS-android-legacy.txt)
+          adb install release/Lane-legacy-latest.apk
+          adb logcat -c
+          adb shell am start -W -n com.therikky.lane.legacy/com.therikky.lane.MainActivity | tee "$RUNNER_TEMP/launch.txt"
+          grep -q 'Status: ok' "$RUNNER_TEMP/launch.txt"
+          sleep 12
+          adb shell pidof com.therikky.lane.legacy
+          adb logcat -d -s AndroidRuntime:E > "$RUNNER_TEMP/crashes.txt"
+          if grep -Fq 'Process: com.therikky.lane.legacy' "$RUNNER_TEMP/crashes.txt"; then cat "$RUNNER_TEMP/crashes.txt"; exit 1; fi
+
+  publish:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-legacy-signed
+          path: release
+      - name: Publish only the separate Android Legacy channel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          (cd release && sha256sum -c SHA256SUMS-android-legacy.txt)
+          cp release/Lane-legacy-latest.apk "release/Lane-$VERSION-legacy.apk"
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          Lane Legacy — отдельная сборка для Android 7–12 (API 24–32), подписанная новым ключом.
+
+          Она устанавливается рядом со старым Lane, не заменяя его. Войдите в свой аккаунт, проверьте синхронизированные данные и сохраните старое приложение до проверки. Локальные загрузки, настройки и несинхронизированные данные не переносятся автоматически.
+
+          Используйте Lane-legacy-latest.apk для установки и последующих обновлений этой сборки. Обычный Android 13+ APK и настольные релизы не изменены. Проверены подпись, установка и запуск на API 24, 30, 32.
+          NOTES
+          if gh release view android-legacy >/dev/null 2>&1; then
+            gh release upload android-legacy release/* --clobber
+            gh release edit android-legacy --title "Lane Legacy $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+          else
+            gh release create android-legacy release/* --target "$GITHUB_SHA" --title "Lane Legacy $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+          fi

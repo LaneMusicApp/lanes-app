@@ -4,11 +4,13 @@ def lanePackage = new groovy.json.JsonSlurper().parse(file('../../package.json')
 def laneVersionParts = lanePackage.version.tokenize('.').collect { it as int }
 def laneVersionCode = lanePackage.androidVersionCode ?: (laneVersionParts[0] * 10000 + laneVersionParts[1] * 100 + laneVersionParts[2])
 
+def laneLegacy = System.getenv('LANE_ANDROID_LEGACY') == '1'
+
 android {
     namespace = "com.therikky.lane"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.therikky.lane"
+        applicationId(laneLegacy ? "com.therikky.lane.legacy" : "com.therikky.lane")
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes these from package.json (LANE_VERSION_CODE / LANE_VERSION_NAME)
@@ -32,6 +34,9 @@ android {
                 keyPassword System.getenv("LANE_KEYSTORE_PASSWORD")
             }
         }
+    }
+    if (laneLegacy) {
+        sourceSets.release.res.srcDir 'src/legacy/res'
     }
     // Keep the AndroidX pre-33 fallback permission for older builds only.
     if (rootProject.ext.minSdkVersion >= 33) {

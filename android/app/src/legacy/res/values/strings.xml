@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lane Legacy</string>
+    <string name="title_activity_main">Lane Legacy</string>
+    <string name="package_name">com.therikky.lane.legacy</string>
+    <string name="custom_url_scheme">com.therikky.lane.legacy</string>
+</resources>
