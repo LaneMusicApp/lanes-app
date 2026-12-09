@@ -1,0 +1,65 @@
+name: Android signing preflight (unsigned)
+
+on:
+  push:
+    branches: [security/android-rotation-prep]
+    paths: [.github/workflows/android-rotation-preflight.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Verify and build Android interface
+        run: |
+          pnpm exec tsc -b
+          node scripts/check-locales.mjs
+          LANE_TARGET=android pnpm exec vite build --outDir dist-android
+          pnpm build:potoken
+          pnpm exec cap sync android
+      - name: Build APK for local signing
+        env:
+          LANE_ANDROID_MIN_SDK: '33'
+        run: |
+          set -euo pipefail
+          unset LANE_KEYSTORE_FILE LANE_KEYSTORE_PASSWORD LANE_KEY_ALIAS
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/lane-badging"
+          grep -q "^package: name='com.therikky.lane'" "$RUNNER_TEMP/lane-badging"
+          grep -q "^sdkVersion:'${LANE_ANDROID_MIN_SDK}'" "$RUNNER_TEMP/lane-badging"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lane-Android-13plus-unsigned-preflight
+          path: android/app/build/outputs/apk/release/*-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
