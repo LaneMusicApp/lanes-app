@@ -81,7 +81,7 @@ async function withSoundCloudFallback(
   }
 }
 
-async function resolveYoutubeTrack(track: PlayableTrack, videoId: string, signal?: AbortSignal, quality: AudioQuality = "high"): Promise<PlaybackStream> {
+async function resolveYoutubeTrack(track: PlayableTrack, videoId: string, signal?: AbortSignal, quality: AudioQuality = "high", preferDirect = false): Promise<PlaybackStream> {
   signal?.throwIfAborted();
   const serverController = new AbortController();
   const directController = new AbortController();
@@ -118,12 +118,24 @@ async function resolveYoutubeTrack(track: PlayableTrack, videoId: string, signal
     if (isNativeApp() && !isAbortError(error, directSignal)) diag(`stream source: direct failed after ${Math.round(performance.now() - directStartedAt)}ms (${String(error).slice(0, 100)})`);
     throw error;
   });
+  let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    let stream = await Promise.any([server, direct]);
-    if (quality === "lossless" && !isLossless(stream)) {
+    // A server URL that failed in the player must not win the same race on recovery.
+    // Keep the new server URL as a last resort if the direct source is unavailable.
+    let stream = preferDirect
+      ? await Promise.any([
+          direct,
+          // If the alternate provider stalls, don't wait forever when the
+          // server has already returned a refreshed URL.
+          Promise.race([direct.catch(() => undefined), new Promise<void>(resolve => {
+            recoveryTimer = setTimeout(resolve, 12_000);
+          })]).then(() => server),
+        ])
+      : await Promise.any([server, direct]);
+    if (!preferDirect && quality === "lossless" && !isLossless(stream)) {
       const original = await server.catch(() => null);
       if (original && isLossless(original)) stream = original;
-    } else if (quality === "320" && (isLossless(stream) || stream.bitrate !== 320_000)) {
+    } else if (!preferDirect && quality === "320" && (isLossless(stream) || stream.bitrate !== 320_000)) {
       const candidates = await Promise.all([server.catch(() => null), direct.catch(() => null)]);
       for (const candidate of candidates) {
         if (candidate && !isLossless(candidate) && (
@@ -138,12 +150,13 @@ async function resolveYoutubeTrack(track: PlayableTrack, videoId: string, signal
     signal?.throwIfAborted();
     throw directError ?? error;
   } finally {
+    if (recoveryTimer !== undefined) clearTimeout(recoveryTimer);
     serverController.abort();
     directController.abort();
   }
 }
 
-async function resolveStream(track: PlayableTrack, signal?: AbortSignal, quality: AudioQuality = "high"): Promise<PlaybackStream> {
+async function resolveStream(track: PlayableTrack, signal?: AbortSignal, quality: AudioQuality = "high", preferDirect = false): Promise<PlaybackStream> {
   if (isLocalTrackId(track.id)) {
     // the user's own file: play the stored Blob, never look for a stand-in
     const record = await getLocalTrack(track.id);
@@ -157,41 +170,53 @@ async function resolveStream(track: PlayableTrack, signal?: AbortSignal, quality
     return { url: audiusStreamUrl(track.id), mimeType: "audio/mpeg", codec: "mp3", bitrate: 320_000, expiresAtMs: null };
   }
   const videoId = toVideoId(track.id);
-  if (videoId) return resolveYoutubeTrack(track, videoId, signal, quality);
+  if (videoId) return resolveYoutubeTrack(track, videoId, signal, quality, preferDirect);
   return withSoundCloudFallback(track, () => resolveYoutubeStandIn(track, signal, quality), signal);
 }
 
 
 // A manual Next and look-ahead can ask for the same stream at the same time.
 // A caller may stop waiting without cancelling the lookup for the other one.
-const resolvingStreams = new Map<string, Promise<PlaybackStream>>();
+type StreamRequest = { promise: Promise<PlaybackStream>; controller: AbortController; subscribers: number };
+const resolvingStreams = new Map<string, StreamRequest>();
 
 export async function resolvePlaybackStream(
   track: PlayableTrack,
   signal?: AbortSignal,
   quality: AudioQuality = "high",
+  preferDirect = false,
 ): Promise<PlaybackStream> {
   signal?.throwIfAborted();
   const session = getAuthSession();
   const key = JSON.stringify([
-    track.id, quality, session?.authBackend, session?.user?.id,
+    track.id, quality, preferDirect, session?.authBackend, session?.user?.id,
     isYoutubeSignedIn(), prefersAccountPlayback(),
   ]);
   let request = resolvingStreams.get(key);
   if (!request) {
-    request = resolveStream(track, undefined, quality).finally(() => resolvingStreams.delete(key));
+    const controller = new AbortController();
+    const shared: StreamRequest = { controller, subscribers: 0, promise: resolveStream(track, controller.signal, quality, preferDirect) };
+    shared.promise = shared.promise.finally(() => {
+      if (resolvingStreams.get(key) === shared) resolvingStreams.delete(key);
+    });
+    request = shared;
     resolvingStreams.set(key, request);
   }
-  if (!signal) return request;
-  let onAbort!: () => void;
-  const cancelled = new Promise<never>((_, reject) => {
-    onAbort = () => reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
-    signal.addEventListener("abort", onAbort, { once: true });
-    if (signal.aborted) onAbort();
-  });
+  request.subscribers++;
+  let onAbort: (() => void) | undefined;
   try {
-    return await Promise.race([request, cancelled]);
+    if (!signal) return await request.promise;
+    const cancelled = new Promise<never>((_, reject) => {
+      onAbort = () => reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      signal.addEventListener("abort", onAbort, { once: true });
+      if (signal.aborted) onAbort();
+    });
+    return await Promise.race([request.promise, cancelled]);
   } finally {
-    signal.removeEventListener("abort", onAbort);
+    if (signal && onAbort) signal.removeEventListener("abort", onAbort);
+    if (--request.subscribers === 0 && resolvingStreams.get(key) === request) {
+      resolvingStreams.delete(key);
+      request.controller.abort();
+    }
   }
 }

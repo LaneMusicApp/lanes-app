@@ -37,6 +37,7 @@ function orderedProfiles(profiles: readonly InnertubeProfile[]): readonly Innert
   return [lastWorkingProfile, ...profiles.filter((profile) => profile !== lastWorkingProfile)];
 }
 
+const STREAM_PROBE_TIMEOUT_MS = 6_000;
 const PROBE_OFFSET = 1_048_576 + 4096;
 const WEB_REMIX_COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -83,7 +84,8 @@ async function probeStream(url: string, contentLength: number | undefined, signa
   const probe = new URL(url);
   const offset = contentLength && contentLength > PROBE_OFFSET ? PROBE_OFFSET : 0;
   probe.searchParams.set("range", `${offset}-${offset}`);
-  const response = await fetch(probe.toString(), { signal });
+  const timeout = AbortSignal.timeout(STREAM_PROBE_TIMEOUT_MS);
+  const response = await fetch(probe.toString(), { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   await response.body?.cancel().catch(() => undefined);
   if (response.status === 429) throw recordPlaybackRateLimit(response, "youtube");
   if (!response.ok) throw new InnertubeError(`stream url rejected with ${response.status}`, response.status);

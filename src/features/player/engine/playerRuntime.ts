@@ -64,6 +64,7 @@ export class PlayerRuntime {
   private nativeStreams = new Map<string, PlaybackStream>();
   private backgroundCacheAbortController: AbortController | null = null;
   private currentSessionExpiresAt: number | null = null;
+  private currentStreamSource: PlaybackStream["source"];
   private recoveryAttempts = 0;
   // after a recovery, the retry budget only refills once playback gets past this
   // position: a "playing" event alone is not proof (a bad frame further on would
@@ -104,6 +105,7 @@ export class PlayerRuntime {
         this.nativePlayingTrackId = snapshot.playing ? trackId : null;
         this.attachedTrackId = trackId;
         this.currentSessionExpiresAt = queued?.expiry.get(trackId) ?? null;
+        this.currentStreamSource = prepared?.source;
         this.recoveryAttempts = 0;
         this.recoveryHoldUntilMs = null;
         return import("./playerEngine").then(({ playerEngine }) => {
@@ -852,6 +854,8 @@ export class PlayerRuntime {
     startPositionMs: number = 0,
     bypassCache: boolean = false,
   ) {
+    const preferDirect = bypassCache && this.currentTrackId === track.id && this.currentStreamSource === "liner";
+    this.currentStreamSource = undefined;
     this.cancelFade();
     this.pendingStartPositionMs = startPositionMs;
     const epoch = ++this.loadEpoch;
@@ -957,11 +961,11 @@ export class PlayerRuntime {
 
       const prepared = this.nativeStreams.get(track.id);
       this.nativeStreams.delete(track.id);
-      const preparedValid = Boolean(prepared && (prepared.expiresAtMs == null || prepared.expiresAtMs > Date.now() + NATIVE_STREAM_MARGIN_MS));
+      const preparedValid = Boolean(!bypassCache && prepared && (prepared.expiresAtMs == null || prepared.expiresAtMs > Date.now() + NATIVE_STREAM_MARGIN_MS));
       const resolveStartedAt = performance.now();
       const stream = preparedValid
         ? prepared!
-        : await resolvePlaybackStream(track, controller.signal, usePlayerStore.getState().audioQuality);
+        : await resolvePlaybackStream(track, controller.signal, usePlayerStore.getState().audioQuality, preferDirect);
       this.ttfbMs = Math.round(performance.now() - this.loadStartTime);
       if (isNativeApp()) diag(`audio timing: stream-resolve=${Math.round(performance.now() - resolveStartedAt)}ms prepared=${preparedValid ? 1 : 0}`);
 
@@ -974,6 +978,7 @@ export class PlayerRuntime {
       const streamCodec = stream.codec;
       const streamBitrate = stream.bitrate;
       this.currentSessionExpiresAt = stream.expiresAtMs;
+      this.currentStreamSource = stream.source;
       log("cyan", "playback", `resolved stream for ${track.title}`);
       const playable = stream;
       const url = playable.blob ? URL.createObjectURL(playable.blob) : playable.url!;

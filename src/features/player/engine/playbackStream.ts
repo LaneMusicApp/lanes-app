@@ -4,6 +4,7 @@ import type { LinerAudioStream } from "@/shared/media/liner/linerPlayback";
 import type { Track } from "@/shared/types";
 
 interface PlaybackStreamFormat {
+  source?: "liner" | "youtube" | "soundcloud";
   mimeType: string;
   codec: string;
   bitrate: number;
@@ -35,6 +36,7 @@ function toTimestamp(value: string | null | undefined): number | null {
 
 export function fromInnertubeStream(direct: ResolvedAudioStream): PlaybackStream {
   return {
+    source: "youtube",
     url: direct.url,
     mimeType: direct.mimeType,
     codec: direct.codec,
@@ -45,7 +47,7 @@ export function fromInnertubeStream(direct: ResolvedAudioStream): PlaybackStream
 }
 
 export function fromSoundCloudStream(stream: ResolvedSoundCloudStream): PlaybackStream {
-  const format = { mimeType: stream.mimeType, codec: stream.codec, bitrate: stream.bitrate };
+  const format = { source: "soundcloud" as const, mimeType: stream.mimeType, codec: stream.codec, bitrate: stream.bitrate };
   if (stream.blob) {
     return { ...format, blob: stream.blob, expiresAtMs: null, contentLength: stream.contentLength };
   }
@@ -61,6 +63,7 @@ export function fromSoundCloudStream(stream: ResolvedSoundCloudStream): Playback
 export function fromLinerStream(stream: LinerAudioStream, track: PlayableTrack): PlaybackStream {
   const seconds = track.durationMs ? track.durationMs / 1000 : 0;
   return {
+    source: "liner",
     url: stream.url,
     mimeType: stream.mimeType,
     codec: stream.codec ?? (/^(?:audio|application)\/(?:x-)?flac\b/i.test(stream.mimeType) ? "flac" : "opus"),

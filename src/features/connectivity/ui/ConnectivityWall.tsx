@@ -7,7 +7,7 @@ import { useToast } from "@/shared/ui";
 import { dismissToast } from "@/shared/ui/Toast";
 import { useConnectivityStore } from "../store/connectivityStore";
 import type { DiagCheck } from "../lib/diagnostics";
-import { DIAG_ENDPOINTS } from "../lib/diagnostics";
+import { getDiagnosticEndpoints } from "../lib/diagnostics";
 import { buildOfflineDump, copyDump, downloadDump } from "../lib/dump";
 import { isLikelyNetworkRestriction, isServerOutage } from "../lib/failureKind";
 
@@ -31,6 +31,8 @@ export default function ConnectivityWall() {
   const checks = useConnectivityStore((s) => s.checks);
   const failures = useConnectivityStore((s) => s.failures);
   const main = useConnectivityStore((s) => s.main);
+  const endpoints = useConnectivityStore((s) => s.endpoints);
+  const failingApiBase = useConnectivityStore((s) => s.failingApiBase);
   const lastRunAt = useConnectivityStore((s) => s.lastRunAt);
   const retry = useConnectivityStore((s) => s.retry);
   const reset = useConnectivityStore((s) => s.reset);
@@ -48,9 +50,9 @@ export default function ConnectivityWall() {
         checks,
         failures,
         main,
-        endpoints: DIAG_ENDPOINTS,
+        endpoints: endpoints ?? getDiagnosticEndpoints(failingApiBase),
       }),
-    [checks, failures, main],
+    [checks, failures, main, endpoints, failingApiBase],
   );
 
   if (!visible) return null;

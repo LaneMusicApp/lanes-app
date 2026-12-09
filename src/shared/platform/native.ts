@@ -284,7 +284,7 @@ export function installNativeFetchHeaders(): void {
       const server = response.headers.get("server")?.toLowerCase() ?? "";
       const isCloudflareChallenge =
         isNativeService &&
-        host === hostOf(getApiBaseUrl()) &&
+        isApi &&
         response.status === 403 &&
         contentType.includes("text/html") &&
         (server.includes("cloudflare") || response.headers.has("cf-ray"));
