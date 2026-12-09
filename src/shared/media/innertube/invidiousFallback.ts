@@ -1,3 +1,5 @@
+import { recordPlaybackDiagnostic } from "@/shared/media/playbackDiagnostics";
+import { isNativeApp } from "@/shared/platform/native";
 import type { Track } from "@/shared/contracts";
 import { videoThumbnailCover } from "./innertubeThumbnail";
 import { isBrowserRuntime } from "@/shared/platform/browser";
@@ -106,12 +108,41 @@ function requestSignal(signal: AbortSignal | undefined, timeoutMs: number): Abor
 
 const AUDIO_ITAGS = [251, 140, 250, 249, 139];
 
+// Metadata success does not mean the media endpoint works. Check a tiny range
+// on desktop/web, where the renderer can inspect the response. Android's
+// native player may access streams that the WebView cannot read due to CORS.
+async function probeAudioUrl(url: string, signal?: AbortSignal): Promise<void> {
+  const response = await fetch(url, {
+    credentials: "omit", headers: { Range: "bytes=0-63" },
+    signal: requestSignal(signal, 6_000),
+  });
+  try {
+    if (!response.ok) throw new Error(`Invidious audio returned HTTP ${response.status}`);
+    const mime = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    if (!/^(?:audio\/[^;]+|video\/(?:webm|mp4)|application\/(?:octet-stream|ogg))$/.test(mime)) {
+      throw new Error("Invidious returned a non-audio response");
+    }
+    if (!response.body) throw new Error("Invidious returned an empty audio response");
+    const reader = response.body.getReader();
+    try {
+      const { value, done } = await reader.read();
+      if (done || !value?.length) throw new Error("Invidious returned an empty audio response");
+      // Some proxies mislabel HTML/JSON errors as application/octet-stream.
+      const prefix = new TextDecoder().decode(value.subarray(0, 64)).trimStart();
+      if (/^(?:<|\{|\[)/.test(prefix)) throw new Error("Invidious returned a non-audio response");
+    } finally { void reader.cancel().catch(() => undefined); }
+  } finally { if (!response.body?.locked) void response.body?.cancel().catch(() => undefined); }
+}
+
 export async function resolveInvidiousAudioStream(
   videoId: string,
   signal?: AbortSignal,
   options: { preferredCodec?: "opus" | "aac"; preferHighest?: boolean } = {},
 ): Promise<ResolvedAudioStream> {
-  const body = await getVideo(videoId, signal);
+  const body = await getVideo(videoId, signal).catch(error => {
+    if (!signal?.aborted) recordPlaybackDiagnostic("invidious", "resolve", "failed", error);
+    throw error;
+  });
   const formats = (Array.isArray(body.adaptiveFormats) ? body.adaptiveFormats : []).filter((format) => {
     const type = typeof format?.type === "string" ? format.type.toLowerCase() : "";
     return type.startsWith("audio/") && AUDIO_ITAGS.includes(Number(format.itag));
@@ -134,10 +165,20 @@ export async function resolveInvidiousAudioStream(
   if (isBrowserRuntime()) {
     playbackUrl = `${getApiBaseUrl()}/v1/public/youtube/stream/${videoId}?itag=${selected.itag}`;
   }
+  if (!isNativeApp()) {
+    try {
+      await probeAudioUrl(playbackUrl, signal);
+      recordPlaybackDiagnostic("invidious", "probe", "ok");
+    } catch (error) {
+      if (!signal?.aborted) recordPlaybackDiagnostic("invidious", "probe", "failed", error);
+      throw error;
+    }
+  }
   const mimeType = selected.type.split(";")[0]?.trim() || "audio/webm";
   const opus = /opus|webm/i.test(selected.type);
   const contentLength = Number(selected.clen);
   return {
+    provider: "invidious",
     url: playbackUrl,
     mimeType,
     codec: opus ? "opus" : "aac",

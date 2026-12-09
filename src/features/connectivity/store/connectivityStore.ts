@@ -6,6 +6,8 @@ import { buildOfflineDump, downloadDump, type SaveDumpResult } from "../lib/dump
 export const TRIP_COUNT = 3;
 export const TRIP_WINDOW_MS = 60_000;
 export const MAX_FAILURES = 20;
+export const DISMISS_COOLDOWN_MS = 5 * 60_000;
+const AUTO_CHECK_INTERVAL_MS = 30_000;
 
 export interface FailureEntry {
   at: number;
@@ -20,6 +22,7 @@ export interface FailureEntry {
 interface ConnectivityState {
   tripped: boolean;
   visible: boolean;
+  dismissedUntil: number;
   running: boolean;
   checks: DiagnosticsResult["checks"];
   main: DiagnosticsResult["main"];
@@ -38,6 +41,7 @@ interface ConnectivityState {
 export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
   tripped: false,
   visible: false,
+  dismissedUntil: 0,
   running: false,
   checks: [],
   main: null,
@@ -52,9 +56,13 @@ export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
     const at = Date.now();
     const failures = [...get().failures, { ...entry, at }].slice(-MAX_FAILURES);
     const recent = failures.filter((f) => f.apiBase === entry.apiBase && at - f.at <= TRIP_WINDOW_MS).length;
-    if (recent >= TRIP_COUNT) {
+    const state = get();
+    if (recent >= TRIP_COUNT && at >= state.dismissedUntil) {
+      const changed = !state.tripped || state.failingApiBase !== entry.apiBase;
       set({ failures, tripped: true, visible: true, failingApiBase: entry.apiBase });
-      void get().runDiagnostics();
+      if (changed || (at - (state.lastRunAt ?? 0) >= AUTO_CHECK_INTERVAL_MS)) {
+        void get().runDiagnostics();
+      }
     } else {
       set({ failures });
     }
@@ -108,8 +116,8 @@ export const useConnectivityStore = create<ConnectivityState>((set, get) => ({
     set({
       tripped: false,
       visible: false,
-      failingApiBase: undefined,
-      failures: [],
+      dismissedUntil: Date.now() + DISMISS_COOLDOWN_MS,
+      // Keep failure evidence for a manually saved support report.
     });
   },
 }));

@@ -144,6 +144,9 @@ async function resolveViaWebRemix(
       // is about this video, not a transient request failure. Repeating the
       // same WEB_REMIX request only adds latency before trying other clients.
       if (error instanceof InnertubeError && error.status >= 400 && error.status < 500) break;
+      // A broken DNS lookup or stalled local PO-token VM is not a track-specific
+      // error; another immediate mint attempt only repeats the wait.
+      if (/ERR_NAME_NOT_RESOLVED|VM operation timed out/i.test(message)) break;
     }
   }
   webRemixFailures += 1;
@@ -160,6 +163,7 @@ export interface ResolveAudioOptions {
   preferredCodec?: "opus" | "aac";
   preferHighest?: boolean;
   profiles?: readonly InnertubeProfile[];
+  allowInvidious?: boolean;
 }
 
 export function toVideoId(trackId: string): string | null {
@@ -211,6 +215,7 @@ export async function resolveDirectAudioStream(
   const videoId = toVideoId(trackId);
   if (!videoId) throw new InnertubeError(`Track ${trackId} is not a YouTube video.`, 400);
   if (isBrowserRuntime() && !options.profiles) {
+    if (options.allowInvidious === false) throw new InnertubeError("Previous fallback audio source failed", 502);
     return resolveInvidiousAudioStream(videoId, options.signal, options);
   }
   const failures: string[] = [];
@@ -242,11 +247,13 @@ export async function resolveDirectAudioStream(
       if (isNativeApp()) diag(`stream resolve: ${profile.clientName} failed in ${Math.round(performance.now() - profileStartedAt)}ms (${message.slice(0, 90)})`);
     }
   }
-  try {
-    return await resolveInvidiousAudioStream(videoId, options.signal, options);
-  } catch (error) {
-    if (options.signal?.aborted || error instanceof PlaybackRateLimitError) throw error;
-    failures.push(`Invidious: ${error instanceof Error ? error.message : String(error)}`);
+  if (options.allowInvidious !== false) {
+    try {
+      return await resolveInvidiousAudioStream(videoId, options.signal, options);
+    } catch (error) {
+      if (options.signal?.aborted || error instanceof PlaybackRateLimitError) throw error;
+      failures.push(`Invidious: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
   throw new InnertubeError(`Direct audio resolution failed (${failures.join("; ")}).`, 502);
 }

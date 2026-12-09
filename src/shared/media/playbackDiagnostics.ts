@@ -1,6 +1,6 @@
 // A small, session-local support buffer. Only controlled values are retained;
 // never store track names/IDs, error text, authorization headers or signed URLs.
-export type DiagnosticProvider = "lane" | "youtube" | "soundcloud" | "cache" | "other";
+export type DiagnosticProvider = "lane" | "youtube" | "soundcloud" | "invidious" | "cache" | "other";
 export type PlaybackDiagnostic = {
   at: string;
   provider: DiagnosticProvider;
@@ -14,7 +14,7 @@ export type PlaybackDiagnostic = {
 const MAX_ENTRIES = 40;
 const entries: PlaybackDiagnostic[] = [];
 
-export function diagnosticProvider(source: "liner" | "youtube" | "soundcloud" | undefined): DiagnosticProvider {
+export function diagnosticProvider(source: "liner" | "youtube" | "soundcloud" | "invidious" | undefined): DiagnosticProvider {
   return source === "liner" ? "lane" : source ?? "other";
 }
 
@@ -37,7 +37,7 @@ export function recordPlaybackDiagnostic(
     : /bot.check|not a bot|confirm you.re not a bot/i.test(message) ? "bot-check"
     : /notallowederror|autoplay/i.test(message) ? "autoplay"
     : safeMediaCode === 3 ? "decode"
-    : safeMediaCode === 4 ? "unsupported"
+    : safeMediaCode === 4 || /non-audio response|empty audio response/i.test(message) ? "unsupported"
     : /timeout|timed out|deadline/i.test(message) ? "timeout"
     : httpStatus === 403 || /forbidden/i.test(message) ? "forbidden"
     : httpStatus === 401 || /unauthorized|sign in|login required/i.test(message) ? "authentication"

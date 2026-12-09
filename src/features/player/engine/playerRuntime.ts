@@ -861,6 +861,7 @@ export class PlayerRuntime {
     startPositionMs: number = 0,
     bypassCache: boolean = false,
   ) {
+    const avoidInvidious = bypassCache && this.currentTrackId === track.id && this.currentStreamSource === "invidious";
     const preferDirect = bypassCache && this.currentTrackId === track.id && this.currentStreamSource === "liner";
     this.currentStreamSource = undefined;
     this.cancelFade();
@@ -973,7 +974,7 @@ export class PlayerRuntime {
       const resolveStartedAt = performance.now();
       const stream = preparedValid
         ? prepared!
-        : await resolvePlaybackStream(track, controller.signal, usePlayerStore.getState().audioQuality, preferDirect);
+        : await resolvePlaybackStream(track, controller.signal, usePlayerStore.getState().audioQuality, preferDirect, avoidInvidious);
       this.ttfbMs = Math.round(performance.now() - this.loadStartTime);
       if (isNativeApp()) diag(`audio timing: stream-resolve=${Math.round(performance.now() - resolveStartedAt)}ms prepared=${preparedValid ? 1 : 0}`);
 

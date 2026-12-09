@@ -4,7 +4,7 @@ import type { LinerAudioStream } from "@/shared/media/liner/linerPlayback";
 import type { Track } from "@/shared/types";
 
 interface PlaybackStreamFormat {
-  source?: "liner" | "youtube" | "soundcloud";
+  source?: "liner" | "youtube" | "soundcloud" | "invidious";
   mimeType: string;
   codec: string;
   bitrate: number;
@@ -36,7 +36,7 @@ function toTimestamp(value: string | null | undefined): number | null {
 
 export function fromInnertubeStream(direct: ResolvedAudioStream): PlaybackStream {
   return {
-    source: "youtube",
+    source: direct.provider ?? "youtube",
     url: direct.url,
     mimeType: direct.mimeType,
     codec: direct.codec,
