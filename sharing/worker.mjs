@@ -1,4 +1,4 @@
-import { searchSoundCloud } from "./soundcloud-search.mjs";
+import { searchSoundCloud, soundCloudArtist } from "./soundcloud-search.mjs";
 import { followerCount } from "./profile-followers.mjs";
 import { profileLinkIds, splitProfileBio } from "./profile-links.mjs";
 import { profileCustomization, normalizeProfile } from "./profile-customization.mjs";
@@ -384,6 +384,8 @@ async function readThumbnail(request, env, id) {
 async function handle(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204 });
+  const soundCloudArtistMatch = url.pathname.match(/^\/v1\/public\/soundcloud\/artists\/(\d{1,20})$/);
+  if (soundCloudArtistMatch) return request.method === "GET" ? soundCloudArtist(request, soundCloudArtistMatch[1]) : json({ code: "METHOD_NOT_ALLOWED" }, 405);
   if (url.pathname === "/v1/public/soundcloud/search/tracks") return request.method === "GET" ? searchSoundCloud(request) : json({ code: "METHOD_NOT_ALLOWED" }, 405);
   if (url.pathname === "/v1/public/profile-by-username" && request.method === "GET") {
     const backend = url.searchParams.get("backend") ?? "liner";

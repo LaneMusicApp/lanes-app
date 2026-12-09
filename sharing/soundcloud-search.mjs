@@ -55,6 +55,46 @@ async function getClientId(rejected) {
   }).catch(error => { retryAfter = Date.now() + 30_000; throw error; }).finally(() => { pending = undefined; });
   return pending;
 }
+async function catalogLookup(path, params, id) {
+  const url = new URL(path, endpoint);
+  url.search = new URLSearchParams({ ...params, client_id: id }).toString();
+  return upstream(url, { signal: AbortSignal.timeout(6000), headers: { accept: "application/json" } }, "search", next => next.pathname === url.pathname);
+}
+async function lookupWithRefresh(path, params, id) {
+  let response = await catalogLookup(path, params, id);
+  if ([401, 403].includes(response.status)) {
+    const fresh = await getClientId(id);
+    if (fresh !== id) response = await catalogLookup(path, params, fresh);
+  }
+  return response;
+}
+function relayError(error) {
+  const stage = error instanceof UpstreamError ? error.stage : "upstream_read";
+  return Response.json({ code: "SOUNDCLOUD_UNAVAILABLE", stage }, { status: 503, headers: { "cache-control": "no-store" } });
+}
+// Numeric public artist IDs only. One request fetches the complete page so a
+// cold mobile request does not need to discover the provider's client ID four times.
+export async function soundCloudArtist(request, userId) {
+  if (!/^\d{1,20}$/.test(userId)) return Response.json({ code: "INVALID_INPUT" }, { status: 400 });
+  const prefix = `/users/${userId}`;
+  try {
+    const id = await getClientId();
+    const userResponse = await lookupWithRefresh(prefix, {}, id);
+    if (!userResponse.ok) return Response.json({ code: "SOUNDCLOUD_UNAVAILABLE" }, { status: userResponse.status === 404 ? 404 : userResponse.status === 429 ? 429 : 502 });
+    const user = await userResponse.json();
+    if (String(user?.id) !== userId) throw new UpstreamError("artist_invalid_response");
+    const collection = async (suffix, limit) => {
+      try {
+        const response = await lookupWithRefresh(`${prefix}/${suffix}`, { limit: String(limit), linked_partitioning: "1" }, id);
+        if (!response.ok) return [];
+        const data = await response.json();
+        return Array.isArray(data?.collection) ? data.collection.slice(0, limit) : [];
+      } catch { return []; }
+    };
+    const [topTracks, uploads, releases] = await Promise.all([collection("toptracks", 10), collection("tracks", 50), collection("albums", 50)]);
+    return Response.json({ user, topTracks, uploads, releases }, { headers: { "cache-control": "no-store" } });
+  } catch (error) { return relayError(error); }
+}
 export async function searchSoundCloud(request) {
   const incoming = new URL(request.url);
   const query = (incoming.searchParams.get("q") || "").trim();
@@ -62,26 +102,13 @@ export async function searchSoundCloud(request) {
   if (!query || query.length > 200 || !Number.isInteger(limit) || limit < 1 || limit > 30) {
     return Response.json({ code: "INVALID_INPUT" }, { status: 400 });
   }
-  const lookup = id => {
-    const url = new URL(endpoint);
-    url.search = new URLSearchParams({ q: query, limit: String(limit), client_id: id }).toString();
-    return upstream(url, { signal: AbortSignal.timeout(6000), headers: { accept: "application/json" } }, "search", next => next.pathname === url.pathname);
-  };
   try {
-    let id = await getClientId();
-    let response = await lookup(id);
-    if ([401, 403].includes(response.status)) {
-      const fresh = await getClientId(id);
-      if (fresh !== id) response = await lookup(fresh);
-    }
+    const id = await getClientId();
+    const response = await lookupWithRefresh("/search/tracks", { q: query, limit: String(limit) }, id);
     if (!response.ok) return Response.json({ code: "SOUNDCLOUD_UNAVAILABLE" }, { status: response.status === 429 ? 429 : 502 });
     const data = await response.json();
     if (!Array.isArray(data?.collection)) throw new UpstreamError("search_invalid_response");
     // Only the requested page is returned; never forward provider headers or cookies.
     return Response.json({ collection: data.collection.slice(0, limit) }, { headers: { "cache-control": "no-store" } });
-  } catch (error) {
-    const stage = error instanceof UpstreamError ? error.stage : "upstream_read";
-    // Fixed stage labels only: never expose the query, client ID or upstream content.
-    return Response.json({ code: "SOUNDCLOUD_UNAVAILABLE", stage }, { status: 503, headers: { "cache-control": "no-store" } });
-  }
+  } catch (error) { return relayError(error); }
 }

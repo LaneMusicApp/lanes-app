@@ -40,3 +40,25 @@ test("SoundCloud relay rejects redirects to other origins and returns only a bou
   assert.deepEqual(await res.json(), { code: "SOUNDCLOUD_UNAVAILABLE", stage: "homepage_redirect" });
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+
+test("artist relay returns the exact public account and its bounded catalogue without credentials", async t => {
+  const fetch = mock.method(globalThis, "fetch", async (input, init) => {
+    const target = new URL(input);
+    assert.equal(target.origin, "https://api-v2.soundcloud.com");
+    assert.equal(new Headers(init.headers).get("authorization"), null);
+    assert.equal(target.searchParams.get("client_id"), "0123456789abcdefghijABCDEFGHIJKL");
+    if (target.pathname === "/users/1736757242") return Response.json({ id: 1736757242, username: "Kuztall" });
+    assert.match(target.pathname, /^\/users\/1736757242\/(toptracks|tracks|albums)$/);
+    if (target.pathname.endsWith("/albums")) return new Response("", { status: 503 });
+    return Response.json({ collection: [{ id: 1 }] });
+  });
+  t.after(() => fetch.mock.restore());
+  const artistUrl = "https://lane-app.site/v1/public/soundcloud/artists/1736757242";
+  const res = await worker.fetch(new Request(artistUrl, { headers: { authorization: "Bearer private" } }), {});
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { user: { id: 1736757242, username: "Kuztall" }, topTracks: [{ id: 1 }], uploads: [{ id: 1 }], releases: [] });
+  assert.equal(res.headers.get("access-control-allow-origin"), "*");
+  assert.equal((await worker.fetch(new Request(artistUrl, { method: "POST" }), {})).status, 405);
+  assert.equal(fetch.mock.callCount(), 4);
+});

@@ -4,6 +4,19 @@ import { getApiBaseUrl } from "@/shared/api/baseUrl";
 export const SOUNDCLOUD_API = "https://api-v2.soundcloud.com";
 
 export interface SoundCloudRequestOptions { signal?: AbortSignal }
+export function prefersSoundCloudRelay(): boolean {
+  const runtime = typeof window === "undefined" ? null : window as Window & { linerElectron?: unknown; Capacitor?: { isNativePlatform?: () => boolean } };
+  const native = Boolean(runtime?.Capacitor?.isNativePlatform?.());
+  return native || Boolean(runtime && runtime.location.protocol === "http:" && !runtime.isSecureContext && !runtime.linerElectron);
+}
+export async function fetchSoundCloudArtist(userId: string, signal?: AbortSignal): Promise<{ user: Record<string, unknown>; topTracks: unknown[]; uploads: unknown[]; releases: unknown[] }> {
+  if (!/^\d{1,20}$/.test(userId)) throw new Error("Invalid SoundCloud artist ID");
+  const response = await fetch(`${getApiBaseUrl()}/v1/public/soundcloud/artists/${userId}`, { signal: boundedSignal(signal, 20_000), credentials: "omit" });
+  if (!response.ok) throw new Error(`SoundCloud artist relay failed (${response.status})`);
+  const body = await response.json();
+  if (String(body?.user?.id) !== userId || ![body.topTracks, body.uploads, body.releases].every(Array.isArray)) throw new Error("Invalid SoundCloud artist response");
+  return body;
+}
 
 function isClientIdRejection(status: number): boolean { return status === 401 || status === 403; }
 
@@ -39,17 +52,12 @@ export async function fetchSoundCloudApi(
   options: SoundCloudRequestOptions = {},
 ): Promise<Response> {
   const { signal } = options;
-  // Playback/artist/album endpoints keep the existing direct transport. Only
-  // public track search can safely use Lane's fixed search relay.
+  // Playback and album endpoints retain the direct transport. Artist pages
+  // use the separate bounded aggregate relay above.
   if (pathOrUrl !== "/search/tracks") return directRequest(pathOrUrl, params, signal);
-  const runtime = typeof window === "undefined" ? null : window as Window & {
-    linerElectron?: unknown; Capacitor?: { isNativePlatform?: () => boolean };
-  };
-  const native = Boolean(runtime?.Capacitor?.isNativePlatform?.());
-  const browserHttp = Boolean(runtime && runtime.location.protocol === "http:" && !runtime.isSecureContext && !runtime.linerElectron && !native);
   const proxy = () => fetch(`${getApiBaseUrl()}/v1/public/soundcloud/search/tracks?${new URLSearchParams(params)}`, { signal: boundedSignal(signal, 16_000), credentials: "omit" });
   const direct = () => directRequest(pathOrUrl, params, boundedSignal(signal, 12_000));
-  const attempts = native || browserHttp ? [proxy, direct] : [direct, proxy];
+  const attempts = prefersSoundCloudRelay() ? [proxy, direct] : [direct, proxy];
   let last: Response | undefined;
   let error: unknown;
   for (const attempt of attempts) {

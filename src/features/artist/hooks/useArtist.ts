@@ -5,6 +5,7 @@ import type { Track } from "@/shared/types";
 import type { ArtistDetails } from "@/shared/contracts";
 import { canonicalArtistId, nativeArtistName, nativeTrackTitle, sameArtistName, uniqueArtistId } from "@/shared/media/artistIdentity";
 import { isAppleArtistId } from "@/shared/media/innertube/appleReleaseCatalog";
+import { parseSoundCloudUserId } from "@/shared/media/soundcloud/soundcloudIds";
 
 export interface ArtistAlbumViewModel {
   id: string;
@@ -57,7 +58,8 @@ export function useArtist(id: string | null, expectedName: string | null = null,
     setLoading(true);
 
     let confirmedArtistId: string | undefined;
-    const matches = (artist: ArtistDetails) =>
+    const soundCloud = parseSoundCloudUserId(artistId) !== null;
+    const matches = (artist: ArtistDetails) => soundCloud ? artist.id === artistId :
       !expectedName || sameArtistName(artist.name, expectedName) || artist.id === confirmedArtistId ||
       (!!sourceTrackId && artist.id === artistId && artist.tracks.some(track =>
         track.id === sourceTrackId && track.artists.some(credit => credit.id === artist.id),
@@ -117,7 +119,7 @@ export function useArtist(id: string | null, expectedName: string | null = null,
           : await api.getArtist(artistId, publish).catch(() => null);
         if (!active) return;
         if (artist) publish(artist);
-        if (isAppleArtistId(artistId)) return;
+        if (soundCloud || isAppleArtistId(artistId)) return;
         if (sourceTrackId && (!artist || !matches(artist) || !hasCatalog(artist))) {
           const source = await api.getTrack(sourceTrackId).catch(() => null);
           if (!active) return;

@@ -74,3 +74,8 @@ it("keeps the original Billie Eilish spelling even when the channel title is loc
   expect(nativeArtistName("billie", "Billie Eilish")).toBe("Billie Eilish");
   expect(nativeArtistName("billie", "Билли Эйлиш")).toBe("Billie Eilish");
 });
+
+
+it("does not replace SoundCloud artist IDs with YouTube aliases", () => {
+  expect(canonicalArtistId("sc_user_123", "Tonya Matvienko")).toBe("sc_user_123");
+});
