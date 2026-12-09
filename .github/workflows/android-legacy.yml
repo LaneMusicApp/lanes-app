@@ -116,26 +116,12 @@ jobs:
         with:
           name: android-legacy-signed
           path: release
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools emulator"
-      - name: Install and boot Android emulator
-        shell: bash
-        env:
-          API: ${{ matrix.api }}
+      - name: Prepare emulator permissions and smoke script
         run: |
           set -euo pipefail
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
           test -r /dev/kvm && test -w /dev/kvm
-          image="system-images;android-$API;google_apis;x86_64"
-          sdkmanager "$image"
-          printf 'no\n' | avdmanager create avd --force --name lane-test --package "$image"
-          nohup emulator -avd lane-test -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 240 adb wait-for-device
-          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
-          adb shell input keyevent 82
-      - name: Verify installation and launch
-        run: |
+          cat > "$RUNNER_TEMP/lane-smoke.sh" <<'SCRIPT'
           set -euo pipefail
           (cd release && sha256sum -c SHA256SUMS-android-legacy.txt)
           adb install release/Lane-legacy-latest.apk
@@ -146,4 +132,15 @@ jobs:
           adb shell pidof com.therikky.lane.legacy
           adb logcat -d -s AndroidRuntime:E > "$RUNNER_TEMP/crashes.txt"
           if grep -Fq 'Process: com.therikky.lane.legacy' "$RUNNER_TEMP/crashes.txt"; then cat "$RUNNER_TEMP/crashes.txt"; exit 1; fi
-
+          SCRIPT
+      - name: Verify installation and launch on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@ed009f5318f15b1cf93a191b856c4f1748a2d4c1
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          cores: 2
+          ram-size: 2048M
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash "$RUNNER_TEMP/lane-smoke.sh"
