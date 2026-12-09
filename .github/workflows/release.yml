@@ -241,6 +241,11 @@ jobs:
           "$tools/aapt" dump badging "$apk" > "$scratch/badging"
           grep -q "^package: name='com.therikky.lane'" "$scratch/badging"
           grep -q "^sdkVersion:'33'" "$scratch/badging"
+          "$tools/aapt" dump permissions "$apk" > "$scratch/permissions"
+          if grep -Fq 'com.therikky.lane.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' "$scratch/permissions"; then
+            echo '::error::API 33+ APK still declares the legacy AndroidX signature permission.'
+            exit 1
+          fi
           "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 33 "$apk" > "$scratch/certinfo"
           actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' "$scratch/certinfo")
           [[ "$actual" == "$EXPECTED_CERT" && "$actual" != "$PREVIOUS_CERT" ]]

@@ -33,6 +33,14 @@ android {
             }
         }
     }
+    // Keep the AndroidX pre-33 fallback permission for older builds only.
+    if (rootProject.ext.minSdkVersion >= 33) {
+        sourceSets {
+            release {
+                manifest.srcFile 'src/android33/AndroidManifest.xml'
+            }
+        }
+    }
     buildTypes {
         debug {
             if (System.getenv("LANE_AUTH_DIAGNOSTICS") == "1") applicationIdSuffix ".authdiag"
