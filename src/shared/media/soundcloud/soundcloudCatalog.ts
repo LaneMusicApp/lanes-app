@@ -8,6 +8,7 @@ import type {
   TrackDetails,
 } from "@/shared/contracts";
 import { asArray, isRecord, numberValue, trimmedString } from "@/shared/utils/json";
+import { fetchSoundCloudArtist, prefersSoundCloudRelay } from "./soundcloudApi";
 import { getCollection, getJson, requireId, SoundCloudCatalogError } from "./soundcloudCatalogRequest";
 import { parseSoundCloudPlaylistId, parseSoundCloudUserId, soundCloudPlaylistId } from "./soundcloudIds";
 import {
@@ -48,14 +49,23 @@ function splitReleases(releases: unknown[]): Pick<ArtistDetails, "albums" | "sin
 
 async function getArtist(artistId: string, signal?: AbortSignal): Promise<ArtistDetails> {
   const userId = requireId(parseSoundCloudUserId(artistId), "Artist");
-  const [user, topTracks, uploads, releases] = await Promise.all([
-    getJson(`/users/${userId}`, {}, signal),
-    getCollection(`/users/${userId}/toptracks`, ARTIST_TOP_LIMIT, signal),
-    getCollection(`/users/${userId}/tracks`, ARTIST_TRACK_LIMIT, signal),
-    getCollection(`/users/${userId}/albums`, ARTIST_TRACK_LIMIT, signal),
-  ]);
+  const direct = async () => {
+    const [user, topTracks, uploads, releases] = await Promise.all([
+      getJson(`/users/${userId}`, {}, signal),
+      getCollection(`/users/${userId}/toptracks`, ARTIST_TOP_LIMIT, signal),
+      getCollection(`/users/${userId}/tracks`, ARTIST_TRACK_LIMIT, signal),
+      getCollection(`/users/${userId}/albums`, ARTIST_TRACK_LIMIT, signal),
+    ]);
+    return { user, topTracks, uploads, releases };
+  };
+  const relay = () => fetchSoundCloudArtist(userId, signal);
+  const [first, second] = prefersSoundCloudRelay() ? [relay, direct] : [direct, relay];
+  const { user, topTracks, uploads, releases } = await first().catch(error => {
+    signal?.throwIfAborted();
+    return second().catch(() => { throw error; });
+  });
   const artist = mapSoundCloudArtist(user);
-  if (!artist) throw new SoundCloudCatalogError("Artist was not found.", 404);
+  if (!artist || artist.id !== artistId) throw new SoundCloudCatalogError("Artist was not found.", 404);
   const bio = trimmedString(user.description);
   const { albums, singles } = splitReleases(releases);
   const tracks = alignSoundCloudArtistTracks(uniqueTracks([...mapSoundCloudTracks(topTracks), ...mapSoundCloudTracks(uploads)]), artist);
@@ -76,14 +86,19 @@ async function getArtist(artistId: string, signal?: AbortSignal): Promise<Artist
 async function getArtistImage(artistId: string, signal?: AbortSignal): Promise<string | undefined> {
   const userId = parseSoundCloudUserId(artistId);
   if (!userId) return undefined;
-  const avatar = soundCloudCover((await getJson(`/users/${userId}`, {}, signal)).avatar_url)?.url;
-  if (avatar) return avatar;
-  const [uploads, releases] = await Promise.all([
-    getCollection(`/users/${userId}/tracks`, "5", signal),
-    getCollection(`/users/${userId}/albums`, "5", signal),
-  ]);
-  const { albums, singles } = splitReleases(releases);
-  return latestReleaseArtwork([...albums, ...singles], mapSoundCloudTracks(uploads)) || undefined;
+  try {
+    const avatar = soundCloudCover((await getJson(`/users/${userId}`, {}, signal)).avatar_url)?.url;
+    if (avatar) return avatar;
+    const [uploads, releases] = await Promise.all([
+      getCollection(`/users/${userId}/tracks`, "5", signal),
+      getCollection(`/users/${userId}/albums`, "5", signal),
+    ]);
+    const { albums, singles } = splitReleases(releases);
+    return latestReleaseArtwork([...albums, ...singles], mapSoundCloudTracks(uploads)) || undefined;
+  } catch (error) {
+    signal?.throwIfAborted();
+    return (await getArtist(artistId, signal)).cover?.url;
+  }
 }
 
 async function loadSet(setId: string, signal?: AbortSignal) {

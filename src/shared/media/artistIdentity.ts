@@ -66,7 +66,7 @@ const verifiedArtistProfiles = new Map([
 ]);
 
 export function canonicalArtistId(id: string, name?: string | null): string {
-  if (/^apple-artist:\d+$/.test(id)) return id;
+  if (/^(?:apple-artist:|sc_user_)\d+$/.test(id)) return id;
   return artistAliases.get(id) ?? verifiedArtistProfiles.get(normalizedArtistName(name || id))
     ?? verifiedArtistProfiles.get(normalizedArtistName(id)) ?? id;
 }

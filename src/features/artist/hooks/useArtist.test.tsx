@@ -37,6 +37,14 @@ describe("useArtist", () => {
     vi.unstubAllGlobals();
   });
 
+  it("opens the exact SoundCloud profile even if the cached display name has changed", async () => {
+    vi.mocked(api.getArtist).mockResolvedValue(profile("sc_user_1736757242", "Kuztall"));
+    function SoundCloudArtist() { current = useArtist("sc_user_1736757242", "Old name"); return null; }
+    await act(async () => root.render(<SoundCloudArtist />));
+    expect(current.data).toMatchObject({ id: "sc_user_1736757242", title: "Kuztall" });
+    expect(api.search).not.toHaveBeenCalled();
+  });
+
   it("uses the newest release artwork instead of the SoundCloud stock avatar", async () => {
     vi.mocked(api.getArtist).mockResolvedValue({
       ...profile("wrong", "Toxi$"),
