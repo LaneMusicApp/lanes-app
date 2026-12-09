@@ -6,6 +6,7 @@ on:
     paths:
       - .github/RELEASE_NOTES.md
       - scripts/trim-release-notes.mjs
+      - scripts/trim-release-notes.test.mjs
       - .github/workflows/release-notes.yml
   workflow_dispatch:
 
@@ -28,10 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check release notes format
-        run: |
-          node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            import { trimReleaseNotes } from "./scripts/trim-release-notes.mjs";
-            trimReleaseNotes(readFileSync(".github/RELEASE_NOTES.md", "utf8"));
-          '
+      - name: Check latest five release notes are normalized
+        run: node scripts/trim-release-notes.mjs --check
+      - name: Test release note trimming
+        run: node --test scripts/trim-release-notes.test.mjs
