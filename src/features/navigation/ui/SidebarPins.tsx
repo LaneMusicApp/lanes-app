@@ -1,6 +1,6 @@
 // The listener's pinned playlists / albums / artists in the side menu, under a
 // divider line. Drag to reorder, right-click (long-press) to unpin.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Reorder } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { PlaylistFill, User1Fill } from "@mingcute/react";
@@ -9,6 +9,7 @@ import { Tooltip } from "@/shared/ui";
 import DropdownMenu from "@/shared/ui/DropdownMenu";
 import { useTranslation } from "@/languages";
 import { pinKey, usePinsStore, type SidebarPin } from "../store/pinsStore";
+import { useOwnedPlaylistPinCovers } from "@/features/library/hooks/usePlaylists";
 
 function samePlace(href: string, pathname: string, search: string): boolean {
   const [path, query = ""] = href.split("?");
@@ -19,7 +20,11 @@ function samePlace(href: string, pathname: string, search: string): boolean {
   return true;
 }
 
-function PinCover({ pin, active }: { pin: SidebarPin; active: boolean }) {
+function isOwnedPlaylistPin(pin: SidebarPin): boolean {
+  return pin.kind === "playlist" && pin.href.split("?")[0] === "/library/playlist";
+}
+
+function PinCover({ pin, active, imageUrl }: { pin: SidebarPin; active: boolean; imageUrl?: string }) {
   const round = pin.kind === "artist";
   return (
     <span
@@ -27,8 +32,8 @@ function PinCover({ pin, active }: { pin: SidebarPin; active: boolean }) {
         round ? "rounded-full" : "rounded-[8px]"
       } transition-opacity duration-150 ${active ? "opacity-100" : "opacity-80 group-hover:opacity-100"}`}
     >
-      {pin.imageUrl ? (
-        <CoverImage src={pin.imageUrl} alt="" fill className="object-cover" draggable={false} unoptimized />
+      {imageUrl ? (
+        <CoverImage src={imageUrl} alt="" fill className="object-cover" draggable={false} unoptimized />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-tertiary">
           {round ? <User1Fill size={18} /> : <PlaylistFill size={18} />}
@@ -55,6 +60,8 @@ export default function SidebarPins() {
     return v && v !== key ? v : fallback;
   };
   const pins = usePinsStore((s) => s.pins);
+  const ownedPlaylistIds = useMemo(() => pins.filter(isOwnedPlaylistPin).map(pin => pin.id), [pins]);
+  const playlistCovers = useOwnedPlaylistPinCovers(ownedPlaylistIds);
   const setOrder = usePinsStore((s) => s.setOrder);
   const unpin = usePinsStore((s) => s.unpin);
   const navigate = useNavigate();
@@ -112,7 +119,7 @@ export default function SidebarPins() {
                     setMenu({ pin, x: e.clientX, y: e.clientY });
                   }}
                 >
-                  <PinCover pin={pin} active={active} />
+                  <PinCover pin={pin} active={active} imageUrl={(isOwnedPlaylistPin(pin) ? playlistCovers.get(pin.id) : undefined) || pin.imageUrl} />
                    <span aria-hidden="true" className="lane-sidebar-caption truncate text-[13px] font-medium">{pin.title}</span>
                 </button>
               </Tooltip>

@@ -1,19 +1,20 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { usePlaylistsList, notifyLibraryChanged, registerImportedPlaylist, evictPlaylistFromCache } from "./usePlaylists";
+import { usePlaylistsList, useOwnedPlaylistPinCovers, notifyLibraryChanged, registerImportedPlaylist, evictPlaylistFromCache } from "./usePlaylists";
 import { useExternalItems } from "./useExternalItems";
 import { removeLibraryPlaylist } from "../services/removeLibraryPlaylist";
 import { isPlaylistRemoved } from "../services/playlistRemovals";
 
 const mocks = vi.hoisted(() => ({
   api: { listPlaylists: vi.fn(), getUserPlaylist: vi.fn(), listSavedCollections: vi.fn(), deletePlaylist: vi.fn(), removeCollection: vi.fn() },
+  getPlaylistCover: vi.fn(),
 }));
 vi.mock("@/shared/api", () => ({
   api: mocks.api, getAuthSession: () => ({ accessToken: "token", user: { id: "listener" } }),
   ApiError: class extends Error {}, mediaUrl: (url: string) => url, toClientTrack: (track: unknown) => track,
 }));
-vi.mock("../services/playlistCovers", () => ({ compactPlaylistCover: vi.fn(), getCustomPlaylistCover: () => null, getPlaylistCover: () => null, rememberServerCover: vi.fn() }));
+vi.mock("../services/playlistCovers", () => ({ compactPlaylistCover: vi.fn(), getCustomPlaylistCover: () => null, getPlaylistCover: mocks.getPlaylistCover, rememberServerCover: vi.fn() }));
 vi.mock("../services/playlistCoverMarker", () => ({ canSyncCoverMarker: () => false, readCoverMarker: () => null, readLocalEntries: () => [], withCoverMarker: vi.fn(), withLocalEntries: vi.fn() }));
 vi.mock("../services/import/importedPlaylistMeta", () => ({ getImportedPlaylistMeta: () => null }));
 vi.mock("@/features/local/localLikesSync", () => ({ isLocalLikesPlaylist: () => false }));
@@ -40,6 +41,7 @@ function deferred<T>() {
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
+  mocks.getPlaylistCover.mockReturnValue(undefined);
   mocks.api.listPlaylists.mockResolvedValue({ items: [playlist] });
   mocks.api.listSavedCollections.mockResolvedValue({ items: [saved] });
   mocks.api.getUserPlaylist.mockResolvedValue({ playlist, items: [] });
@@ -50,6 +52,30 @@ beforeEach(async () => {
   await act(async () => notifyLibraryChanged());
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); });
+
+it("restores and updates local artwork for existing sidebar pins without repinning or polling", async () => {
+  let artwork: ReadonlyMap<string, string> = new Map();
+  function Pins({ enabled }: { enabled: boolean }) {
+    artwork = useOwnedPlaylistPinCovers(enabled ? [playlist.id] : []);
+    return null;
+  }
+  const first = "data:image/svg+xml,%3Csvg%3E%3C/svg%3E";
+  const second = "data:image/webp;base64,AAAA";
+  await act(async () => root.render(<Pins enabled={false} />));
+  expect(artwork.size).toBe(0);
+  mocks.getPlaylistCover.mockImplementation((id: string) => id === playlist.id ? first : undefined);
+  mocks.api.listPlaylists.mockClear();
+  await act(async () => root.render(<Pins enabled />));
+  expect(artwork.get(playlist.id)).toBe(first);
+  expect(mocks.api.listPlaylists).not.toHaveBeenCalled();
+
+  mocks.getPlaylistCover.mockReturnValue(second);
+  await act(async () => notifyLibraryChanged());
+  expect(artwork.get(playlist.id)).toBe(second);
+  mocks.api.listPlaylists.mockClear();
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(mocks.api.listPlaylists).not.toHaveBeenCalled();
+});
 
 it("does not resurrect a deleted playlist from stale owned or saved list responses", async () => {
   expect(owned).toEqual(["playlist"]);

@@ -389,6 +389,32 @@ export function usePlaylistsList() {
   return { ...state, data: visibleData };
 }
 
+/** Sidebar artwork is a live view of the existing playlist cache, not a second
+ * persisted pin snapshot. Load once when needed; do not start a polling timer. */
+export function useOwnedPlaylistPinCovers(playlistIds: readonly string[]): ReadonlyMap<string, string> {
+  const enabled = playlistIds.length > 0;
+  const state = useSyncExternalStore(subscribe, snapshot, () => SERVER_SNAPSHOT);
+  const removalRevision = useSyncExternalStore(subscribePlaylistRemovals, playlistRemovalSnapshot, playlistRemovalSnapshot);
+  const owner = playlistLibraryOwner();
+  useEffect(() => {
+    if (enabled && owner) void load();
+  }, [enabled, owner]);
+
+  return useMemo(() => {
+    const covers = new Map<string, string>();
+    if (!enabled || !owner || listOwner !== owner) return covers;
+    const pinned = new Set(playlistIds);
+    for (const playlist of state.data.playlists) {
+      if (!pinned.has(playlist.id) || isPlaylistRemoved(playlist.id, owner)) continue;
+      // Imported artwork (including bundled SVGs) and custom images may not
+      // be stored in synced pins, but are valid local library artwork.
+      const cover = getPlaylistCover(playlist.id, playlist.description) || playlist.coverUrls[0] || playlist.coverUrl;
+      if (cover) covers.set(playlist.id, cover);
+    }
+    return covers;
+  }, [enabled, owner, playlistIds, state.data, removalRevision]);
+}
+
 function playlistDetailCacheKey(id: string) {
   return `playlist:detail:${id}`;
 }
