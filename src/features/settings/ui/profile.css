@@ -51,7 +51,7 @@
 .lane-profile-bio svg { flex-shrink: 0; margin-top: 2px; }
 .lane-profile-bio span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lane-profile-bio.has-bio { color: var(--text-secondary); }
-.lane-profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 24px 0 0; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); text-align: center; }
+.lane-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 24px 0 0; padding: 18px 0 0; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); text-align: center; }
 .lane-profile-stats > div { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .lane-profile-stats dt { order: 2; color: var(--text-tertiary); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .lane-profile-stats dd { order: 1; margin: 0; color: var(--text-primary); font-size: 16px; font-weight: 650; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -59,7 +59,7 @@
 .lane-profile-stats > [role="button"]:hover dt,
 .lane-profile-stats > [role="button"]:focus-visible dt { color: var(--text-secondary); }
 .lane-profile-follow-actions .lane-profile-button { width: 100%; }
-.lane-public-profile .lane-profile-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lane-public-profile .lane-profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lane-public-profile-actions .lane-profile-button { flex: 1; width: 100%; }
 .lane-profile-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .lane-profile-links a { display: inline-flex; gap: 5px; align-items: center; color: var(--text-secondary); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }
@@ -126,7 +126,8 @@
 .lane-profile-bio .lane-profile-inline-trigger { white-space: pre-wrap; }
 .lane-profile-inline-editor { display: grid; justify-items: center; gap: 6px; width: 100%; }
 .lane-profile-inline-editor :is(input, textarea) { box-sizing: border-box; field-sizing: content; min-width: min(8ch, 100%); max-width: 100%; font: inherit; color: inherit; text-align: center; border: 0; outline: none; }
-.lane-profile-inline-editor textarea { resize: none; }
+.lane-profile-inline-editor textarea { resize: none; width: 100%; min-height: 4.5em; font-size: max(16px, 1em); }
+.lane-profile-bio-counter { font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .lane-profile-inline-editor .lane-profile-error { margin: 0; font-weight: 400; }
 .lane-profile-editor-footer { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
 .lane-profile-editor-banner { height: 120px; border-radius: 16px; }
@@ -160,4 +161,9 @@
 .lane-bio-account-avatar { border-radius: 50% !important; }
 .lane-profile-bio .lane-bio-account-name { display: block; min-width: 0; max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lane-bio-link { color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
-.lane-bio-edit { flex-shrink: 0; border: 0; padding: 4px; background: transparent; color: var(--text-tertiary); cursor: pointer; }
+.lane-bio-track-art { width: 22px; height: 22px; border-radius: 4px; object-fit: cover; flex-shrink: 0; display: inline-grid; place-items: center; }
+button.lane-bio-account { border: 0; cursor: pointer; font-family: inherit; }
+
+.lane-bio-pending { pointer-events: none; }
+.lane-bio-placeholder-art { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--text-primary) 13%, transparent); }
+.lane-bio-placeholder-name { width: 66px; height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--text-primary) 13%, transparent); }

@@ -11,6 +11,7 @@ import UserAvatar from "@/shared/ui/UserAvatar";
 import ProfileMusic from "./ProfileMusic";
 import ProfileMusicPicker from "./ProfileMusicPicker";
 import ProfileStats from "./ProfileStats";
+import { followerCount } from "../../../../sharing/profile-followers.mjs";
 import ProfileBio from "./ProfileBio";
 import { profileOwner, profileRequest, type ProfileCustomization } from "../store/profileCustomization";
 import { showToast } from "@/shared/ui/Toast";
@@ -45,6 +46,10 @@ export default function PublicProfilePage() {
   const currentTarget = useRef<string | null>(null);
   const socialRevision = useRef(0);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const readSocial = async (target: string): Promise<UserProfile> => {
+    const [details, followers] = await Promise.all([api.getUserProfile(target), api.getUserFollowers(target).catch(() => null)]);
+    return { ...details, followersCount: followerCount(followers, details.followersCount) };
+  };
   const backendOf = (result: SharedEntity): "liner" | "hyprr" => {
     const backend = result.profile?.authBackend || result.entityId?.split(":")[0];
     return backend === "hyprr" ? "hyprr" : "liner";
@@ -58,14 +63,14 @@ export default function PublicProfilePage() {
     const controller = new AbortController();
     if (commentTrack ? !viewerOwner : !username && !/^[A-Za-z0-9_-]{22}$/.test(id)) { setFailed(true); return; }
     const lookup = commentTrack && viewerOwner ? getTrackCommentProfile(commentTrack, commentId, viewerOwner, controller.signal)
-      : username ? api.getPublicProfileByUsername(username, backend) : api.getShare(id);
+      : username ? api.getPublicProfileByUsername(username, backend, true, true) : api.getShare(id, true);
     void lookup.then(async result => {
       if (result.type !== "profile" || !result.profile) throw new Error("Profile unavailable");
       if (active) setShare(result);
       // A token is only sent to the account service where this viewer signed in.
       if (!viewerOwner || viewerOwner.split(":")[0] !== backendOf(result)) return;
       try {
-        const details = await api.getUserProfile(result.profile.id);
+        const details = await readSocial(result.profile.id);
         if (active && revision === socialRevision.current && details.id === result.profile.id) {
           if (viewerOwner !== `${backendOf(result)}:${details.id}` && (details.isPublic === false || details.privacy?.isPublic === false)) {
             setShare(null); setUnavailable(true); setFailed(true);
@@ -132,12 +137,16 @@ export default function PublicProfilePage() {
       });
       if (!stillCurrent()) return;
       if (receipt?.isFollowing === desired && Number.isFinite(receipt.followersCount)) {
-        // The mutation returns a fresh database snapshot. Do not overwrite it
-        // with a separate, potentially stale read made before the write.
-        setSocial(current => current ? { ...current, ...receipt } : current);
+        // The receipt confirms the relationship. Prefer the visible list count
+        // only if its membership also reflects the completed write.
+        const followers = await api.getUserFollowers(profile.id).catch(() => null);
+        if (!stillCurrent()) return;
+        const listMatchesWrite = Array.isArray(followers) && followers.some(item => item.id === user?.id) === desired;
+        setSocial(current => current ? { ...current, ...receipt,
+          followersCount: listMatchesWrite ? followerCount(followers, current.followersCount) : current.followersCount } : current);
         return;
       }
-      const next = await api.getUserProfile(profile.id).catch(() => null);
+      const next = await readSocial(profile.id).catch(() => null);
       if (!stillCurrent()) return;
       if (next?.id === profile.id && next.isFollowing === desired) setSocial(next);
       // A successful write can return a cached relationship snapshot (or no
@@ -146,7 +155,7 @@ export default function PublicProfilePage() {
       if (!stillCurrent()) return;
       // A failed response does not mean the write failed: the service can
       // commit the change before the response is lost or fails to serialize.
-      const confirmed = await api.getUserProfile(profile.id).catch(() => null);
+      const confirmed = await readSocial(profile.id).catch(() => null);
       if (stillCurrent()) {
         if (confirmed?.id === profile.id && confirmed.isFollowing === desired) {
           setSocial(confirmed);
@@ -174,9 +183,8 @@ export default function PublicProfilePage() {
              </div>
              <div><h2>{profile.displayName || profile.username || "Lane"}</h2>{profile.username && <p>@{profile.username}</p>}</div>
            </div>
-          {profile.bio && <div className="lane-profile-bio has-bio"><ProfileBio key={targetOwner} bio={profile.bio} /></div>}
+          {profile.bio && <div className="lane-profile-bio has-bio"><ProfileBio key={targetOwner} bio={profile.bio} initialPreviews={share?.bioPreviews} /></div>}
            <ProfileStats followersCount={social?.followersCount ?? profile.followersCount}
-             followingCount={social?.followingCount ?? profile.followingCount ?? null}
              listenedDurationMs={social?.listenedDurationMs === undefined ? profile.listenedDurationMs : social.listenedDurationMs}
              likedTracksCount={social?.likedTracksCount === undefined ? profile.likedTracksCount : social.likedTracksCount} />
            <div className="lane-profile-actions lane-public-profile-actions">

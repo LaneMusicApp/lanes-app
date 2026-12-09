@@ -2,14 +2,12 @@ import { useTranslation } from "@/languages";
 
 export interface ProfileStatsData {
   followersCount?: number | null;
-  followingCount?: number | null;
   listenedDurationMs?: number | null;
   likedTracksCount?: number | null;
   onOpenFollowers?: () => void;
-  onOpenFollowing?: () => void;
 }
 
-export default function ProfileStats({ followersCount, followingCount, listenedDurationMs, likedTracksCount, onOpenFollowers, onOpenFollowing }: ProfileStatsData) {
+export default function ProfileStats({ followersCount, listenedDurationMs, likedTracksCount, onOpenFollowers }: ProfileStatsData) {
   const { t, locale } = useTranslation();
   const number = (value?: number | null) => value == null || !Number.isFinite(value) ? "—" : new Intl.NumberFormat(locale).format(Math.max(0, value));
   const duration = () => {
@@ -35,6 +33,5 @@ export default function ProfileStats({ followersCount, followingCount, listenedD
     <div><dt>{t("settings.profile.listening_time")}</dt><dd>{duration()}</dd></div>
     <div><dt>{t("settings.profile.liked_tracks")}</dt><dd>{number(likedTracksCount)}</dd></div>
     {stat(t("settings.profile.followers"), number(followersCount), onOpenFollowers)}
-    {(followingCount !== undefined || onOpenFollowing) && stat(t("settings.profile.following"), number(followingCount), onOpenFollowing)}
   </dl>;
 }

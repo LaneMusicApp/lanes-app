@@ -28,6 +28,7 @@ function fixture(t) {
     assert.ok(init.headers.get("user-agent").includes("lane/"));
     assert.ok(init.headers.get("x-liner-signature"));
     if (path === "/v1/me") return Response.json(state.authorized ? { id: init.headers.get("authorization") === "Bearer other-token" ? "other-id" : "owner-id", username: "alice", displayName: "Alice", email: "private@example.test", isPublic: state.public } : {}, { status: state.authorized ? 200 : 401 });
+    if (path === "/v1/users/owner-id/followers" && state.followers !== undefined) return Response.json(state.followers);
     if (path === "/v1/users/search") return Response.json([{ id: "owner-id", username: "alice", displayName: "Alice in Lane", isPublic: state.public }]);
     if (path === "/v1/users/owner-id" || path === "/v1/users/alice") return Response.json({ id: "owner-id", username: "alice", displayName: "Alice", bio: state.bio ?? "Hello", avatarUrl: state.avatar, email: "private@example.test", isPublic: state.public, showHistory: state.historyVisible, showLikedTracks: state.likesVisible, listenedDurationMs: state.listenedDurationMs === undefined ? 5400000 : state.listenedDurationMs, likedTracksCount: state.likedTracksCount === undefined ? 42 : state.likedTracksCount, followersCount: 7, followingCount: "12" }, { status: state.profileStatus });
     if (path === `/v1/me/playlists/${playlistId}`) return Response.json({ playlist: { id: playlistId, title: "My public playlist", ownerId: state.owner, isPublic: state.public, description: "Hello⁣lane-local:secret-device-data⁣lane-cover:https://example.test/cover.jpg" }, items: [
@@ -323,7 +324,8 @@ test("profile previews advertise the current name and photo; HTTPS avatars do no
   assert.ok(page.includes('@alice в Lane · Hello'));
   assert.ok(page.includes(`property="og:image" content="https://lane-app.site/thumb/${link.id}.jpg"`));
   assert.ok(page.includes('name="twitter:card" content="summary"'));
-  assert.ok(page.includes('<dt>Подписки</dt><dd>12</dd>'));
+  assert.ok(!page.includes('<dt>Подписки</dt>'));
+  assert.equal((page.match(/<dt>/g) || []).length, 3);
   const thumb = () => worker.fetch(request(`/thumb/${link.id}.jpg`), env);
   const first = await thumb();
   assert.equal(first.status, 302);
@@ -682,4 +684,27 @@ test("sharing uses the selected account service for tracks, artists and public p
   assert.ok(calls.some(url => url.includes("/v1/users/new-user/playlists")));
   const profile = await worker.fetch(request("/v1/me/profile-customization/hyprr", { headers: { authorization: "Bearer new-account-token" } }), env);
   assert.equal(profile.status, 200);
+});
+
+test("public bio preserves all links beyond 280 characters and renders track previews", async t => {
+  const { env, create, state } = fixture(t);
+  const profile = await (await create({ type: "profile", entityId: "liner:owner-id" })).json();
+  const track = await (await create({ ...input, snapshot: { title: "Favorite track", coverUrl: "https://example.test/cover.jpg" } })).json();
+  state.bio = Array(6).fill(profile.url).concat(track.url).join(" ");
+  state.followers = [{ id: "one" }, { id: "two" }, { id: "two" }];
+  const share = await (await worker.fetch(request(`/v1/public/shares/${profile.id}`), env)).json();
+  assert.equal(share.profile.bio, state.bio);
+  assert.equal(share.profile.followersCount, 2);
+  assert.equal(share.bioPreviews, undefined);
+  const initial = await (await worker.fetch(request(`/v1/public/shares/${profile.id}?bioPreviews=1`), env)).json();
+  assert.equal(initial.bioPreviews.length, 2);
+  assert.equal(initial.bioPreviews.find(item => item.id === track.id).snapshot.title, "Favorite track");
+  assert.equal(initial.bioPreviews.find(item => item.id === profile.id).profile.displayName, "Alice");
+  const byUsername = await (await worker.fetch(request("/v1/public/profile-by-username?username=alice&exact=1&bioPreviews=1"), env)).json();
+  assert.equal(byUsername.bioPreviews.length, 2);
+
+  const page = await (await worker.fetch(request(`/s/${profile.id}`), env)).text();
+  assert.equal((page.match(/class="bio-account"/g) || []).length, 7);
+  assert.match(page, /class="bio-account-name">Favorite track/);
+  assert.match(page, /class="bio-avatar bio-track-art" src="https:\/\/example.test\/cover.jpg"/);
 });

@@ -15,5 +15,5 @@ export function splitProfileBio(bio) {
 
 export function profileLinkIds(parts) {
   // The bio is short; keep repeated URLs from causing repeated lookups.
-  return [...new Set(parts.filter(part => part.type === "link").map(part => part.id))].slice(0, 6);
+  return [...new Set(parts.filter(part => part.type === "link").map(part => part.id))];
 }

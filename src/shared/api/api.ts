@@ -769,11 +769,12 @@ export const api = {
     return request(`/v1/me/playlist-artwork/${backend}/${encodeURIComponent(playlistId)}`,
       { method: "DELETE" }, true, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
   },
-  getShare(id: string): Promise<SharedEntity> {
-    return request(`/v1/public/shares/${encodeURIComponent(id)}`, { cache: "no-store" }, false, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
+  getShare(id: string, includeBioPreviews = false): Promise<SharedEntity> {
+    return request(`/v1/public/shares/${encodeURIComponent(id)}${includeBioPreviews ? "?bioPreviews=1" : ""}`, { cache: "no-store" }, false, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
   },
-  getPublicProfileByUsername(username: string, backend = getAuthSession()?.authBackend ?? "liner", exact = true): Promise<SharedEntity> {
+  getPublicProfileByUsername(username: string, backend = getAuthSession()?.authBackend ?? "liner", exact = true, includeBioPreviews = false): Promise<SharedEntity> {
     const params = new URLSearchParams({ username, backend });
+    if (includeBioPreviews) params.set("bioPreviews", "1");
     if (exact) params.set("exact", "1");
     return request(`/v1/public/profile-by-username?${params}`, { cache: "no-store" }, false, DEFAULT_TIMEOUT_MS, LANE_LINK_ORIGIN);
   },
@@ -897,7 +898,7 @@ export const api = {
   },
 
   getUserFollowers(idOrUsername: string): Promise<UserProfile[]> {
-    return request<UserProfile[]>(`/v1/users/${encodeURIComponent(idOrUsername)}/followers`);
+    return request<UserProfile[]>(`/v1/users/${encodeURIComponent(idOrUsername)}/followers`, { cache: "no-store" });
   },
 
   getUserFollowing(idOrUsername: string): Promise<UserProfile[]> {

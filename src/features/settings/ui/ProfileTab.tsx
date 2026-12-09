@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { AddLine, Edit2Line, ExitLine, Share2Line } from "@mingcute/react";
+import { AddLine, ExitLine, Share2Line } from "@mingcute/react";
 import { useAuthStore } from "@/features/auth";
 import { useTranslation } from "@/languages";
 import ToggleSwitch from "@/shared/ui/ToggleSwitch";
@@ -12,6 +12,7 @@ import { api } from "@/shared/api";
 import AvatarEditor from "./AvatarEditor";
 import ProfileMusic from "./ProfileMusic";
 import ProfileStats from "./ProfileStats";
+import { followerCount } from "../../../../sharing/profile-followers.mjs";
 import ProfileBio, { hasProfileBioLinks } from "./ProfileBio";
 import ProfileMusicPicker from "./ProfileMusicPicker";
 import FollowListDialog, { type FollowListKind } from "./FollowListDialog";
@@ -22,6 +23,7 @@ import { readProfileCache, writeProfileCache, type ProfileStatsSnapshot } from "
 import "./profile.css";
 
 type ProfileField = "displayName" | "username" | "bio";
+const BIO_MAX_LENGTH = 500;
 
 export default function ProfileTab() {
   const user = useAuthStore(state => state.user);
@@ -82,13 +84,11 @@ function ProfileContent({ owner }: { owner: string | null }) {
     void Promise.all([
       api.getUserProfile(user.id),
       api.getUserFollowers(user.id).catch(() => null),
-      api.getUserFollowing(user.id).catch(() => null),
-    ]).then(([result, followers, following]) => {
+    ]).then(([result, followers]) => {
       if (!current || profileOwner() !== owner) return;
-      const { followersCount, followingCount, listenedDurationMs, likedTracksCount } = result;
+      const { followersCount, listenedDurationMs, likedTracksCount } = result;
       const snapshot: ProfileStatsSnapshot = {
-        followersCount: followers?.length ?? followersCount,
-        followingCount: following?.length ?? followingCount,
+        followersCount: followerCount(followers, followersCount),
         listenedDurationMs,
         likedTracksCount,
       };
@@ -121,6 +121,10 @@ function ProfileContent({ owner }: { owner: string | null }) {
       setEditor(null);
       return;
     }
+    if (field === "bio" && normalized.length > BIO_MAX_LENGTH) {
+      setEditor({ ...editor, error: t("settings.profile.save_failed") });
+      return;
+    }
     if (field === "username" && !/^[a-z0-9_]{3,30}$/.test(normalized)) {
       setEditor({ ...editor, error: t("settings.profile.username_hint") });
       return;
@@ -147,12 +151,12 @@ function ProfileContent({ owner }: { owner: string | null }) {
     if (event.key === "Escape") {
       event.preventDefault();
       cancelEdit();
-    } else if (event.key === "Enter" && !(editor?.field === "bio" && event.shiftKey)) {
+    } else if (event.key === "Enter" && editor?.field !== "bio") {
       event.preventDefault();
       void saveField();
     }
   };
-  const renderField = (field: ProfileField, label: string, displayed: string | undefined) => {
+  const renderField = (field: ProfileField, label: string, displayed: ReactNode) => {
     if (editor?.field !== field) {
       return <button type="button" className="lane-profile-inline-trigger" aria-label={label}
         disabled={!user || busy}
@@ -174,7 +178,10 @@ function ProfileContent({ owner }: { owner: string | null }) {
       onKeyDown: editKeys,
     };
     return <span className="lane-profile-inline-editor" onBlur={() => void saveField()}>
-      {field === "bio" ? <textarea {...inputProps} rows={1} /> : <input {...inputProps} type="text" />}
+      {field === "bio" ? <>
+        <textarea {...inputProps} rows={3} maxLength={BIO_MAX_LENGTH} enterKeyHint="enter" />
+        <span className="lane-profile-bio-counter">{editor.value.length} / {BIO_MAX_LENGTH}</span>
+      </> : <input {...inputProps} type="text" />}
       {editor.error && <span id={editorErrorId} role="alert" className="lane-profile-error">{editor.error}</span>}
     </span>;
   };
@@ -244,15 +251,12 @@ function ProfileContent({ owner }: { owner: string | null }) {
           </div>
         </div>
         <p className={`lane-profile-bio ${user?.bio ? "has-bio" : ""}`}>
-          {user?.bio && editor?.field !== "bio" && hasProfileBioLinks(user.bio) ? <>
-            <ProfileBio bio={user.bio} />
-            <button type="button" className="lane-bio-edit" aria-label={t("settings.profile.bio_label")} disabled={busy || Boolean(editor)}
-              onClick={() => setEditor({ field: "bio", value: user.bio ?? "" })}><Edit2Line size={15} /></button>
-          </> : renderField("bio", t("settings.profile.bio_label"), user?.bio || t("settings.profile.bio_placeholder"))}
+          {renderField("bio", t("settings.profile.bio_label"),
+            user?.bio && hasProfileBioLinks(user.bio) ? <ProfileBio bio={user.bio} editable /> : user?.bio || t("settings.profile.bio_placeholder"))}
         </p>
-        {user && <ProfileStats followersCount={stats?.followersCount} followingCount={stats?.followingCount}
+        {user && <ProfileStats followersCount={stats?.followersCount}
           listenedDurationMs={stats?.listenedDurationMs} likedTracksCount={stats?.likedTracksCount}
-          onOpenFollowers={() => setFollowList("followers")} onOpenFollowing={() => setFollowList("following")} />}
+          onOpenFollowers={() => setFollowList("followers")} />}
         {statsFailed && <div role="alert" className="lane-profile-note">{t("settings.profile.load_failed")} <button type="button" className="lane-profile-button" onClick={() => setStatsReload(value => value + 1)}>{t("settings.profile.retry")}</button></div>}
         {user && !user.isPublic && <p className="lane-profile-note">{t("settings.profile.public_profile.description")}</p>}
       </div>
