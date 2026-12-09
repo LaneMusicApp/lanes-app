@@ -77,6 +77,7 @@ function ArtistFallback({ id, name }: { id: string | null; name: string | null }
     );
   }
   const title = name || tracks[0].artists;
+  const fallbackArtwork = tracks.find(track => track.coverUrl)?.coverUrl;
   return (
     <div
       className="lane-vertical-scroll relative h-full w-full overflow-y-auto pb-[32px]"
@@ -105,6 +106,10 @@ function ArtistFallback({ id, name }: { id: string | null; name: string | null }
             WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 35%, transparent 100%)",
           }}
         />
+        {fallbackArtwork && <div className="absolute inset-0 overflow-hidden pointer-events-none" style={{ maskImage: "linear-gradient(to bottom, black 0%, transparent 100%)" }}>
+          <CoverImage src={fallbackArtwork} alt={title} fill sizes="100vw" className="object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-bg-primary to-transparent" />
+        </div>}
         <div className="relative z-10 px-[32px] pb-[20px] pt-[96px]">
           <h1
             className="m-0 text-[38px] md:text-[48px] font-[700] tracking-[-0.03em] leading-[1.05] text-text-primary"
@@ -144,7 +149,9 @@ function ArtistContent() {
   const id = data?.id ?? requestedId;
   const pinned = usePinsStore((st) => Boolean(id && st.pins.some((p) => p.kind === "artist" && p.id === id)));
 
-  const artistImage = useArtistAvatar(data ? id ?? undefined : undefined, data?.title, data?.coverUrl ?? undefined);
+  const cachedArtistImage = useArtistAvatar(data ? id ?? undefined : undefined, data?.title, data?.coverUrl ?? undefined);
+  // A freshly verified catalog cover wins over a previously cached stock avatar.
+  const artistImage = data?.coverUrl || cachedArtistImage;
   const [showAllTracks, setShowAllTracks] = useState(false);
   const [loadDiscography, setLoadDiscography] = useState(false);
   const [discographyTracks, setDiscographyTracks] = useState<ApiTrack[]>([]);

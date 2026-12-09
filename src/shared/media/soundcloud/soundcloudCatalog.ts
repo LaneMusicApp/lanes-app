@@ -1,3 +1,4 @@
+import { latestReleaseArtwork } from "@/shared/media/artistArtwork";
 import type {
   AlbumDetails,
   ApiTrack,
@@ -55,9 +56,10 @@ async function getArtist(artistId: string, signal?: AbortSignal): Promise<Artist
   ]);
   const artist = mapSoundCloudArtist(user);
   if (!artist) throw new SoundCloudCatalogError("Artist was not found.", 404);
-  const cover = soundCloudCover(user.avatar_url);
   const bio = trimmedString(user.description);
   const { albums, singles } = splitReleases(releases);
+  const tracks = alignSoundCloudArtistTracks(uniqueTracks([...mapSoundCloudTracks(topTracks), ...mapSoundCloudTracks(uploads)]), artist);
+  const cover = soundCloudCover(user.avatar_url) ?? soundCloudCover(latestReleaseArtwork([...albums, ...singles], tracks));
   return {
     type: "artist",
     id: artist.id,
@@ -65,7 +67,7 @@ async function getArtist(artistId: string, signal?: AbortSignal): Promise<Artist
     ...(bio ? { bio } : {}),
     ...(cover ? { cover } : {}),
     verified: user.verified === true,
-    tracks: alignSoundCloudArtistTracks(uniqueTracks([...mapSoundCloudTracks(topTracks), ...mapSoundCloudTracks(uploads)]), artist),
+    tracks,
     albums,
     singles,
   };
@@ -74,7 +76,14 @@ async function getArtist(artistId: string, signal?: AbortSignal): Promise<Artist
 async function getArtistImage(artistId: string, signal?: AbortSignal): Promise<string | undefined> {
   const userId = parseSoundCloudUserId(artistId);
   if (!userId) return undefined;
-  return soundCloudCover((await getJson(`/users/${userId}`, {}, signal)).avatar_url)?.url;
+  const avatar = soundCloudCover((await getJson(`/users/${userId}`, {}, signal)).avatar_url)?.url;
+  if (avatar) return avatar;
+  const [uploads, releases] = await Promise.all([
+    getCollection(`/users/${userId}/tracks`, "5", signal),
+    getCollection(`/users/${userId}/albums`, "5", signal),
+  ]);
+  const { albums, singles } = splitReleases(releases);
+  return latestReleaseArtwork([...albums, ...singles], mapSoundCloudTracks(uploads)) || undefined;
 }
 
 async function loadSet(setId: string, signal?: AbortSignal) {

@@ -35,6 +35,6 @@ export default function ProfileStats({ followersCount, followingCount, listenedD
     <div><dt>{t("settings.profile.listening_time")}</dt><dd>{duration()}</dd></div>
     <div><dt>{t("settings.profile.liked_tracks")}</dt><dd>{number(likedTracksCount)}</dd></div>
     {stat(t("settings.profile.followers"), number(followersCount), onOpenFollowers)}
-    {(followingCount != null || onOpenFollowing) && stat(t("settings.profile.following"), number(followingCount), onOpenFollowing)}
+    {(followingCount !== undefined || onOpenFollowing) && stat(t("settings.profile.following"), number(followingCount), onOpenFollowing)}
   </dl>;
 }

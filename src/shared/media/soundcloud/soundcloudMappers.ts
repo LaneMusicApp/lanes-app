@@ -1,3 +1,4 @@
+import { isArtistArtwork } from "@/shared/media/artistArtwork";
 import type { ApiTrack, ArtistAlbum, ArtistRelease, Cover } from "@/shared/contracts";
 import { asArray, asRecord, type JsonRecord, numberValue, trimmedString } from "@/shared/utils/json";
 import { soundCloudPlaylistId, soundCloudTrackId, soundCloudUserId } from "./soundcloudIds";
@@ -13,7 +14,7 @@ export interface SoundCloudArtistRef {
 
 export function soundCloudCover(rawUrl: unknown): Cover | undefined {
   const url = trimmedString(rawUrl);
-  if (!url) return undefined;
+  if (!isArtistArtwork(url)) return undefined;
   return {
     url: url.replace(ARTWORK_VARIANT, `-t${ARTWORK_SIZE}x${ARTWORK_SIZE}`),
     width: ARTWORK_SIZE,
@@ -50,11 +51,13 @@ export function mapSoundCloudCatalogTrack(rawTrack: unknown): ApiTrack | null {
   const publisher = asRecord(track.publisher_metadata);
   const cover = soundCloudCover(track.artwork_url) ?? soundCloudCover(asRecord(track.user)?.avatar_url);
   const plays = numberValue(track.playback_count);
+  const releaseDate = soundCloudReleaseDate(track);
   return {
     id: soundCloudTrackId(id),
     title,
     artists: artist ? [artist] : [],
     durationMs: numberValue(track.duration) ?? 0,
+    ...(releaseDate ? { releaseDate } : {}),
     ...(plays !== undefined && plays >= 0 ? { plays } : {}),
     ...(cover ? { cover } : {}),
     ...(publisher?.explicit === true ? { explicit: true } : {}),
@@ -72,7 +75,7 @@ export function soundCloudYear(record: JsonRecord): number | undefined {
 }
 
 export function soundCloudReleaseDate(record: JsonRecord): string | undefined {
-  const date = trimmedString(record.release_date) ?? trimmedString(record.display_date);
+  const date = trimmedString(record.release_date) ?? trimmedString(record.display_date) ?? trimmedString(record.created_at);
   return date?.match(/^\d{4}[-/]\d{2}[-/]\d{2}(?=$|[T ])/i)?.[0].replaceAll("/", "-");
 }
 

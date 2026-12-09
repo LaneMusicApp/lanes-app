@@ -1,3 +1,4 @@
+import { profileLinkIds, splitProfileBio } from "./profile-links.mjs";
 import { profileCustomization, normalizeProfile } from "./profile-customization.mjs";
 import { integrationSession } from "./integration-sessions.mjs";
 import { schemaStatements } from "./schema.mjs";
@@ -128,6 +129,11 @@ async function publicProfile(env, entityId, byUsername = false) {
   if (typeof id !== "string" || !matches || (user.isPublic ?? user.privacy?.isPublic) !== true) error(404, "PROFILE_UNAVAILABLE", "Этот профиль приватный или недоступен.");
   const row = await requireDatabase(env).prepare("SELECT document_json FROM profile_customization WHERE owner=?").bind(JSON.stringify([backend, id])).first();
   const customization = normalizeProfile(row ? JSON.parse(row.document_json) : {});
+  const count = value => {
+    if (typeof value !== "number" && (typeof value !== "string" || !/^\d+$/.test(value))) return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number >= 0 ? number : null;
+  };
   // Explicit allowlist: never expose email, privacy settings or account credentials.
   return {
     id, authBackend: backend, username: typeof user.username === "string" ? user.username.slice(0, 200) : "",
@@ -136,9 +142,10 @@ async function publicProfile(env, entityId, byUsername = false) {
     avatarUrl: profileImage(user.avatarUrl, backend === "hyprr" ? NEW_ACCOUNT_ORIGIN : accountOrigin(env)), banner: customization.banner || null,
     artist: customization.artist || null,
     tracks: customization.tracks || [],
-    followersCount: Math.max(0, Number(user.followersCount) || 0),
-    listenedDurationMs: Number.isFinite(user.listenedDurationMs) ? Math.max(0, user.listenedDurationMs) : null,
-    likedTracksCount: Number.isFinite(user.likedTracksCount) ? Math.max(0, user.likedTracksCount) : null,
+    followersCount: count(user.followersCount),
+    followingCount: count(user.followingCount),
+    listenedDurationMs: count(user.listenedDurationMs),
+    likedTracksCount: count(user.likedTracksCount),
   };
 }
 async function findPublicProfile(env, backend, query, exact) {
@@ -288,6 +295,25 @@ async function loadShare(env, id) {
   }
   return { id: row.id, type: row.entity_type, entityId: row.entity_id, snapshot, sender: JSON.parse(row.sender_json), ...(profile ? { profile } : {}) };
 }
+async function profileBioPreviews(env, share) {
+  const ids = profileLinkIds(splitProfileBio(share.profile.bio));
+  const previews = new Map();
+  // Do not recursively render the linked profiles' bios or hold the main
+  // profile hostage if an optional linked account is slow or unavailable.
+  let timer;
+  const pending = Promise.all(ids.map(async id => {
+    try {
+      const linked = id === share.id ? share : await loadShare(env, id);
+      if (linked.type === "profile" && linked.profile) {
+        const { displayName, username, avatarUrl } = linked.profile;
+        previews.set(id, { displayName, username, avatarUrl: Boolean(avatarUrl) });
+      }
+    } catch { /* Leave unavailable links as ordinary URLs. */ }
+  }));
+  try { await Promise.race([pending, new Promise(resolve => { timer = setTimeout(resolve, 3000); })]); }
+  finally { clearTimeout(timer); }
+  return previews;
+}
 async function readShare(request, env, id, html) {
   let share;
   try { share = await loadShare(env, id); }
@@ -299,7 +325,8 @@ async function readShare(request, env, id, html) {
     } });
   }
   if (!html) return request.method === "HEAD" ? new Response(null, { headers: { "cache-control": "no-store" } }) : json(share);
-  return new Response(request.method === "HEAD" ? null : (share.type === "profile" ? renderProfilePage(share, PUBLIC_ORIGIN) : renderSharePage(share, PUBLIC_ORIGIN)), { headers: {
+  const previews = request.method !== "HEAD" && share.type === "profile" ? await profileBioPreviews(env, share) : undefined;
+  return new Response(request.method === "HEAD" ? null : (share.type === "profile" ? renderProfilePage(share, PUBLIC_ORIGIN, previews) : renderSharePage(share, PUBLIC_ORIGIN)), { headers: {
     "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
     "content-security-policy": "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   } });
@@ -311,6 +338,16 @@ async function readThumbnail(request, env, id) {
     const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
     return new Response(request.method === "HEAD" ? null : bytes, { headers: {
       "content-type": header.slice(5, header.indexOf(";")), "cache-control": "no-store", "x-content-type-options": "nosniff",
+    } });
+  }
+  // Profile avatars must remain live and revocable. Redirect public HTTPS
+  // images rather than relying on a paid image transformation or caching a
+  // previous owner's avatar. The profile's public status is checked above.
+  if (share.type === "profile") {
+    const avatar = safeImage(share.profile.avatarUrl);
+    if (!avatar) error(404, "NOT_FOUND", "Avatar is unavailable.");
+    return new Response(null, { status: 302, headers: {
+      "location": avatar, "cache-control": "no-store", "referrer-policy": "no-referrer",
     } });
   }
   const source = safeImage(share.snapshot.coverUrl);

@@ -10,6 +10,8 @@ import { useArtist } from "./useArtist";
 vi.mock("@/shared/api", () => ({
   api: { getArtist: vi.fn(), getTrack: vi.fn(), search: vi.fn() },
   toClientTrack: vi.fn(),
+  mediaUrl: (url: string) => url,
+  toMaxQualityAvatarUrl: (url: string) => url,
 }));
 
 const profile = (id: string, name: string) => ({ id, name, type: "artist" as const, verified: false, tracks: [], albums: [], singles: [] });
@@ -33,6 +35,27 @@ describe("useArtist", () => {
   afterEach(async () => {
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
+  });
+
+  it("uses the newest release artwork instead of the SoundCloud stock avatar", async () => {
+    vi.mocked(api.getArtist).mockResolvedValue({
+      ...profile("wrong", "Toxi$"),
+      cover: { url: "https://a1.sndcdn.com/images/default_avatar_large.png", width: 500, height: 500 },
+      albums: [{ id: "album", title: "Older", releaseDate: "2025-01-01", cover: { url: "https://image.test/older.jpg", width: 500, height: 500 } }],
+      singles: [{ id: "new", title: "Newer", releaseType: "single", releaseDate: "2026-12-01", cover: { url: "https://image.test/latest.jpg", width: 500, height: 500 } }],
+    });
+    await act(async () => root.render(<TestArtist />));
+    expect(current.data?.coverUrl).toBe("https://image.test/latest.jpg");
+  });
+
+  it("uses a standalone track cover for an artist with no album releases", async () => {
+    vi.mocked(api.getArtist).mockResolvedValue({
+      ...profile("wrong", "Toxi$"),
+      tracks: [{ id: "song", title: "Song", durationMs: 1000, artists: [], cover: { url: "https://image.test/track.jpg", width: 500, height: 500 } }],
+    });
+    vi.mocked(toClientTrack).mockReturnValue({ id: "song", title: "Song", artists: "Toxi$", coverUrl: "https://image.test/track.jpg", durationMs: 1000, playCount: 0 });
+    await act(async () => root.render(<TestArtist />));
+    expect(current.data?.coverUrl).toBe("https://image.test/track.jpg");
   });
 
   it("recovers the selected artist when the recommended card has the wrong ID", async () => {

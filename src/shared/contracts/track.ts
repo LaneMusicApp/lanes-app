@@ -16,6 +16,7 @@ export interface Track {
   artists: TrackArtist[];
   album?: TrackAlbum;
   durationMs: number;
+  releaseDate?: string;
   plays?: number;
   cover?: Cover;
   explicit?: boolean;
