@@ -75,7 +75,8 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
       assets?: Array<{ name?: string; browser_download_url?: string }>;
     };
     const latest = (release.name?.match(/(\d+\.\d+\.\d+)/)?.[1] || release.tag_name || "").replace(/^v/i, "");
-    const apk = release.assets?.find((asset) => asset.name?.toLowerCase() === (legacy ? "lane-legacy-latest.apk" : "lane-latest.apk"));
+    const apk = release.assets?.find((asset) => asset.name?.toLowerCase() === (legacy ? "lane-legacy-latest.apk" : "lane-latest.apk")) ||
+      (legacy ? undefined : release.assets?.find((asset) => asset.name?.toLowerCase().endsWith(".apk")));
     if (latest && compareVersions(latest, appVersion) > 0 && apk?.browser_download_url) {
       window.open(apk.browser_download_url, "_blank");
       toast(`Доступна версия v${latest}. Открываю загрузку APK`, "checkmark");
