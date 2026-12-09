@@ -2,6 +2,13 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      min_sdk:
+        description: Android minimum SDK for unsigned local signing
+        required: true
+        default: "33"
+        type: choice
+        options: ["33", "24"]
   push:
     branches: [main]
     paths:
@@ -46,10 +53,19 @@ jobs:
           pnpm build:potoken
           pnpm exec cap sync android
       - name: Build APK for local signing
+        env:
+          LANE_ANDROID_MIN_SDK: ${{ inputs.min_sdk || '24' }}
         run: |
+          set -euo pipefail
+          unset LANE_KEYSTORE_FILE LANE_KEYSTORE_PASSWORD LANE_KEY_ALIAS
           cd android
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/lane-badging"
+          grep -q "^package: name='com.therikky.lane'" "$RUNNER_TEMP/lane-badging"
+          grep -q "^sdkVersion:'${LANE_ANDROID_MIN_SDK}'" "$RUNNER_TEMP/lane-badging"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
