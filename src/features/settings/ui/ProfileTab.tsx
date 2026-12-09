@@ -84,11 +84,13 @@ function ProfileContent({ owner }: { owner: string | null }) {
     void Promise.all([
       api.getUserProfile(user.id),
       api.getUserFollowers(user.id).catch(() => null),
-    ]).then(([result, followers]) => {
+      api.getUserFollowing(user.id).catch(() => null),
+    ]).then(([result, followers, following]) => {
       if (!current || profileOwner() !== owner) return;
-      const { followersCount, listenedDurationMs, likedTracksCount } = result;
+      const { followersCount, followingCount, listenedDurationMs, likedTracksCount } = result;
       const snapshot: ProfileStatsSnapshot = {
         followersCount: followerCount(followers, followersCount),
+        followingCount: followerCount(following, followingCount),
         listenedDurationMs,
         likedTracksCount,
       };
@@ -156,13 +158,14 @@ function ProfileContent({ owner }: { owner: string | null }) {
       void saveField();
     }
   };
+  const startEdit = (field: ProfileField) => {
+    if (user && !editor && !busy && !mutation.current) setEditor({ field, value: user[field] ?? "" });
+  };
   const renderField = (field: ProfileField, label: string, displayed: ReactNode) => {
     if (editor?.field !== field) {
       return <button type="button" className="lane-profile-inline-trigger" aria-label={label}
         disabled={!user || busy}
-        onClick={() => {
-          if (user && !editor && !mutation.current) setEditor({ field, value: user[field] ?? "" });
-        }}>{displayed}</button>;
+        onClick={() => startEdit(field)}>{displayed}</button>;
     }
     const inputProps = {
       autoFocus: true,
@@ -250,13 +253,25 @@ function ProfileContent({ owner }: { owner: string | null }) {
             <p>{renderField("username", t("settings.profile.username_label"), user?.username ? `@${user.username}` : user?.email)}</p>
           </div>
         </div>
-        <p className={`lane-profile-bio ${user?.bio ? "has-bio" : ""}`}>
-          {renderField("bio", t("settings.profile.bio_label"),
-            user?.bio && hasProfileBioLinks(user.bio) ? <ProfileBio bio={user.bio} editable /> : user?.bio || t("settings.profile.bio_placeholder"))}
-        </p>
+        {user?.bio && hasProfileBioLinks(user.bio) && editor?.field !== "bio" ?
+          <div className="lane-profile-bio has-bio lane-profile-bio-editable" role="group" tabIndex={0} aria-label={t("settings.profile.bio_label")}
+            onClick={event => {
+              // Links and play buttons must keep their native navigation/actions.
+              if (!(event.target instanceof Element) || !event.target.closest("a, button")) startEdit("bio");
+            }}
+            onKeyDown={event => {
+              if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+              event.preventDefault(); startEdit("bio");
+            }}>
+            <ProfileBio bio={user.bio} />
+          </div>
+          : <p className={`lane-profile-bio ${user?.bio ? "has-bio" : ""}`}>
+            {renderField("bio", t("settings.profile.bio_label"), user?.bio || t("settings.profile.bio_placeholder"))}
+          </p>}
         {user && <ProfileStats followersCount={stats?.followersCount}
           listenedDurationMs={stats?.listenedDurationMs} likedTracksCount={stats?.likedTracksCount}
-          onOpenFollowers={() => setFollowList("followers")} />}
+          showFollowing followingCount={stats?.followingCount}
+          onOpenFollowers={() => setFollowList("followers")} onOpenFollowing={() => setFollowList("following")} />}
         {statsFailed && <div role="alert" className="lane-profile-note">{t("settings.profile.load_failed")} <button type="button" className="lane-profile-button" onClick={() => setStatsReload(value => value + 1)}>{t("settings.profile.retry")}</button></div>}
         {user && !user.isPublic && <p className="lane-profile-note">{t("settings.profile.public_profile.description")}</p>}
       </div>

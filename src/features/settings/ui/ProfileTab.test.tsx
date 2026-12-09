@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ProfileTab from "./ProfileTab";
+import ProfileStats from "./ProfileStats";
 import { clearProfileCache, readProfileCache, type ProfileStatsSnapshot } from "../store/profileCache";
 import profileStyles from "./profile.css?raw";
 
@@ -19,7 +20,7 @@ vi.mock("@/shared/api", () => ({ api: {
   getUserFollowers: mocks.getFollowers,
   getUserFollowing: mocks.getFollowing,
 } }));
-vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate }));
+vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate, Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to} onClick={event => { event.preventDefault(); mocks.navigate(to); }}>{children}</a> }));
 vi.mock("@/languages", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("@/shared/ui/UserAvatar", () => ({ default: () => <img src="/avatar.png" alt="Avatar" /> }));
 vi.mock("@/shared/utils/share", () => ({ shareEntity: mocks.share, SHARE_BASE_URL: "https://lane-app.site" }));
@@ -65,7 +66,7 @@ beforeEach(() => {
   mocks.share.mockResolvedValue("copied");
   mocks.request.mockResolvedValue({ banner: null, links: [], artist: null, tracks: [] });
   mocks.updateProfile.mockReset().mockImplementation(async patch => Object.assign(mocks.user, patch));
-  mocks.getProfile.mockReset().mockResolvedValue({ id: "listener", followersCount: 7, listenedDurationMs: 5400000, likedTracksCount: 42 });
+  mocks.getProfile.mockReset().mockResolvedValue({ id: "listener", followersCount: 7, followingCount: 5, listenedDurationMs: 5400000, likedTracksCount: 42 });
   mocks.getShare.mockReset();
   mocks.getFollowers.mockReset().mockRejectedValue(new Error("not mocked"));
   mocks.getFollowing.mockReset().mockRejectedValue(new Error("not mocked"));
@@ -260,13 +261,16 @@ it("places share by the avatar and makes each editable profile field a button", 
   expect(button("settings.profile.edit")).toBeUndefined();
 });
 
-it("shows the same profile statistics as the public page on mobile", async () => {
+it("shows four own-profile statistics on mobile, including following", async () => {
   mocks.mobile = true;
   await act(async () => root.render(<ProfileTab />));
   expect(mocks.getProfile).toHaveBeenCalledWith("listener");
   const stats = container.querySelector(".lane-profile-stats")!;
   expect(stats.textContent).toContain("settings.profile.followers7");
   expect(stats.textContent).toContain("settings.profile.liked_tracks42");
+  expect(stats.textContent).toContain("settings.profile.following5");
+  expect(stats.querySelectorAll("dd")).toHaveLength(4);
+  expect(stats.classList.contains("has-following")).toBe(true);
   expect(stats.querySelector("dd")!.textContent).not.toBe("—");
   expect(button(bioLabel).compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -283,8 +287,11 @@ it("uses the actual follow-list sizes when they differ from the aggregate profil
 
   const stats = container.querySelector(".lane-profile-stats")!;
   expect(stats.textContent).toContain("settings.profile.followers1");
-  expect(stats.textContent).not.toContain("settings.profile.following");
-  expect(stats.querySelectorAll("dd")).toHaveLength(3);
+  expect(stats.textContent).toContain("settings.profile.following4");
+  expect(stats.querySelectorAll("dd")).toHaveLength(4);
+  await act(async () => container.querySelector<HTMLElement>('[aria-label="settings.profile.following 4"]')!.click());
+  expect(container.querySelector("[role=dialog]")?.textContent).toContain("settings.profile.following");
+  expect(mocks.getFollowing).toHaveBeenCalledWith("listener");
 });
 
 it("styles the profile placeholder only while the uncached profile is loading", async () => {
@@ -354,13 +361,13 @@ it("keeps the cached banner and stats if a refresh fails without showing them to
   mocks.getProfile.mockImplementationOnce(() => new Promise(() => {}));
   await act(async () => root.render(<ProfileTab />));
   expect(container.querySelector<HTMLElement>(".lane-profile-banner-upload")!.style.backgroundImage).toBe("");
-  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—"]);
+  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—", "—"]);
 });
 
 it("retries a stats failure without blocking profile editing or fabricating zero counts", async () => {
   mocks.getProfile.mockRejectedValueOnce(new Error("offline"));
   await act(async () => root.render(<ProfileTab />));
-  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—"]);
+  expect([...container.querySelectorAll(".lane-profile-stats dd")].map(node => node.textContent)).toEqual(["—", "—", "—", "—"]);
   expect(button(displayNameLabel).disabled).toBe(false);
   await click("settings.profile.retry");
   expect(container.querySelector(".lane-profile-stats")!.textContent).toContain("settings.profile.followers7");
@@ -396,10 +403,14 @@ it("edits a linked bio by tapping it without a separate pencil button", async ()
   mocks.user.bio = bio;
   mocks.getShare.mockResolvedValue({ id, type: "profile", profile: { displayName: "Alice", username: "alice" } });
   await act(async () => root.render(<ProfileTab />));
-  expect(button(bioLabel).textContent).toContain("Alice");
+  const bioGroup = container.querySelector<HTMLElement>(`[role="group"][aria-label="${bioLabel}"]`)!;
+  const link = bioGroup.querySelector("a")!;
+  expect(link.textContent).toBe("Alice");
   expect(container.querySelector(".lane-bio-edit")).toBeNull();
-  expect(button(bioLabel).querySelector("a")).toBeNull();
-  await click(bioLabel);
+  await act(async () => link.querySelector("img")!.click());
+  expect(mocks.navigate).toHaveBeenCalledWith(`/user?share=${id}`);
+  expect(input(bioLabel)).toBeNull();
+  await act(async () => bioGroup.querySelector<HTMLElement>(".lane-profile-bio-content > span")!.click());
   expect(input(bioLabel).value).toBe(bio);
 });
 
@@ -419,4 +430,26 @@ it("allows 500 characters and uses Enter for multiline bio on mobile, saving onl
   expect(container.querySelector(".lane-profile-bio-counter")?.textContent).toBe("500 / 500");
   await act(async () => field.blur());
   expect(mocks.updateProfile).toHaveBeenCalledExactlyOnceWith({ bio: text });
+});
+
+
+it("keeps public profiles at three stats even if following data exists", async () => {
+  await act(async () => root.render(<ProfileStats followersCount={4} followingCount={5} listenedDurationMs={0} likedTracksCount={12} />));
+  const stats = container.querySelector(".lane-profile-stats")!;
+  expect(stats.querySelectorAll("dd")).toHaveLength(3);
+  expect(stats.textContent).not.toContain("settings.profile.following");
+  expect(stats.classList.contains("has-following")).toBe(false);
+});
+
+it("allows editing a link-only bio from its surrounding area or keyboard instead of activating the link", async () => {
+  const id = "abcdefghijklmnopqrstuv";
+  mocks.user.bio = `https://lane-app.site/s/${id}`;
+  mocks.getShare.mockResolvedValue({ id, type: "profile", profile: { displayName: "Alice", username: "alice" } });
+  await act(async () => root.render(<ProfileTab />));
+  const group = container.querySelector<HTMLElement>(".lane-profile-bio-editable")!;
+  await act(async () => group.querySelector("a")!.click());
+  expect(mocks.navigate).toHaveBeenCalledWith(`/user?share=${id}`);
+  expect(input(bioLabel)).toBeNull();
+  await press(group, "Enter");
+  expect(input(bioLabel).value).toBe(mocks.user.bio);
 });

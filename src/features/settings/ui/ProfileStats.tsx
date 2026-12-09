@@ -2,12 +2,15 @@ import { useTranslation } from "@/languages";
 
 export interface ProfileStatsData {
   followersCount?: number | null;
+  followingCount?: number | null;
+  showFollowing?: boolean;
   listenedDurationMs?: number | null;
   likedTracksCount?: number | null;
   onOpenFollowers?: () => void;
+  onOpenFollowing?: () => void;
 }
 
-export default function ProfileStats({ followersCount, listenedDurationMs, likedTracksCount, onOpenFollowers }: ProfileStatsData) {
+export default function ProfileStats({ followersCount, followingCount, showFollowing = false, listenedDurationMs, likedTracksCount, onOpenFollowers, onOpenFollowing }: ProfileStatsData) {
   const { t, locale } = useTranslation();
   const number = (value?: number | null) => value == null || !Number.isFinite(value) ? "—" : new Intl.NumberFormat(locale).format(Math.max(0, value));
   const duration = () => {
@@ -29,9 +32,10 @@ export default function ProfileStats({ followersCount, listenedDurationMs, liked
     }}>
     <dt>{label}</dt><dd>{value}</dd>
   </div>;
-  return <dl className="lane-profile-stats">
+  return <dl className={`lane-profile-stats${showFollowing ? " has-following" : ""}`}>
     <div><dt>{t("settings.profile.listening_time")}</dt><dd>{duration()}</dd></div>
     <div><dt>{t("settings.profile.liked_tracks")}</dt><dd>{number(likedTracksCount)}</dd></div>
     {stat(t("settings.profile.followers"), number(followersCount), onOpenFollowers)}
+    {showFollowing && stat(t("settings.profile.following"), number(followingCount), onOpenFollowing)}
   </dl>;
 }
