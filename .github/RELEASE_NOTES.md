@@ -7,7 +7,7 @@
 - **Windows:** [Установщик (Setup)](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-setup.exe) · [Portable](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-portable.exe)
 - **macOS:** [Apple Silicon](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-arm64.dmg) · [Intel](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-x64.dmg)
 - **Linux:** [AppImage](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest.AppImage) · [DEB](https://github.com/therikky-lk/lanes-app/releases/latest/download/lane-latest_amd64.deb)
-- **Android:** [APK](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest.apk)
+- **Android:** [Android 13 и новее](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest.apk) · [Android 7–12 (Legacy)](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-legacy-latest.apk)
 
 <details open>
 <summary><strong>1.8.19</strong> — стабильность воспроизведения и соединения</summary>
@@ -38,7 +38,7 @@
 - Ссылки на публичные аккаунты содержат имя, username и миниатюру актуального аватара для предпросмотра в мессенджерах. В описании профиля они превращаются в компактные кликабельные карточки с аватаром и именем. Нажатие на карточку открывает соответствующий профиль или трек, а на обычный текст или свободное место — редактор исходного описания. Ссылки на треки, альбомы, исполнителей и плейлисты тоже получают миниатюры, а превью загружаются без мигания длинных URL. Описание поддерживает до 500 символов, перенос строки по Enter и сохранение при выходе из поля.
 - Если у исполнителя нет фотографии, используется обложка последнего доступного релиза; для исполнителей с отдельными треками — обложка трека.
 
-> Android: требования к обновлению после смены ключа подписи сохраняются. APK предназначен для Android 13 и новее; для Android 7–12 нужен отдельный безопасный перенос. Не удаляйте установленное приложение без проверки синхронизации и резервной копии.
+> Android: обычный APK предназначен для Android 13 и новее. Для Android 7–12 в этом же релизе есть Lane Legacy, подписанный новым ключом. Legacy устанавливается рядом со старым Lane; войдите в аккаунт и проверьте синхронизированные данные. Локальные загрузки, настройки и несинхронизированные данные не переносятся автоматически. Не удаляйте старое приложение до проверки и резервной копии.
 
 </details>
 
