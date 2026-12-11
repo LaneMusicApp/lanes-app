@@ -8,7 +8,7 @@ export default async function createZsync(result) {
     const output = `${file}.zsync`;
     // Only reads the FINAL image, including electron-updater's blockmap.
     // The rolling `releases` tag is preserved; `latest` resolves to that release.
-    const url = `https://github.com/therikky-lk/lanes-app/releases/download/releases/${basename(file)}`;
+    const url = `https://github.com/LaneMusicApp/lanes-app/releases/download/releases/${basename(file)}`;
     execFileSync("zsyncmake", ["-u", url, "-o", output, file], { stdio: "inherit" });
     artifacts.push(output);
   }
