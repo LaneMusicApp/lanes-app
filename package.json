@@ -5,7 +5,7 @@
   "type": "module",
   "private": true,
   "description": "Lane Music Player",
-  "homepage": "https://github.com/therikky-lk/lanes-app",
+  "homepage": "https://github.com/LaneMusicApp/lanes-app",
   "author": {
     "name": "therikky-lk",
     "email": "191606503+therikky-lk@users.noreply.github.com"
@@ -45,7 +45,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "therikky-lk",
+        "owner": "LaneMusicApp",
         "repo": "lanes-app",
         "releaseType": "release"
       }

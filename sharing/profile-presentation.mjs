@@ -77,7 +77,7 @@ ${profile.avatarUrl ? `<meta property="og:image" content="${escape(thumbnail)}">
 </style></head><body><main><div class="brand">LANE</div><section class="card">
 ${profile.banner ? `<img class="banner" src="${escape(profile.banner)}" alt="" referrerpolicy="no-referrer">` : '<div class="banner"></div>'}
 <div class="body"><div class="identity">${artwork(profile.avatarUrl, name.slice(0, 1).toUpperCase(), "avatar")}<div class="name"><h1>${escape(name)}</h1>${profile.username ? `<p class="username">@${escape(profile.username)}</p>` : ""}</div></div>
-${profile.bio ? `<p class="bio">${bio}</p>` : ""}${stats}<div class="actions"><a class="button" href="${escape(open)}">Открыть в Lane</a><a class="button secondary" href="https://github.com/therikky-lk/lanes-app/releases/latest" target="_blank" rel="noopener noreferrer">Скачать Lane</a></div>
+${profile.bio ? `<p class="bio">${bio}</p>` : ""}${stats}<div class="actions"><a class="button" href="${escape(open)}">Открыть в Lane</a><a class="button secondary" href="https://github.com/LaneMusicApp/lanes-app/releases/latest" target="_blank" rel="noopener noreferrer">Скачать Lane</a></div>
 <a class="android-open" href="${escape(intent)}">Открыть на Android</a></div></section>
 ${artist || tracks ? `<section class="music"><h2>${artist ? "Любимый исполнитель" : "Любимый трек"}</h2><div class="music-list">${artist}${tracks}</div><p class="hint">${artist ? "Нажмите на исполнителя, чтобы открыть его музыку в Lane." : "Нажмите на трек, чтобы послушать его в Lane."}</p></section>` : '<section class="music"><h2>Любимая музыка</h2><div class="music-list"><p class="empty-music">Любимый трек или исполнитель пока не выбран.</p></div></section>'}
 </main></body></html>`;

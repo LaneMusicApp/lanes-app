@@ -63,7 +63,7 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
 
   const checkAndroidRelease = async (): Promise<boolean> => {
     const legacy = import.meta.env.VITE_LANE_ANDROID_LEGACY === "1";
-    const response = await fetch("https://api.github.com/repos/therikky-lk/lanes-app/releases/tags/releases", {
+    const response = await fetch("https://api.github.com/repos/LaneMusicApp/lanes-app/releases/tags/releases", {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
     });
@@ -216,7 +216,7 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => openUrl("https://github.com/therikky-lk/lanes-app")}
+              onClick={() => openUrl("https://github.com/LaneMusicApp/lanes-app")}
               className="min-w-[104px] flex-1 !h-[38px] !rounded-[12px] !bg-white/[0.08] !px-[14px] !text-[13px] !gap-[8px]"
             >
               <FaGithub size={14} />

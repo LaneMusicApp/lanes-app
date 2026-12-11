@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/therikky-lk/lanes-app/releases">
+  <a href="https://github.com/LaneMusicApp/lanes-app/releases">
     <img src="https://img.shields.io/badge/Скачать-последняя_версия-7257ff?style=for-the-badge" alt="Скачать Lane">
   </a>
 </p>
@@ -43,7 +43,7 @@
 
 ## Скачать и установить
 
-Открой [страницу последнего релиза](https://github.com/therikky-lk/lanes-app/releases) и выбери файл для своей системы.
+Открой [страницу последнего релиза](https://github.com/LaneMusicApp/lanes-app/releases) и выбери файл для своей системы.
 
 | Система | Какой файл искать | Установка |
 |---|---|---|
@@ -126,7 +126,7 @@ xattr -dr com.apple.quarantine /Applications/Lane.app
 ### Подготовка
 
 ```bash
-git clone https://github.com/therikky-lk/lanes-app.git
+git clone https://github.com/LaneMusicApp/lanes-app.git
 cd lanes-app
 pnpm install
 ```
@@ -187,6 +187,6 @@ open ios/App/App.xcodeproj
 
 ## Помощь и обратная связь
 
-Нашёл ошибку или хочешь предложить улучшение? [Создай issue](https://github.com/therikky-lk/lanes-app/issues).
+Нашёл ошибку или хочешь предложить улучшение? [Создай issue](https://github.com/LaneMusicApp/lanes-app/issues).
 
-[Скачать Lane](https://github.com/therikky-lk/lanes-app/releases) · [Исходный код](https://github.com/therikky-lk/lanes-app) · [Сообщить о проблеме](https://github.com/therikky-lk/lanes-app/issues)
+[Скачать Lane](https://github.com/LaneMusicApp/lanes-app/releases) · [Исходный код](https://github.com/LaneMusicApp/lanes-app) · [Сообщить о проблеме](https://github.com/LaneMusicApp/lanes-app/issues)
