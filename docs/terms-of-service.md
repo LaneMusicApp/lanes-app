@@ -8,7 +8,7 @@ These Terms govern your access to and use of Lane. They are a working draft and 
 
 Lane is an independent music player and music-library application. The project website is [https://lane-app.site](https://lane-app.site).
 
-- **Service operator:** [INSERT THE FULL LEGAL NAME OF THE PERSON OR COMPANY OPERATING LANE]
+- **Service operator:** Daniil Bobovnikov (Даниил Бобовников)
 - **Postal address:** [INSERT A BUSINESS OR POSTAL ADDRESS]
 - **Contact:** [therikky230@gmail.com](mailto:therikky230@gmail.com)
 
@@ -26,7 +26,7 @@ Some features require a Lane account. You agree to provide accurate account info
 
 Notify Lane if you believe your account has been accessed without permission. Lane may take reasonable steps to protect accounts, including requiring re-authentication, invalidating sessions or temporarily restricting access where necessary for security.
 
-**Minimum age:** [INSERT THE MINIMUM AGE LANE WILL ENFORCE, AFTER REVIEWING THE LAWS IN THE COUNTRIES WHERE IT IS OFFERED]. Do not use Lane if you do not meet the applicable age requirement.
+**Minimum age:** 13 years, or the higher minimum age required by applicable law; parental authorization is required where applicable. Do not use Lane if you do not meet the applicable age requirement.
 
 ## 4. Acceptable use
 
