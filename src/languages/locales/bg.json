@@ -1565,6 +1565,10 @@
     "downloaded_title": "Актуализацията е изтеглена",
     "downloaded_desc": "Рестартирайте Lane, за да инсталирате версия {version}.",
     "install_button": "Инсталирайте",
+    "handoff_launch": "Стартиране на Lane",
+    "handoff_launching": "Стартиране…",
+    "handoff_permission": "Разрешете инсталиране от Lane и натиснете „Стартиране“ отново.",
+    "handoff_installer": "Потвърдете обновяването в системата.",
     "error_title": "Неуспешна актуализация"
   },
   "track_search": {

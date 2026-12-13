@@ -1565,6 +1565,10 @@
     "downloaded_title": "Ažuriranje preuzeto",
     "downloaded_desc": "Ponovno pokrenite Lane za instalaciju verzije {version}.",
     "install_button": "Instaliraj",
+    "handoff_launch": "Pokreni Lane",
+    "handoff_launching": "Pokretanje…",
+    "handoff_permission": "Dopusti instalaciju iz Lanea i ponovno dodirni Pokreni.",
+    "handoff_installer": "Potvrdi ažuriranje u sustavu.",
     "error_title": "Ažuriranje nije uspjelo"
   },
   "track_search": {

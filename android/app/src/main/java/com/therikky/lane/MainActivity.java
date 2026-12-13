@@ -42,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LaneYandexMusicPlugin.class);
         registerPlugin(LaneKeepAwakePlugin.class);
         registerPlugin(LaneSharePlugin.class);
+        registerPlugin(com.therikky.lane.updater.LaneUpdateInstallerPlugin.class);
         super.onCreate(savedInstanceState);
         com.therikky.lane.net.Net.init(this);
         drawEdgeToEdge();

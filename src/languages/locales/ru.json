@@ -1567,6 +1567,10 @@
     "downloaded_title": "Обновление загружено",
     "downloaded_desc": "Перезапустите Lane для установки версии {version}.",
     "install_button": "Установить",
+    "handoff_launch": "Запустить Lane",
+    "handoff_launching": "Запуск…",
+    "handoff_permission": "Разрешите установку из Lane и нажмите «Запустить» ещё раз.",
+    "handoff_installer": "Подтвердите обновление в системном установщике.",
     "error_title": "Ошибка обновления"
   },
   "track_search": {

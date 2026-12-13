@@ -1554,6 +1554,10 @@
     "downloaded_title": "Güncelleme indirildi",
     "downloaded_desc": "{version} sürümünü yüklemek için Lane'ı yeniden başlat.",
     "install_button": "Yükle",
+    "handoff_launch": "Lane’i başlat",
+    "handoff_launching": "Başlatılıyor…",
+    "handoff_permission": "Lane üzerinden kuruluma izin verip yeniden Başlat’a dokun.",
+    "handoff_installer": "Sistem yükleyicisinde güncellemeyi onayla.",
     "error_title": "Güncelleme başarısız"
   },
   "track_search": {

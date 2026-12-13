@@ -1554,6 +1554,10 @@
     "downloaded_title": "Aktualizacja pobrana",
     "downloaded_desc": "Uruchom ponownie Lane, aby zainstalować wersję {version}.",
     "install_button": "Zainstaluj",
+    "handoff_launch": "Uruchom Lane",
+    "handoff_launching": "Uruchamianie…",
+    "handoff_permission": "Zezwól na instalację z Lane i naciśnij ponownie Uruchom.",
+    "handoff_installer": "Potwierdź aktualizację w systemie.",
     "error_title": "Aktualizacja nie powiodła się"
   },
   "track_search": {

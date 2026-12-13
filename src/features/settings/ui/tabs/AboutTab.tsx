@@ -1,4 +1,4 @@
-import { isNativeApp } from "@/shared/platform/native";
+import { isNativeApp, nativePlatform } from "@/shared/platform/native";
 import { useState, useEffect, useMemo } from "react";
 import { FaTelegramPlane, FaGithub } from "react-icons/fa";
 import { Refresh1Line } from "@mingcute/react";
@@ -22,6 +22,7 @@ import scanlinesLogo from "@/assets/branding/logo-scanlines.svg";
 import vhsLogo from "@/assets/branding/logo-vhs.svg";
 import { usePlayerStore, type AccentVariant } from "@/features/player";
 import { useUpdaterStore } from "@/features/updater";
+import { androidUpdateAsset, iosUpdateAsset, isTargetUpdate } from "@/features/updater/store/mobileUpdate";
 
 const brandingLogos: Record<Exclude<AccentVariant, "default">, string> = {
   spotify: spotifyLogo,
@@ -61,9 +62,9 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
     return 0;
   };
 
-  const checkAndroidRelease = async (): Promise<boolean> => {
+  const checkMobileRelease = async (): Promise<boolean> => {
     const legacy = import.meta.env.VITE_LANE_ANDROID_LEGACY === "1";
-    const response = await fetch("https://api.github.com/repos/therikky-lk/lanes-app/releases/tags/releases", {
+    const response = await fetch("https://api.github.com/repos/LaneMusicApp/lanes-app/releases/tags/releases", {
       cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
     });
@@ -71,12 +72,28 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
     const release = (await response.json()) as {
       tag_name?: string;
       name?: string;
-      assets?: Array<{ name?: string; browser_download_url?: string }>;
+      body?: string;
+      draft?: boolean;
+      prerelease?: boolean;
+      assets?: Array<{ name?: string; browser_download_url?: string; digest?: string }>;
     };
     const latest = (release.name?.match(/(\d+\.\d+\.\d+)/)?.[1] || release.tag_name || "").replace(/^v/i, "");
+    if (release.draft || release.prerelease || !latest || compareVersions(latest, appVersion) <= 0) return false;
+    if (nativePlatform() === "ios") {
+      const offer = isTargetUpdate(latest) ? iosUpdateAsset(release.body) : null;
+      if (!offer) return false;
+      useUpdaterStore.getState().offerMobileUpdate(offer);
+      return true;
+    }
     const apk = release.assets?.find((asset) => asset.name?.toLowerCase() === (legacy ? "lane-legacy-latest.apk" : "lane-latest.apk")) ||
       (legacy ? undefined : release.assets?.find((asset) => asset.name?.toLowerCase().endsWith(".apk") && !asset.name?.toLowerCase().includes("legacy")));
     if (latest && compareVersions(latest, appVersion) > 0 && apk?.browser_download_url) {
+      if (isTargetUpdate(latest)) {
+        const offer = androidUpdateAsset(apk.browser_download_url, apk.digest);
+        if (!offer) throw new Error("APK is missing verified release metadata");
+        useUpdaterStore.getState().offerMobileUpdate(offer);
+        return true;
+      }
       window.open(apk.browser_download_url, "_blank");
       toast(`Доступна версия v${latest}. Открываю загрузку APK`, "checkmark");
       return true;
@@ -118,7 +135,7 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
     setCheckingUpdate(true);
     try {
       if (isNativeApp() && !window.linerElectron) {
-        const opened = await checkAndroidRelease();
+        const opened = await checkMobileRelease();
         if (!opened) toast(t("settings.about.latest_version_toast", { version: appVersion }), "info");
         return;
       }
@@ -131,7 +148,7 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
         toast(t("settings.about.latest_version_toast", { version: appVersion }), "info");
       }
     } catch {
-      toast(t("settings.about.latest_version_toast", { version: appVersion }), "info");
+      toast(t("updater.error_title"), "error");
     } finally {
       setCheckingUpdate(false);
     }
@@ -216,7 +233,7 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => openUrl("https://github.com/therikky-lk/lanes-app")}
+              onClick={() => openUrl("https://github.com/LaneMusicApp/lanes-app")}
               className="min-w-[104px] flex-1 !h-[38px] !rounded-[12px] !bg-white/[0.08] !px-[14px] !text-[13px] !gap-[8px]"
             >
               <FaGithub size={14} />

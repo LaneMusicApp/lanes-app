@@ -15,6 +15,7 @@ import sr from "./locales/sr.json";
 import hr from "./locales/hr.json";
 import ro from "./locales/ro.json";
 import bg from "./locales/bg.json";
+import flip from "./locales/ru-x-flip.json";
 import type { Locale } from "./locale";
 
 export const translations: Record<Locale, Record<string, unknown>> = {
@@ -35,4 +36,5 @@ export const translations: Record<Locale, Record<string, unknown>> = {
   hr,
   ro,
   bg,
+  "ru-x-flip": flip,
 };

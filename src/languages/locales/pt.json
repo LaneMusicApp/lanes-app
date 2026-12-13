@@ -1556,6 +1556,10 @@
     "downloaded_title": "Atualização baixada",
     "downloaded_desc": "Reinicie o Lane para instalar a versão {version}.",
     "install_button": "Instalar",
+    "handoff_launch": "Iniciar Lane",
+    "handoff_launching": "A iniciar…",
+    "handoff_permission": "Permita a instalação pelo Lane e toque novamente em Iniciar.",
+    "handoff_installer": "Confirme a atualização no sistema.",
     "error_title": "Falha na atualização"
   },
   "track_search": {

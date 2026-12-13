@@ -1565,6 +1565,10 @@
     "downloaded_title": "Aktualizace stažena",
     "downloaded_desc": "Restartujte Lane a nainstalujte verzi {version}.",
     "install_button": "Instalovat",
+    "handoff_launch": "Spustit Lane",
+    "handoff_launching": "Spouštění…",
+    "handoff_permission": "Povol instalaci z Lane a znovu stiskni Spustit.",
+    "handoff_installer": "Potvrď aktualizaci v systémovém instalátoru.",
     "error_title": "Aktualizace se nezdařila"
   },
   "track_search": {

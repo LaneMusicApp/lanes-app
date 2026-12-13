@@ -1554,6 +1554,10 @@
     "downloaded_title": "Mise à jour téléchargée",
     "downloaded_desc": "Redémarrez Lane pour installer la version {version}.",
     "install_button": "Installer",
+    "handoff_launch": "Lancer Lane",
+    "handoff_launching": "Lancement…",
+    "handoff_permission": "Autorisez l’installation depuis Lane, puis appuyez à nouveau sur Lancer.",
+    "handoff_installer": "Confirmez la mise à jour dans le système.",
     "error_title": "Échec de la mise à jour"
   },
   "track_search": {

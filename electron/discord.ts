@@ -518,7 +518,7 @@ export class DiscordRpcManager {
       if (this.settings.showButton && track.id) {
         buttons.push({
           label: "Lane on GitHub",
-          url: "https://github.com/therikky-lk/lanes-app",
+          url: "https://github.com/LaneMusicApp/lanes-app",
         });
       }
 

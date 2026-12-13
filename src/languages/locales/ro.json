@@ -1565,6 +1565,10 @@
     "downloaded_title": "Actualizare descărcată",
     "downloaded_desc": "Reporniți Lane pentru a instala versiunea {version}.",
     "install_button": "Instalați",
+    "handoff_launch": "Pornește Lane",
+    "handoff_launching": "Pornire…",
+    "handoff_permission": "Permite instalarea din Lane, apoi apasă din nou pe Lansare.",
+    "handoff_installer": "Confirmă actualizarea în programul de instalare al sistemului.",
     "error_title": "Actualizarea a eșuat"
   },
   "track_search": {

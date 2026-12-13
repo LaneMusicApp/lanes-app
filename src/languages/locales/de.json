@@ -1556,6 +1556,10 @@
     "downloaded_title": "Update heruntergeladen",
     "downloaded_desc": "Starte Lane neu, um Version {version} zu installieren.",
     "install_button": "Installieren",
+    "handoff_launch": "Lane starten",
+    "handoff_launching": "Wird gestartet…",
+    "handoff_permission": "Erlaube die Installation aus Lane und tippe erneut auf Starten.",
+    "handoff_installer": "Bestätige die Aktualisierung im System.",
     "error_title": "Update fehlgeschlagen"
   },
   "track_search": {

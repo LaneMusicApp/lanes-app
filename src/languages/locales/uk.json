@@ -1554,6 +1554,10 @@
     "downloaded_title": "Оновлення завантажено",
     "downloaded_desc": "Перезапустіть Lane для встановлення версії {version}.",
     "install_button": "Встановити",
+    "handoff_launch": "Запустити Lane",
+    "handoff_launching": "Запуск…",
+    "handoff_permission": "Дозвольте встановлення з Lane і натисніть «Запустити» ще раз.",
+    "handoff_installer": "Підтвердьте оновлення в системному встановлювачі.",
     "error_title": "Помилка оновлення"
   },
   "track_search": {

@@ -1565,6 +1565,10 @@
     "downloaded_title": "Värskendus on alla laaditud",
     "downloaded_desc": "Restart Lane versiooni {version} installimiseks.",
     "install_button": "Installige",
+    "handoff_launch": "Käivita Lane",
+    "handoff_launching": "Käivitamine…",
+    "handoff_permission": "Luba paigaldamine Lane’ist ja puuduta uuesti Käivita.",
+    "handoff_installer": "Kinnita uuendus süsteemis.",
     "error_title": "Värskendus ebaõnnestus"
   },
   "track_search": {

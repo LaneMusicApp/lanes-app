@@ -1,0 +1,107 @@
+.lane-update-handoff {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 2147483647;
+  background: #000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-app-region: no-drag;
+}
+.lane-update-handoff__frame {
+  position: relative;
+  width: min(100vw, 177.7778dvh);
+  height: min(100dvh, 56.25vw);
+  overflow: hidden;
+}
+.lane-update-handoff__media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+}
+.lane-update-handoff__launch {
+  position: absolute;
+  left: 50%;
+  top: 89%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 154px;
+  max-width: 85%;
+  white-space: nowrap;
+  padding: clamp(9px, 1.15vw, 15px) clamp(24px, 3vw, 40px);
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 999px;
+  background: #f3f2f1;
+  color: #141414;
+  font: 650 clamp(13px, 1.35vw, 18px) / 1.2 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -.025em;
+  cursor: pointer;
+  box-shadow: 0 4px 24px rgba(0,0,0,.4);
+  animation: lane-update-launch-in .48s cubic-bezier(.16,1,.3,1) both;
+  transition: background .16s, box-shadow .16s;
+}
+.lane-update-handoff__launch:hover:not(:disabled) {
+  background: white;
+  box-shadow: 0 4px 28px rgba(255,75,50,.25);
+}
+.lane-update-handoff__launch:focus-visible { outline: 2px solid #ff503f; outline-offset: 4px; }
+.lane-update-handoff__launch:disabled { opacity: .7; cursor: wait; }
+@keyframes lane-update-launch-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 13px)) scale(.95); filter: blur(7px); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane-update-handoff__launch { animation: none; transition: none; }
+}
+
+/* The old interface fades out through a real backdrop blur, rather than a hard cut. */
+.lane-update-handoff {
+  animation: lane-update-backdrop-in .58s cubic-bezier(.22,.7,.25,1) both;
+}
+.lane-update-handoff__frame {
+  animation: lane-update-frame-in .40s .22s ease-out both;
+}
+@keyframes lane-update-backdrop-in {
+  0% { background-color: rgba(0,0,0,0); backdrop-filter: blur(0px); }
+  60% { background-color: rgba(0,0,0,.68); backdrop-filter: blur(22px); }
+  100% { background-color: #000; backdrop-filter: blur(28px); }
+}
+@keyframes lane-update-frame-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane-update-handoff, .lane-update-handoff__frame { animation: none; }
+}
+
+.lane-update-handoff__frame--portrait {
+  width: min(100vw, 56.25dvh);
+  height: min(100dvh, 177.7778vw);
+}
+.lane-update-handoff__frame--portrait .lane-update-handoff__launch {
+  top: 80%;
+  min-width: 170px;
+  padding: 14px 28px;
+  font-size: 16px;
+}
+.lane-update-handoff__notice {
+  position: absolute;
+  top: 87%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(85%, 360px);
+  text-align: center;
+  font: 400 12px/1.35 var(--font-inter), system-ui, sans-serif;
+  color: #b6b6b6;
+}
+.lane-update-handoff__notice p { margin: 0 0 4px; }
+.lane-update-handoff__notice button { color: #ddd; background: transparent; border: 0; padding: 5px 12px; text-decoration: underline; cursor: pointer; }

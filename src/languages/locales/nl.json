@@ -1565,6 +1565,10 @@
     "downloaded_title": "Update gedownload",
     "downloaded_desc": "Start Lane opnieuw om versie {version} te installeren.",
     "install_button": "Installeren",
+    "handoff_launch": "Lane starten",
+    "handoff_launching": "Starten…",
+    "handoff_permission": "Sta installatie vanuit Lane toe en tik opnieuw op Starten.",
+    "handoff_installer": "Bevestig de update in het systeem.",
     "error_title": "Update mislukt"
   },
   "track_search": {

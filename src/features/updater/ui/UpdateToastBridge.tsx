@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import { useUpdaterStore } from "../store/updaterStore";
+import UpdateHandoffDialog from "./UpdateHandoffDialog";
 
 export default function UpdateToastBridge() {
   const { toast, dismiss } = useToast();
@@ -13,6 +14,11 @@ export default function UpdateToastBridge() {
   const error = useUpdaterStore((state) => state.error);
   const installUpdate = useUpdaterStore((state) => state.installUpdate);
   const reset = useUpdaterStore((state) => state.reset);
+  const handoffStage = useUpdaterStore((state) => state.handoffStage);
+  const handoffMessage = useUpdaterStore((state) => state.handoffMessage);
+  const cancelHandoff = useUpdaterStore((state) => state.cancelHandoff);
+  const launchHandoff = useUpdaterStore((state) => state.completeInstallation);
+  const finishHandoff = useUpdaterStore((state) => state.completeHandoff);
   const initUpdaterListeners = useUpdaterStore((state) => state.initUpdaterListeners);
 
   // initialize ipc listeners from electron main process
@@ -70,10 +76,15 @@ export default function UpdateToastBridge() {
       return;
     }
 
-    if (status === "idle" || status === "checking" || status === "available") {
+    if (status === "idle" || status === "checking" || status === "available" || status === "installing") {
       dismiss(TOAST_ID);
     }
   }, [status, updateInfo, downloadProgress, error, toast, dismiss, t, installUpdate, reset]);
 
-  return null;
+  return (
+    <>
+      {handoffStage !== "idle" && <UpdateHandoffDialog stage={handoffStage} message={handoffMessage} onCancel={cancelHandoff} onFinish={finishHandoff} onLaunch={() => void launchHandoff()} />}
+
+    </>
+  );
 }
