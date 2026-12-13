@@ -1,10 +1,8 @@
 # Lane Privacy Policy
 
-**Draft for review · Last updated: 13 December 2026**
+**Last updated: 13 December 2026**
 
 This Privacy Policy explains how Lane processes information when you use the Lane music player, library, profiles, sharing features and connected integrations.
-
-> **Publication checklist:** Before treating this as the final legal policy, the Lane operator must insert its legal name and postal address, confirm the applicable minimum age, and verify production retention periods and hosting locations. Do not leave the bracketed fields in a published final version.
 
 ## 1. Who operates Lane
 
@@ -42,7 +40,7 @@ Lane uses information to:
 6. Maintain, secure and troubleshoot Lane, prevent abuse and investigate technical problems.
 7. Respond to support requests and comply with legal obligations.
 
-Where applicable data protection law requires a legal basis, processing may be based on providing the service you request, your consent for optional features, the operator's legitimate interests in maintaining and securing Lane, or compliance with legal obligations. The operator must confirm the legal basis for each activity before final publication.
+Depending on the feature and the law that applies, Lane processes information where it is necessary to provide the service you request, where you have consented to an optional feature, where it is necessary for Lane's legitimate interests in maintaining and securing the service, or where processing is required by law.
 
 ## 4. Listening history and personalisation
 
@@ -107,7 +105,7 @@ Lane retains information for as long as needed to provide the relevant feature, 
 
 Technical and security logs may be retained for a period reasonably needed for security, troubleshooting, abuse prevention and legal compliance. Backups may retain deleted information for a limited period before it is overwritten or expires.
 
-**Before publication, the operator must confirm the actual retention periods** for account records, listening history, technical/security logs and backups, and the actual countries or regions in which production data is stored or accessed. Do not invent retention periods.
+Lane does not apply one universal retention period to every category of information. Information is kept only for as long as reasonably necessary for the purpose for which it was collected, including while your account is active and for a reasonable period afterward where needed for security, backups, dispute resolution or legal obligations. When information is no longer needed, Lane will delete or anonymise it. Deleted information may remain in backups until the normal backup rotation removes it.
 
 ## 10. Your choices and privacy rights
 
@@ -121,11 +119,11 @@ You may also lodge a complaint with the data protection supervisory authority co
 
 ## 11. International processing
 
-Lane and its service providers may process information in countries other than the country where you live. The operator must confirm the countries in which production information is stored or accessed and identify any required transfer safeguards before final publication. Where required by law, appropriate safeguards will be used for international transfers.
+Lane and its service providers may process information in countries other than the country where you live. Lane uses Cloudflare Workers and Cloudflare D1 for parts of its sharing service; Cloudflare may process information in the regions where its infrastructure operates. Where applicable law requires safeguards for international transfers, Lane will use legally recognised transfer mechanisms.
 
 ## 12. Children
 
-Lane is not designed specifically for children. **Minimum age:** 13 years, or the higher minimum age required by applicable law; parental authorization is required where applicable.
+Lane is not designed specifically for children. **Minimum age:** 13 years. If the law in your country requires a higher minimum age, that higher age applies. Parental or guardian authorisation is required where applicable law requires it.
 
 If you believe a child has provided personal information in breach of the applicable age rules, contact the privacy address above.
 
@@ -137,8 +135,6 @@ Lane may update this policy when its features, data practices or legal obligatio
 
 Privacy questions and requests: [therikky230@gmail.com](mailto:therikky230@gmail.com)  
 Website: [https://lane-app.site](https://lane-app.site)
-
-The operator's legal name and postal address, minimum age, production retention periods and hosting locations must be confirmed before this draft is treated as final.
 
 ## Google policy references
 
