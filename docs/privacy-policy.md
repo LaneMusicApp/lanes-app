@@ -10,7 +10,7 @@ This Privacy Policy explains how Lane processes information when you use the Lan
 
 Lane is an independent music player and music-library application. The project website is [https://lane-app.site](https://lane-app.site).
 
-- **Data controller / operator:** [INSERT THE FULL LEGAL NAME OF THE PERSON OR COMPANY OPERATING LANE]
+- **Data controller / operator:** Daniil Bobovnikov (Даниил Бобовников)
 - **Postal address:** [INSERT A BUSINESS OR POSTAL ADDRESS]
 - **Privacy contact:** [therikky230@gmail.com](mailto:therikky230@gmail.com)
 
@@ -126,7 +126,7 @@ Lane and its service providers may process information in countries other than t
 
 ## 12. Children
 
-Lane is not designed specifically for children. **Minimum age:** [INSERT THE MINIMUM AGE THAT LANE WILL ENFORCE, AFTER REVIEWING THE LAWS IN THE COUNTRIES WHERE IT IS OFFERED].
+Lane is not designed specifically for children. **Minimum age:** 13 years, or the higher minimum age required by applicable law; parental authorization is required where applicable.
 
 If you believe a child has provided personal information in breach of the applicable age rules, contact the privacy address above.
 
