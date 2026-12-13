@@ -9,7 +9,6 @@ These Terms govern your access to and use of Lane. They are a working draft and 
 Lane is an independent music player and music-library application. The project website is [https://lane-app.site](https://lane-app.site).
 
 - **Service operator:** Daniil Bobovnikov (Даниил Бобовников)
-- **Postal address:** [INSERT A BUSINESS OR POSTAL ADDRESS]
 - **Contact:** [therikky230@gmail.com](mailto:therikky230@gmail.com)
 
 By creating a Lane account, accessing the service or using its features, you agree to these Terms. If you do not agree, do not use Lane.
