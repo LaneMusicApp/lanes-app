@@ -11,7 +11,6 @@ This Privacy Policy explains how Lane processes information when you use the Lan
 Lane is an independent music player and music-library application. The project website is [https://lane-app.site](https://lane-app.site).
 
 - **Data controller / operator:** Daniil Bobovnikov (Даниил Бобовников)
-- **Postal address:** [INSERT A BUSINESS OR POSTAL ADDRESS]
 - **Privacy contact:** [therikky230@gmail.com](mailto:therikky230@gmail.com)
 
 The operator identified above is responsible for deciding how personal information is processed.
