@@ -1,8 +1,8 @@
 # Lane Terms of Service
 
-**Draft for review · Last updated: 13 December 2026**
+**Last updated: 13 December 2026**
 
-These Terms govern your access to and use of Lane. They are a working draft and must be completed with the operator's legal details, minimum-age rule and governing-law information before public release.
+These Terms govern your access to and use of Lane.
 
 ## 1. About Lane and these Terms
 
@@ -25,7 +25,7 @@ Some features require a Lane account. You agree to provide accurate account info
 
 Notify Lane if you believe your account has been accessed without permission. Lane may take reasonable steps to protect accounts, including requiring re-authentication, invalidating sessions or temporarily restricting access where necessary for security.
 
-**Minimum age:** 13 years, or the higher minimum age required by applicable law; parental authorization is required where applicable. Do not use Lane if you do not meet the applicable age requirement.
+**Minimum age:** 13 years. If the law in your country requires a higher minimum age, that higher age applies. Parental or guardian authorisation is required where applicable law requires it. Do not use Lane if you do not meet the applicable age requirement.
 
 ## 4. Acceptable use
 
@@ -69,7 +69,7 @@ You are responsible for checking visibility settings and content before publishi
 
 ## 8. Privacy
 
-Lane's collection and use of personal information is described in the [Lane Privacy Policy](https://github.com/LaneMusicApp/lanes-app/blob/main/docs/privacy-policy.md).
+Lane's collection and use of personal information is described in the [Lane Privacy Policy](https://lane-app.site/privacy/).
 
 Third-party integrations are optional. When you connect an account or enable an integration, the relevant provider may process information under its own privacy policy and terms. You can disconnect supported integrations through Lane settings or the provider's account-security controls.
 
@@ -87,7 +87,7 @@ Lane may be unavailable because of maintenance, outages, network issues, provide
 
 ## 11. Suspension and termination
 
-You may stop using Lane at any time. You may request account or personal-data deletion by contacting [therikky230@gmail.com](mailto:therikky230@gmail.com). The operator must maintain and follow a documented deletion procedure.
+You may stop using Lane at any time. You may request account or personal-data deletion by contacting [therikky230@gmail.com](mailto:therikky230@gmail.com). Lane will handle deletion requests in accordance with its Privacy Policy and applicable law.
 
 Lane may suspend or terminate access where reasonably necessary to protect the service or users, comply with law, respond to a security incident, or address a material breach of these Terms. Where appropriate and lawful, Lane will provide notice and an opportunity to resolve the issue.
 
@@ -107,10 +107,7 @@ Nothing in these Terms limits liability that cannot legally be limited, includin
 
 ## 14. Governing law and disputes
 
-- **Governing law:** [INSERT THE COUNTRY / STATE LAW AFTER CONFIRMING THE OPERATOR'S LEGAL ESTABLISHMENT AND TARGET MARKETS].
-- **Courts / dispute process:** [INSERT THE COMPETENT COURTS OR ANY MANDATORY CONSUMER DISPUTE PROCESS].
-
-Mandatory consumer-protection rights in your country of residence remain unaffected where applicable. This section must be reviewed before publication.
+These Terms are subject to the laws that apply to the Lane operator and to your use of the service. Any dispute will be handled by a court or dispute-resolution body with jurisdiction under applicable law. Nothing in this section limits mandatory consumer-protection rights in your country of residence.
 
 ## 15. Changes to these Terms
 
@@ -121,4 +118,3 @@ Lane may update these Terms when the service or applicable law changes. The upda
 Questions about these Terms: [therikky230@gmail.com](mailto:therikky230@gmail.com)  
 Website: [https://lane-app.site](https://lane-app.site)
 
-The operator's legal name and postal address, minimum age, governing law and dispute venue must be completed before this draft is treated as final.
