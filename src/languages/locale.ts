@@ -16,6 +16,7 @@ export const SUPPORTED_LOCALES = [
   "hr",
   "ro",
   "bg",
+  "ru-x-flip",
 ] as const;
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];

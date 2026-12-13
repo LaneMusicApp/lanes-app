@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const localeSource = fs.readFileSync(path.join(root, "src/languages/locale.ts"), "utf8");
-const locales = [...localeSource.match(/SUPPORTED_LOCALES = \[([\s\S]*?)\]/)[1].matchAll(/"([a-z]+)"/g)].map(match => match[1]);
+const locales = [...localeSource.match(/SUPPORTED_LOCALES = \[([\s\S]*?)\]/)[1].matchAll(/"([a-z-]+)"/g)].map(match => match[1]);
 function flatten(object, prefix = "", out = {}) {
   for (const [key, value] of Object.entries(object)) {
     const full = prefix ? `${prefix}.${key}` : key;

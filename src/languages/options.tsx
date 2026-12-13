@@ -65,4 +65,5 @@ export const LOCALE_OPTIONS: SelectOption<Locale>[] = [
   { value: "hr", label: "Hrvatski", icon: <LocalFlag country="HR" /> },
   { value: "ro", label: "Română", icon: <LocalFlag country="RO" /> },
   { value: "bg", label: "Български", icon: <LocalFlag country="BG" /> },
+  { value: "ru-x-flip", label: "Перевёртышский", icon: <span aria-hidden="true">🙃</span> },
 ];
