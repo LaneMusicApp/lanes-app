@@ -1,239 +1,341 @@
 <!doctype html>
-<html lang="ru">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#071638" />
-    <meta name="description" content="Lane готовится к запуску. Скоро здесь будет готовое." />
-    <title>Lane — страница в разработке</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        font-family: Inter, Geist, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #eef3ff;
-        background: #071638;
-        --ink: #eef3ff;
-        --muted: #c4d2f2;
-        --grid: rgba(208, 224, 255, .12);
-        --outline: rgba(228, 238, 255, .92);
-        --panel: rgba(7, 22, 56, .32);
-      }
-      * { box-sizing: border-box; }
-      body {
-        min-width: 320px;
-        min-height: 100vh;
-        min-height: 100svh;
-        margin: 0;
-        background-color: #071638;
-        background-image:
-          linear-gradient(var(--grid) 1px, transparent 1px),
-          linear-gradient(90deg, var(--grid) 1px, transparent 1px),
-          radial-gradient(ellipse at 50% 48%, #173879 0%, #102b68 48%, #071638 100%);
-        background-size: 32px 32px, 32px 32px, cover;
-        background-attachment: fixed;
-      }
-      main {
-        display: grid;
-        width: min(100%, 1240px);
-        min-height: 100vh;
-        min-height: 100svh;
-        grid-template-columns: minmax(0, 1.4fr) minmax(270px, .8fr);
-        align-items: center;
-        gap: clamp(36px, 7vw, 100px);
-        margin: 0 auto;
-        padding: clamp(28px, 6vw, 76px);
-      }
-      .intro { min-width: 0; }
-      .eyebrow, .panel-label, .stage-status, .detail {
-        font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-      }
-      .eyebrow {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin: 0 0 24px;
-        color: #c8d8ff;
-        font-size: 12px;
-        letter-spacing: .2em;
-        text-transform: uppercase;
-      }
-      .eyebrow::before { width: 22px; height: 1px; background: var(--outline); content: ""; }
-      h1 {
-        max-width: 720px;
-        margin: 0;
-        font-size: clamp(50px, 8.5vw, 88px);
-        font-weight: 650;
-        line-height: .99;
-        letter-spacing: -.065em;
-        text-wrap: balance;
-      }
-      .description {
-        max-width: 550px;
-        margin: 22px 0 0;
-        color: var(--muted);
-        font-size: clamp(15px, 1.8vw, 18px);
-        line-height: 1.65;
-        letter-spacing: -.02em;
-      }
-      .panel {
-        position: relative;
-        padding: 26px 26px 20px;
-        border: 2px solid var(--outline);
-        background: var(--panel);
-        box-shadow: 8px 8px 0 rgba(3, 13, 35, .2);
-        transition: box-shadow .2s ease, background .2s ease;
-      }
-      .panel::before, .panel::after {
-        position: absolute;
-        width: 12px;
-        height: 12px;
-        border-color: var(--ink);
-        border-style: solid;
-        content: "";
-      }
-      .panel::before { top: -2px; left: -2px; border-width: 2px 0 0 2px; }
-      .panel::after { right: -2px; bottom: -2px; border-width: 0 2px 2px 0; }
-      .panel-label {
-        margin: 0 0 14px;
-        color: #bbcef6;
-        font-size: 10px;
-        letter-spacing: .2em;
-      }
-      .stages { display: grid; gap: 2px; }
-      .stage {
-        display: flex;
-        width: 100%;
-        min-height: 34px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 4px 7px;
-        border: 0;
-        border-radius: 2px;
-        background: transparent;
-        color: var(--ink);
-        cursor: pointer;
-        font: inherit;
-        text-align: left;
-        transition: background .16s ease, transform .16s ease;
-      }
-      .stage:hover, .stage[aria-pressed="true"] { background: rgba(229, 239, 255, .12); }
-      .stage:hover { transform: translateX(3px); }
-      .stage:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-      .stage-name { font-size: 14px; }
-      .stage-status { color: #d5e0f7; font-size: 12px; white-space: nowrap; }
-      .detail {
-        min-height: 34px;
-        margin: 13px 7px 0;
-        padding-top: 10px;
-        border-top: 1px solid rgba(228, 238, 255, .25);
-        color: #b8caed;
-        font-size: 11px;
-        line-height: 1.5;
-      }
-      footer {
-        position: fixed;
-        right: 22px;
-        bottom: 16px;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
-      .legal-links { display: flex; align-items: center; gap: 13px; }
-      .legal-links a { color: var(--muted); font-size: 11px; text-decoration: none; }
-      .legal-links a:hover { color: var(--ink); text-decoration: underline; }
-      .telegram-link {
-        display: inline-flex;
-        min-height: 42px;
-        align-items: center;
-        justify-content: center;
-        gap: 9px;
-        padding: 0 16px;
-        border: 1px solid rgba(228, 238, 255, .7);
-        border-radius: 4px;
-        background: rgba(7, 22, 56, .82);
-        color: var(--ink);
-        font-size: 12px;
-        font-weight: 550;
-        letter-spacing: .01em;
-        text-decoration: none;
-        transition: color .16s ease, background .16s ease, transform .16s ease;
-      }
-      .telegram-link:hover {
-        transform: translateY(-2px);
-        background: var(--ink);
-        color: #071638;
-      }
-      .telegram-link:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-      .telegram-link svg { width: 16px; height: 16px; fill: currentColor;
-      }
-      @media (max-width: 760px) {
-        main {
-          min-height: 100vh;
-          min-height: 100svh;
-          grid-template-columns: minmax(0, 1fr);
-          align-content: center;
-          gap: 32px;
-          padding: 40px 24px 64px;
-        }
-        .eyebrow { margin-bottom: 20px; font-size: 10px; letter-spacing: .16em; }
-        h1 { max-width: 600px; font-size: clamp(48px, 12vw, 74px); }
-        .description { margin-top: 17px; font-size: 15px; }
-        .panel { width: 100%; max-width: 500px; justify-self: center; padding: 23px 20px 16px; }
-        .stage-name { font-size: 14px; }
-        .stage-status { font-size: 11px; }
-        footer { right: 16px; bottom: 14px; left: 16px; flex-direction: column-reverse; gap: 9px; text-align: center; }
-      }
-      @media (max-width: 380px) {
-        main { gap: 26px; padding-right: 18px; padding-left: 18px; }
-        h1 { font-size: clamp(43px, 11.6vw, 54px); }
-        .panel { padding-right: 15px; padding-left: 15px; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <section class="intro" aria-labelledby="title">
-        <p class="eyebrow">ЧЕРТЁЖ № 404 — ГОТОВИТСЯ</p>
-        <h1 id="title">Страница в разработке</h1>
-        <p class="description">Раздел ещё на стадии проекта. Возвращайтесь позже — к тому времени здесь будет готовое.</p>
-      </section>
-      <section class="panel" aria-labelledby="panel-title">
-        <p class="panel-label" id="panel-title">ЭТАПЫ</p>
-        <div class="stages" role="group" aria-label="Этапы разработки">
-          <button class="stage" type="button" data-detail="Идея определена — собираем Lane в единое целое." aria-pressed="false">
-            <span class="stage-name">Идея</span><span class="stage-status">[x] ГОТОВО</span>
-          </button>
-          <button class="stage" type="button" data-detail="Визуальный стиль и основные экраны уже готовы." aria-pressed="false">
-            <span class="stage-name">Дизайн</span><span class="stage-status">[x] ГОТОВО</span>
-          </button>
-          <button class="stage" type="button" data-detail="Собираем страницы и доводим детали интерфейса." aria-pressed="true">
-            <span class="stage-name">Вёрстка</span><span class="stage-status">[~] В РАБОТЕ</span>
-          </button>
-          <button class="stage" type="button" data-detail="О запуске сообщим здесь. Заглядывайте позже." aria-pressed="false">
-            <span class="stage-name">Запуск</span><span class="stage-status">[ ] СКОРО</span>
-          </button>
-        </div>
-        <p class="detail" id="stage-detail" aria-live="polite">Собираем страницы и доводим детали интерфейса.</p>
-      </section>
-    </main>
-    <footer>
-      <nav class="legal-links" aria-label="Legal information"><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Service</a></nav>
-      <a class="telegram-link" href="https://t.me/therikky_ls" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.4 4.6a1.5 1.5 0 0 0-1.55-.28L3.1 10.8a1.5 1.5 0 0 0 .12 2.84l4.12 1.3 1.3 4.12a1.5 1.5 0 0 0 2.84.12l6.48-16.75a1.5 1.5 0 0 0-.56-1.83ZM9.1 14.9l7.35-7.35-5.83 9.73-.8-2.55a1.5 1.5 0 0 0-.72-.83Z" /></svg>
-        Перейти в Telegram
-      </a>
-    </footer>
-    <script>
-      const stages = [...document.querySelectorAll(".stage")];
-      const detail = document.querySelector("#stage-detail");
-      stages.forEach((stage) => stage.addEventListener("click", () => {
-        stages.forEach((item) => item.setAttribute("aria-pressed", String(item === stage)));
-        detail.textContent = stage.dataset.detail;
-      }));
-    </script>
-  </body>
-</html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Lane — музыкальный плеер, персональные миксы и твоя музыкальная библиотека.">
+<meta name="theme-color" content="#000000"><link rel="canonical" href="https://lane-app.site/"><title>Lane — музыка в своём ритме</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--black:#000;--fg:#f8f8f8;--muted:#a3a3a8;--line:#232327;--panel:#0b0b0c;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:#000;color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}button,a{-webkit-tap-highlight-color:transparent}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:5px}.wrap{max-width:1280px;margin:auto;padding:0 clamp(20px,5vw,70px)}header{z-index:10;position:sticky;top:0;background:rgba(0,0,0,.8);backdrop-filter:blur(24px);border-bottom:1px solid #ffffff17}.nav{height:73px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:23px;letter-spacing:-.06em}.brand img{width:37px;height:37px}nav{display:flex;gap:32px;color:#b1b1b6;font-size:14px}.nav a:hover,footer a:hover{color:white}.pill,.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 23px;border-radius:12px;border:1px solid #3c3c40;font-size:14px;font-weight:620;transition:.24s;color:#fff}.pill{padding:10px 18px;font-size:13px;border-radius:999px;background:linear-gradient(180deg,#2c2c2f,#111112)}.primary{background:#eee;color:#080808;border-color:#fff;box-shadow:0 6px 35px #fff2}.primary:hover{background:#fff;box-shadow:0 6px 45px #fff4;transform:translateY(-2px)}.secondary{background:linear-gradient(160deg,#19191a,#080808);box-shadow:inset 0 1px 3px #ffffff20}.secondary:hover,.pill:hover{border-color:#888}.eyebrow{display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:650;color:#b9b9be}.eyebrow:before{content:"";width:6px;height:6px;background:#eee;border-radius:50%;box-shadow:0 0 12px #fff}.hero{position:relative;min-height:640px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0;isolation:isolate;padding-top:74px;padding-bottom:70px}.hero:after{content:"";position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#454548,transparent)}.hero-copy{z-index:2;max-width:630px}.hero h1{font-size:clamp(54px,7vw,100px);line-height:.98;font-weight:600;letter-spacing:-.085em;margin:28px 0 29px}.hero h1 span{display:block;color:#a9a9ae;background:linear-gradient(#fff 10%,#777 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}.hero p{color:#aaaab1;max-width:435px;font-size:19px;line-height:1.65;margin:0 0 30px}.buttons{display:flex;flex-wrap:wrap;gap:12px}.hero-art{position:relative;margin-left:-40px;margin-right:-50px;min-width:0;z-index:-1;display:grid;place-items:center;align-self:stretch}.hero-art img{width:100%;max-width:680px;object-fit:contain;display:block;filter:contrast(1.05);mask-image:radial-gradient(ellipse at center,#000 66%,transparent 100%);animation:appear 1.15s ease-out both}.art-label{position:absolute;bottom:10%;color:#777;font-size:11px;letter-spacing:.2em;text-transform:uppercase}.hero-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:27px;color:#777;font-size:13px}.hero-meta span+span:before{content:"·";margin-right:18px;color:#555}.section{padding:92px 0 88px;border-bottom:1px solid #1e1e21}.section h2{font-size:clamp(34px,5vw,62px);letter-spacing:-.06em;font-weight:580;line-height:1.1;margin:18px 0 16px}.section-lead{color:#a7a7ac;max-width:600px;font-size:17px;margin:0 0 44px}.feature-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.feature{padding:32px;min-height:240px;border:1px solid #2a2a2e;border-radius:24px;background:radial-gradient(ellipse at 10% 0%,#202023 0%,#0b0b0c 46%,#030303 100%);box-shadow:inset 0 1px 1px #ffffff15;position:relative;overflow:hidden}.feature-icon{color:#eee;width:45px;height:45px;display:grid;place-items:center;border:1px solid #66666d;border-radius:13px;background:linear-gradient(155deg,#343438,#101013 70%);box-shadow:inset 0 0 15px #ffffff14,0 0 25px #ffffff0b;margin-bottom:43px}.feature h3{margin:0 0 9px;font-size:24px;font-weight:570;letter-spacing:-.04em}.feature p{color:#a3a3a8;margin:0;max-width:380px}.feature.wide{grid-row:span 2;display:flex;flex-direction:column;justify-content:flex-end;min-height:500px}.feature.wide .feature-icon{margin-bottom:20px}.record-art{position:absolute;top:0;left:0;right:0;height:55%;overflow:hidden;display:grid;place-items:center;opacity:.88}.record{width:220px;aspect-ratio:1;border-radius:50%;border:1px solid #ffffff99;background:repeating-radial-gradient(circle,#111 0px,#141416 3px,#222 4px,#080808 6px);box-shadow:0 0 50px #ffffff10,inset 0 0 30px #ffffff22;position:relative;display:grid;place-items:center;transform:rotate(-12deg)}.record:before{content:"";width:65px;height:65px;border-radius:50%;background:radial-gradient(circle,#000 0 6px,#b6b6b9 7px,#28282b 10px,#111 55%,#5e5e60 95%);border:1px solid #777}.record:after{content:"";position:absolute;width:100%;height:100%;border-radius:50%;background:conic-gradient(transparent,#ffffff36,transparent 30%,transparent 55%,#ffffff22 70%,transparent 85%)}.orbital{position:absolute;inset:-55px 0 0;display:grid;place-items:center;pointer-events:none}.orbital i{position:absolute;border:1px solid #fff2;border-radius:50%;width:320px;height:320px}.orbital i:nth-child(2){width:420px;height:420px}.orbital i:nth-child(3){width:520px;height:520px}.rust{display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:64px}.rust .section-lead{margin-bottom:26px}.rust-visual{display:grid;place-items:center;min-height:300px;position:relative;overflow:hidden;border:1px solid #262628;border-radius:24px;background:radial-gradient(ellipse,#19191b 0%,#050505 60%,#000 100%)}.rust-visual:before,.rust-visual:after{content:"";position:absolute;border:1px solid #fff2;border-radius:50%;width:320px;height:320px}.rust-visual:after{width:410px;height:410px}.rust-visual .mark{width:148px;height:148px;filter:drop-shadow(0 0 24px #fff4);z-index:1}.rust-visual .code{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:#8a8a90;font-family:monospace;font-size:13px}.tag{border:1px solid #37373b;border-radius:30px;font-size:12px;color:#c5c5c9;padding:5px 11px;display:inline-block;letter-spacing:.03em}.platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0 24px}.platform{background:#09090a;border:1px solid #242427;text-align:left;color:#fff;padding:22px 18px;border-radius:17px;transition:.2s;min-height:135px}.platform:hover{border-color:#777}.platform[aria-pressed=true]{border-color:#a1a1a8;background:linear-gradient(155deg,#202023,#080809);box-shadow:inset 0 1px 5px #ffffff19}.platform svg{display:block;width:27px;height:27px;margin-bottom:22px}.platform b{display:block;font-size:16px;font-weight:620}.platform small{display:block;color:#939399;font-size:12px;margin-top:5px}.download-info{min-height:60px;color:#aaaab0;margin:20px 0;font-size:15px}.download-info strong{display:block;color:white;font-size:19px;font-weight:550;margin-bottom:5px}footer{padding:36px 0 50px;color:#888;font-size:13px}.foot{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}.foot-links{display:flex;gap:22px}.foot .brand{color:#eee;font-size:20px}.foot .brand img{width:28px;height:28px}@keyframes appear{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}@media(max-width:850px){nav{gap:17px}.hero{grid-template-columns:1fr 0.9fr;min-height:520px}.hero-art{margin-right:-20px;margin-left:-50px}.rust{gap:30px}.feature{padding:25px}.platforms{grid-template-columns:repeat(2,1fr)}}@media(max-width:660px){nav{display:none}.nav{height:62px}.hero{grid-template-columns:1fr;min-height:unset;padding-top:42px;padding-bottom:25px;text-align:center}.hero-copy{display:flex;flex-direction:column;align-items:center}.hero h1{font-size:clamp(50px,13vw,74px);margin:20px 0 17px}.hero p{font-size:17px;margin-bottom:25px}.hero-meta{justify-content:center;gap:13px;margin-top:20px}.hero-meta span+span:before{margin-right:13px}.hero-art{margin:-10px -8px 0;height:auto;max-height:430px;overflow:hidden}.hero-art img{width:min(100%,410px);margin:auto}.art-label{display:none}.section{padding:64px 0}.section-lead{margin-bottom:30px}.feature-grid{grid-template-columns:1fr}.feature.wide{grid-row:auto;min-height:430px}.feature{min-height:220px}.feature-icon{margin-bottom:30px}.rust{grid-template-columns:1fr;gap:30px}.rust-visual{min-height:260px}.platform{min-height:123px}.foot{align-items:flex-start;flex-direction:column}.foot-links{flex-wrap:wrap}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Revised visual treatment */
+.hero h1{margin-top:0}
+.section h2{margin-top:0}
+.more-link{position:relative;overflow:hidden;padding:13px 22px;border-radius:999px;border:1px solid #838388;background:linear-gradient(155deg,#ffffff19,#ffffff03 48%,#000 85%);box-shadow:inset 0 1px 5px #ffffff15,inset 0 -2px 6px #ffffff08;color:#ededf0;font-weight:550;letter-spacing:-.01em}
+.more-link:hover{border-color:#e4e4e6;background:linear-gradient(155deg,#ffffff2b,#ffffff05 55%,#000 85%);box-shadow:inset 0 1px 7px #ffffff27,0 0 25px #ffffff0f;transform:translateY(-2px)}
+.platforms{gap:7px;padding:8px;border:1px solid #424247;border-radius:23px;background:linear-gradient(145deg,#141416 0%,#060607 60%,#0a0a0b 100%);box-shadow:inset 0 1px 3px #ffffff12;overflow:hidden}
+.platform{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:144px;border-radius:0;border:0;background:transparent;padding:16px 8px;isolation:isolate;box-shadow:none}
+.platform svg{width:30px;height:30px;margin:0 0 15px;color:#b5b5bc;transition:color .2s,filter .2s}
+.platform b{font-size:16px;font-weight:560}
+.platform small{font-size:13px;color:#87878d;margin:5px 0 0}
+.platform:hover{border:0;background:transparent;box-shadow:none}.platform:hover svg{color:#f3f3f5}
+.platform[aria-pressed=true]{border:0;background:transparent;box-shadow:none}.platform:before{content:"";position:absolute;z-index:-1;pointer-events:none;top:-8px;left:2%;right:2%;height:90px;background:radial-gradient(ellipse 52% 82% at 50% 0%,#ffffff38 0%,#ffffff15 34%,#ffffff06 63%,transparent 100%);opacity:0;transition:opacity .25s ease}.platform[aria-pressed=true]:before{opacity:1}
+.platform[aria-pressed=true] svg{color:#fff;filter:drop-shadow(0 0 4px #ffffffd0) drop-shadow(0 0 14px #ffffff80)}
+
+
+@media(max-width:660px){.hero h1{margin-top:0}.platforms{gap:6px;padding:6px;border-radius:20px}.platform{min-height:125px;border-radius:0}.platform:before{top:-6px;height:70px}.platform svg{width:26px;height:26px;margin-bottom:12px}.platform small{font-size:12px}}
+
+/* Centered six-feature constellation, with three nodes above and below Lane. */
+.feature-tree{max-width:920px;margin:48px auto 0;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(12px,4vw,48px);row-gap:clamp(42px,5.5vw,68px);align-items:stretch;isolation:isolate}
+.tree-branches{display:contents}
+.tree-root{grid-column:1/-1;grid-row:2;display:grid;place-items:center;position:relative;z-index:2}
+.tree-logo{width:128px;height:128px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;position:relative;border-radius:28%;border:1px solid #8e8e94;background:radial-gradient(circle at 30% 20%,#2d2d31,#09090b 67%);box-shadow:0 0 40px #fff1,inset 0 0 16px #fff2}
+.tree-logo:before{content:"";position:absolute;inset:-9px;border:1px solid #ffffff19;border-radius:31%;pointer-events:none}
+.tree-logo img{width:65px;height:65px;filter:drop-shadow(0 0 7px #fff6)}
+.tree-logo span{font-size:17px;font-weight:600;letter-spacing:-.03em;color:#e4e4e8}
+.tree-node{position:relative;z-index:2;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:13px}
+.tree-node:nth-child(-n+3){grid-row:1;flex-direction:column-reverse;justify-content:flex-start}
+.tree-node:nth-child(-n+3) .tree-text{flex:1}
+.tree-node:nth-child(n+4){grid-row:3}
+.tree-node:nth-child(3n+1){grid-column:1}
+.tree-node:nth-child(3n+2){grid-column:2}
+.tree-node:nth-child(3n){grid-column:3}
+.tree-icon{position:relative;width:65px;height:65px;flex-shrink:0;border:1px solid #85858c;border-radius:29%;display:grid;place-items:center;color:#e6e6ec;background:radial-gradient(circle at 45% 28%,#2a2a2d,#080809 75%);box-shadow:0 0 26px #fff0,inset 0 0 16px #fff1;transition:box-shadow .3s ease}
+.tree-icon svg{width:28px;height:28px}
+.tree-node:hover .tree-icon{box-shadow:0 0 26px #fff2,inset 0 0 16px #fff2}
+.tree-node h3{font-size:clamp(17px,2.1vw,22px);font-weight:560;letter-spacing:-.035em;margin:0 0 6px;line-height:1.25}
+.tree-node p{font-size:15px;line-height:1.55;color:#a3a3a9;margin:0 auto;max-width:245px;overflow-wrap:anywhere}
+.tree-text{min-width:0;width:100%}
+.tree-flow{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.tree-wire-base{fill:none;stroke:#b7b7bf;stroke-width:1;stroke-opacity:.38;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.tree-flow-path{fill:none;stroke:#e6e6ef;stroke-width:1.55;stroke-linecap:round;stroke-dasharray:12 88;stroke-dashoffset:100;vector-effect:non-scaling-stroke;opacity:.85;filter:drop-shadow(0 0 4px #ffffffd0);animation:tree-flow-in 3.8s linear infinite;animation-delay:var(--flow-delay,0s)}
+@keyframes tree-flow-in{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.tree-flow-path{animation:none;opacity:0}}
+@media(max-width:820px){.feature-tree{max-width:700px;margin:36px auto 0;column-gap:clamp(8px,2vw,20px)}.tree-node{gap:10px}.tree-node h3{font-size:17px}.tree-node p{font-size:14px}}
+@media(max-width:520px){.feature-tree{margin:35px auto 0;column-gap:8px;row-gap:47px}.tree-logo{width:100px;height:100px}.tree-logo img{width:50px;height:50px}.tree-logo span{font-size:15px}.tree-icon{width:48px;height:48px}.tree-icon svg{width:23px;height:23px}.tree-node{gap:10px}.tree-node h3{font-size:13px;letter-spacing:-.025em;line-height:1.22}.tree-node p{font-size:11.5px;line-height:1.45}}
+#features .section-lead{margin-bottom:30px}
+.native-diagram{position:relative;min-width:0;height:360px;isolation:isolate;overflow:visible}
+.native-ambient{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,#b51d1919 0%,#a615140b 31%,transparent 66%);pointer-events:none}
+.native-wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.native-wire-base{stroke:#783b3e;stroke-width:1;vector-effect:non-scaling-stroke}
+.native-wire-pulse{stroke:#ff594fa0;stroke-width:1.5;stroke-dasharray:13 98;animation:signal 6s linear infinite;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px #ff3b32)}
+@keyframes signal{to{stroke-dashoffset:-222}}
+.native-label{position:absolute;z-index:2;transform:translate(-50%,-50%);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:15px;letter-spacing:.025em;white-space:nowrap;display:flex;align-items:center;justify-content:center;min-width:76px;padding:8px 13px;border:1px solid #773e41;border-radius:999px;color:#ffb1ab;background:linear-gradient(180deg,#251011,#080304);box-shadow:inset 0 1px 5px #ff52521a,0 0 18px #ff242416}
+.native-rust{top:9%;left:50%}.native-slint{top:87%;left:20.5357%}.native-client{top:87%;left:79.4643%}
+.native-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:166px;height:166px;border-radius:28%;display:grid;place-items:center;isolation:isolate;background:radial-gradient(circle,#2a0608 0%,#0b0203 64%);border:1px solid #903d3f;box-shadow:inset 0 0 32px #ff342518,0 0 45px #ef2e211b}
+.native-core:before{content:"";position:absolute;inset:-10px;border:1px solid #ff575c24;border-radius:30%;pointer-events:none}
+.native-core:after{content:"";position:absolute;inset:-8px;border-radius:30%;z-index:-1;background:conic-gradient(from 25deg,transparent 0deg,#ff302b8f 35deg,transparent 105deg,transparent 160deg,#ad191b75 210deg,transparent 290deg);filter:blur(16px);animation:native-orbit 8s linear infinite}
+.native-ring{position:absolute;inset:-23px;border:1px solid #ec353323;border-radius:33%;pointer-events:none;mask-image:linear-gradient(125deg,#000 15%,transparent 35%,#000 85%)}
+.native-mark{position:relative;width:110px;height:110px;filter:drop-shadow(0 0 14px #f8312c96);overflow:visible}
+.native-piece{stroke:#ff5b56;fill:#9d181b;fill-opacity:.26;animation:native-color 7.6s ease-in-out infinite}
+.native-back{stroke-opacity:.75;fill-opacity:.18}
+.native-front{stroke-opacity:1;fill-opacity:.38}
+.native-piece.p1{animation-delay:-.8s}.native-piece.p2{animation-delay:-4.8s}.native-piece.p3{animation-delay:-2.2s}.native-piece.p4{animation-delay:-5.5s}
+.native-dot{fill:#ffb1ac;animation:dot-pulse 4s ease-in-out infinite}
+@keyframes native-color{0%,100%{stroke:#ff534e;fill:#7d1217}42%{stroke:#ffac9f;fill:#e9463b}70%{stroke:#ed2926;fill:#a41419}}
+@keyframes native-orbit{to{transform:rotate(360deg)}}
+@keyframes dot-pulse{0%,100%{fill:#ff4c47}50%{fill:#ffd1cb}}
+#native .section-lead{margin-bottom:0}
+#download .platforms{grid-template-columns:repeat(4,minmax(0,1fr))}
+#download-info{text-align:center;margin:24px auto 12px;max-width:680px;min-height:0}
+#download-link{display:flex;width:fit-content;max-width:100%;text-align:center;margin:18px auto 0}
+#download{border-bottom:0}
+body{padding-bottom:90px}
+footer{position:fixed;z-index:11;bottom:0;left:0;right:0;padding:14px 0 calc(14px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.81);border-top:1px solid #ffffff17;backdrop-filter:blur(24px)}
+.foot{flex-wrap:nowrap;min-height:27px}
+@media(max-width:850px){.native-diagram{height:320px}.native-core{width:142px;height:142px}.native-mark{width:96px;height:96px}#download .platform{min-height:130px}#download .platform small{font-size:12px}}
+@media(max-width:660px){.rust{gap:26px}.native-diagram{height:310px;max-width:500px;width:100%;justify-self:center}.native-core{width:138px;height:138px}.native-mark{width:96px;height:96px}.native-label{font-size:14px;min-width:65px}.foot{flex-direction:row;align-items:center;justify-content:space-between}.foot-links{gap:18px}.foot .brand{font-size:19px}.foot .brand img{width:25px;height:25px}body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}footer{padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:520px){#download .platforms{gap:3px;padding:6px;border-radius:19px}#download .platform{min-height:96px;padding:12px 3px}#download .platform svg{width:24px;height:24px;margin:0 0 10px}#download .platform b{font-size:13px;font-weight:550;white-space:nowrap}#download .platform small{display:none}#download .platform:before{height:56px}#download-info{margin-top:22px;font-size:15px;min-height:72px}#download-info strong{font-size:18px}#download-link{margin-top:12px}}
+@media(max-width:340px){#download .platforms{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Mobile navigation and download refinements */
+.hero .primary{transition:none}
+.hero .primary:hover{background:#eee;border-color:#fff;box-shadow:0 6px 35px #fff2;transform:none}
+.menu-toggle{display:none}
+.mobile-menu{box-sizing:border-box;position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;margin:0;padding:0;border:0;background:#000;color:#f8f8f8;overflow:auto;overscroll-behavior:contain}
+.mobile-menu::backdrop{background:#000}
+.mobile-menu[open]{display:flex;flex-direction:column;animation:menu-in .28s cubic-bezier(.2,.8,.2,1) both}
+.mobile-menu-top{position:relative;display:grid;place-items:center;min-height:64px;border-bottom:1px solid #ffffff17;padding:0 18px;flex-shrink:0}
+.mobile-menu-brand{font-size:23px;font-weight:650;letter-spacing:-.06em}
+.menu-close,.menu-toggle{border:0;background:transparent;color:#e8e8ed;padding:0;width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%}
+.menu-close{position:absolute;right:17px;top:10px;display:flex}
+.mobile-menu-items{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:32px 24px calc(88px + env(safe-area-inset-bottom,0px))}
+.mobile-menu-link{font-size:clamp(29px,7vw,46px);line-height:1.2;font-weight:560;letter-spacing:-.045em;padding:15px 8px;display:block;text-align:center;border-radius:12px}
+.mobile-menu[open] .mobile-menu-link{animation:menu-row .5s cubic-bezier(.2,.72,.24,1) both}
+.mobile-menu[open] .mobile-menu-link:nth-child(1){animation-delay:.06s}
+.mobile-menu[open] .mobile-menu-link:nth-child(2){animation-delay:.15s}
+.mobile-menu[open] .mobile-menu-link:nth-child(3){animation-delay:.24s}
+body.menu-open{overflow:hidden}
+@keyframes menu-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes menu-row{from{opacity:0;transform:translateY(-18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+#download .platform{display:grid;grid-template-rows:30px auto auto;align-content:center;justify-items:center;align-items:center;gap:8px}
+#download .platform svg{margin:0;width:30px;height:30px}
+#download .platform small{margin:0;line-height:1.25;white-space:nowrap;min-height:1.25em}
+@media(max-width:820px){
+header .nav{height:64px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0}
+header .nav>.brand{grid-column:2;justify-self:center}header .nav>.brand img{display:none}header nav{display:none}
+.menu-toggle{grid-column:3;display:flex;justify-self:end}
+.hero{grid-template-columns:1fr;min-height:0;padding:clamp(76px,15vw,120px) 0 clamp(80px,15vw,126px);text-align:center;justify-items:center}
+.hero-copy{display:flex;flex-direction:column;align-items:center;max-width:620px}
+.hero h1{font-size:clamp(53px,10.5vw,84px);margin:0 0 22px;letter-spacing:-.075em}
+.hero-copy p{margin:0 auto 30px;text-align:center}
+.hero .buttons{justify-content:center}.hero-art{display:none}
+.section h2{text-align:center}.section-lead{text-align:center;margin-left:auto;margin-right:auto}
+#features .section-lead{margin-left:auto;margin-right:auto}
+.rust{grid-template-columns:1fr;text-align:center;gap:35px}
+.native-diagram{max-width:480px;width:100%;justify-self:center}
+#download .platform{grid-template-rows:26px auto auto;gap:8px}
+#download .platform svg{width:26px;height:26px}
+#download .platform b{font-size:15px}
+#download .platform small{font-size:12px}
+}
+@media(max-width:600px){
+#download .platforms{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:7px;border-radius:20px}
+#download .platform{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;min-height:77px;padding:15px 5px}
+#download .platform svg{width:25px;height:25px;flex-shrink:0}
+#download .platform b{font-size:15px;font-weight:600;white-space:nowrap}
+#download .platform small{display:none}
+#download .platform:before{top:-11px;left:2%;right:2%;height:72px;background:radial-gradient(ellipse 48% 35% at 50% 46%,#ffffff25 0%,#ffffff0d 38%,transparent 100%);filter:blur(5px)}
+#download-info{margin-top:24px;min-height:0}
+#download-link{margin-top:17px}
+}
+@media(max-width:480px){.hero .buttons{flex-direction:column;width:100%;max-width:260px}.hero .buttons a{width:100%}}
+@media(max-width:350px){.hero h1{font-size:47px}#download .platform{gap:7px}#download .platform b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.mobile-menu[open],.mobile-menu[open] .mobile-menu-link{animation:none!important}}
+
+.mobile-socials{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px}
+.mobile-social{width:44px;height:44px;display:grid;place-items:center;color:#c8c8cc;border-radius:50%;transition:color .2s,filter .2s}
+.mobile-social svg{width:25px;height:25px}
+.mobile-social:hover,.mobile-social:focus-visible{color:#fff;filter:drop-shadow(0 0 7px #ffffff42)}
+.mobile-menu[open] .mobile-socials{animation:menu-row .5s cubic-bezier(.2,.72,.24,1) .33s both}
+.mobile-menu[open].is-closing{animation:menu-out .42s ease-in both;pointer-events:none}
+.mobile-menu[open].is-closing .mobile-menu-link{animation:menu-row-out .23s ease-in both}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(1){animation-delay:.15s}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(2){animation-delay:.09s}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(3){animation-delay:.03s}
+.mobile-menu[open].is-closing .mobile-socials{animation:menu-row-out .19s ease-in both}
+@keyframes menu-row-out{from{opacity:1;transform:translateY(0);filter:blur(0)}to{opacity:0;transform:translateY(-13px);filter:blur(4px)}}
+@keyframes menu-out{0%,55%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-9px)}}
+
+/* Playlist import — converging light streams */
+#imports .section-lead{max-width:670px}
+.import-diagram{position:relative;height:400px;margin:10px auto 0;max-width:960px;isolation:isolate}
+.import-diagram:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#ffffff09 0%,transparent 55%);pointer-events:none}
+.import-beams{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.beams-mobile{display:none}
+.beam-base,.beam-stream{fill:none;stroke:var(--beam);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.beam-base{stroke-opacity:.34}
+.beam-stream{stroke-dasharray:10 90;stroke-width:1.8;filter:drop-shadow(0 0 6px var(--beam));animation:import-flow 3.6s linear infinite;animation-delay:var(--delay)}
+@keyframes import-flow{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.import-node{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;transform:translate(-50%,-50%);z-index:2;width:132px;text-align:center}
+.import-node span{font-size:15px;line-height:1.3;color:#ccc;font-weight:550;white-space:nowrap;letter-spacing:-.02em}
+.import-service-icon{width:53px;height:53px;display:grid;place-items:center;position:relative;isolation:isolate}
+.import-service-icon:before{content:"";position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--service) 18%,transparent),transparent 70%);z-index:-1}
+.import-service-icon svg{width:39px;height:39px;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--service) 46%,transparent))}
+.node-1,.node-2,.node-3{left:14%}.node-4,.node-5,.node-6{left:86%}
+.node-1,.node-4{top:16%}.node-2,.node-5{top:50%}.node-3,.node-6{top:84%}
+.import-core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:152px;height:152px;z-index:3;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;border-radius:28%;background:radial-gradient(circle at 35% 20%,#29292d,#070708 64%);border:1px solid #96969d;box-shadow:0 0 45px #ffffff18,inset 0 0 24px #ffffff16}
+.import-core img{width:76px;height:76px;filter:drop-shadow(0 0 10px #ffffff70)}
+.import-core span{font-size:18px;font-weight:620;letter-spacing:-.045em}
+.import-core-orbit{position:absolute;inset:-14px;border:1px solid #ffffff24;border-radius:31%}
+.import-core-orbit:after{content:"";position:absolute;inset:-14px;border:1px solid #ffffff0f;border-radius:33%}
+.mobile-social.tg{color:#2aabee}.mobile-social.discord{color:#7884ff}.mobile-social.github{color:#f0f3f6}
+.mobile-social.tg:hover{color:#54c6fc}.mobile-social.discord:hover{color:#9ba4ff}.mobile-social.github:hover{color:#fff}
+.mobile-menu[open] .mobile-menu-link:nth-child(4){animation-delay:.33s}
+.mobile-menu[open] .mobile-socials{animation-delay:.42s}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(1){animation-delay:.18s}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(2){animation-delay:.13s}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(3){animation-delay:.08s}
+.mobile-menu[open].is-closing .mobile-menu-link:nth-child(4){animation-delay:.03s}
+.audience-badge{display:flex;align-items:center;gap:11px;margin-top:27px;color:#a6a6ad;font-size:14px;line-height:1.4}
+.audience-avatars{display:flex;align-items:center;padding-left:0}
+.audience-avatars:empty{display:none}
+.audience-avatar{width:31px;height:31px;border-radius:50%;border:2px solid #000;background:#18181c;object-fit:cover;margin-left:-7px}
+.audience-avatar:first-child{margin-left:0}
+@media(max-width:820px){.audience-badge{justify-content:center;margin-top:24px;text-align:center}.import-node span{font-size:14px}.import-diagram{height:355px}.import-core{width:127px;height:127px}.import-core img{width:63px;height:63px}}
+@media(max-width:660px){.import-diagram{height:390px;margin-top:25px}.beams-desktop{display:none}.beams-mobile{display:block}.import-node{width:100px;gap:5px}.import-node span{font-size:13px;white-space:normal;line-height:1.15}.import-service-icon{width:43px;height:43px}.import-service-icon svg{width:34px;height:34px}.node-1,.node-2,.node-3{top:13%;}.node-4,.node-5,.node-6{top:87%}.node-1,.node-4{left:16.667%}.node-2,.node-5{left:50%}.node-3,.node-6{left:83.333%}.import-core{width:117px;height:117px}.import-core img{width:58px;height:58px}.import-core span{font-size:16px}.import-core-orbit{inset:-10px}.import-core-orbit:after{inset:-10px}}
+@media(max-width:390px){.import-node{width:92px}}
+
+/* Legal links remain reachable without changing the fixed footer navigation. */
+.foot-legal{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.4vw,25px);font-size:12px;color:#a3a3a8}
+.foot-legal a:hover{color:#fff}.foot-legal a{white-space:nowrap;transition:color .2s}
+@media(max-width:680px){
+  footer .foot{display:grid;grid-template-columns:1fr auto;gap:8px 15px}
+  footer .foot .brand{grid-column:1;grid-row:1}
+  footer .foot-links{grid-column:2;grid-row:1;justify-self:end}
+  .foot-legal{grid-column:1/-1;grid-row:2;justify-content:center;gap:15px;font-size:11px}
+  body{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:350px){.foot-legal{gap:10px;font-size:10px}}
+
+</style></head>
+<body>
+<header><div class="wrap nav"><a href="#" class="brand"><img src="logo.svg" alt="">Lane</a><nav aria-label="Навигация"><a href="#features">Возможности</a><a href="#imports">Импорт плейлистов</a><a href="#native">Lane Native</a><a href="#download">Скачать</a></nav><button class="menu-toggle" type="button" aria-label="Открыть меню" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div></header>
+<dialog id="mobile-menu" class="mobile-menu" aria-label="Навигация Lane"><div class="mobile-menu-top"><span class="mobile-menu-brand">Lane</span><button type="button" class="menu-close" aria-label="Закрыть меню"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="mobile-menu-items"><a href="#features" class="mobile-menu-link">Возможности</a><a href="#imports" class="mobile-menu-link">Импорт плейлистов</a><a href="#native" class="mobile-menu-link">Lane Native</a><a href="#download" class="mobile-menu-link">Скачать</a>
+<div class="mobile-socials" aria-label="Социальные сети">
+<a class="mobile-social tg" href="https://t.me/lanemusicapp" target="_blank" rel="noopener noreferrer" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.05 2.67 1.74 10.5c-1.39.56-1.38 1.33-.25 1.68l5.22 1.63 12.06-7.61c.57-.35 1.09-.16.66.23l-9.77 8.82-.38 5.35c.55 0 .79-.25 1.09-.55l2.51-2.44 5.22 3.86c.96.53 1.65.26 1.89-.88L23.4 4.54c.35-1.4-.54-2.04-1.35-1.87Z"/></svg></a>
+<a class="mobile-social discord" href="https://discord.gg/QFj7k8PKk2" target="_blank" rel="noopener noreferrer" aria-label="Discord сервер"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.95-1.54c-.21.38-.46.89-.63 1.3a18.2 18.2 0 0 0-5.48 0c-.18-.41-.43-.92-.64-1.3a19.9 19.9 0 0 0-4.95 1.55C.54 9.03-.31 13.56.11 18.03a20 20 0 0 0 6.07 3.06c.49-.65.92-1.35 1.3-2.08-.71-.27-1.39-.6-2.04-.98.17-.13.34-.26.5-.4 3.94 1.82 8.22 1.82 12.11 0 .17.14.34.27.51.4-.65.38-1.33.71-2.04.98.38.73.81 1.43 1.3 2.08a20 20 0 0 0 6.07-3.06c.49-5.18-.85-9.67-3.57-13.66ZM8.02 15.34c-1.18 0-2.15-1.08-2.15-2.39 0-1.32.95-2.4 2.15-2.4s2.16 1.09 2.15 2.4c0 1.31-.95 2.39-2.15 2.39Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.39 0-1.32.95-2.4 2.15-2.4s2.16 1.09 2.15 2.4c0 1.31-.95 2.39-2.15 2.39Z"/></svg></a>
+<a class="mobile-social github" href="https://github.com/therikky-lk" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54l-.02-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.71 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.56 0-1.23.44-2.24 1.16-3.03-.11-.28-.5-1.43.11-2.99 0 0 .95-.3 3.1 1.16a10.8 10.8 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.56.23 2.71.11 2.99.72.79 1.16 1.8 1.16 3.03 0 4.32-2.62 5.27-5.13 5.55.4.35.76 1.03.76 2.08l-.01 3.11c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg></a>
+</div></div></dialog>
+<main class="wrap">
+<section class="hero"><div class="hero-copy"><h1>Музыка.<span>В своём ритме.</span></h1><p>Твоя музыкальная библиотека, любимые треки и персональные миксы — в одном приложении.</p><div class="buttons"><a class="primary" href="#download"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Скачать Lane</a><a class="secondary" href="#features">Узнать больше</a></div><div class="audience-badge" id="audience-badge"><div class="audience-avatars" id="audience-avatars" aria-hidden="true"></div><span id="audience-text">Присоединяйся к Lane</span></div></div><div class="hero-art"><img src="lane-hero.webp" alt="Логотип Lane в стиле серебристого стекла"></div></section>
+<section class="section" id="features"><h2>Слушай по-своему.</h2><p class="section-lead">Музыка, персональный профиль и настройки — всё, чтобы сделать Lane своим.</p><div class="feature-tree" aria-label="Возможности Lane"><svg class="tree-flow" aria-hidden="true" focusable="false"></svg>
+<div class="tree-root"><div class="tree-logo"><img src="logo.svg" alt=""><span>Lane</span></div></div>
+<div class="tree-branches">
+<article class="tree-node"><div class="tree-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9v6m4-10v14m5-16v18m5-16v14m4-10v6" stroke-linecap="round"/></svg></div><div class="tree-text"><h3>Твоя волна</h3><p>My Vibe и персональные миксы под твой вкус и настроение.</p></div></article>
+<article class="tree-node"><div class="tree-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h16M4 11h16M4 17h10" stroke-linecap="round"/><circle cx="19" cy="18" r="2"/></svg></div><div class="tree-text"><h3>Твоя библиотека</h3><p>Избранное, плейлисты, поиск и сортировка — всё в одном месте.</p></div></article>
+<article class="tree-node"><div class="tree-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="14" height="11" rx="2"/><path d="M7 19h6m-3-4v4"/><rect x="16" y="10" width="5" height="10" rx="1.5"/></svg></div><div class="tree-text"><h3>Lane Connect</h3><p>Управляй музыкой с другого устройства.</p></div></article>
+<article class="tree-node"><div class="tree-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.6a5.4 5.4 0 0 1 5.4-5.4h3.2a5.4 5.4 0 0 1 5.4 5.4V20"/><path d="M17.5 5.5h4m-2-2v4"/></svg></div><div class="tree-text"><h3>Твой профиль</h3><p>Аватар, описание и публичный профиль.</p></div></article>
+<article class="tree-node"><div class="tree-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.73 4.87a18.1 18.1 0 0 0-4.46-1.38c-.19.34-.41.8-.56 1.17a16.8 16.8 0 0 0-5.42 0c-.15-.37-.37-.83-.56-1.17a18.1 18.1 0 0 0-4.47 1.38C1.43 9.02.66 13.07 1.05 17.07a18.2 18.2 0 0 0 5.48 2.77c.44-.59.84-1.22 1.17-1.89-.64-.25-1.25-.55-1.84-.91l.45-.35c3.55 1.62 7.41 1.62 10.91 0l.46.35c-.59.36-1.2.67-1.84.91.34.67.73 1.3 1.17 1.89a18.2 18.2 0 0 0 5.48-2.77c.46-4.64-.79-8.65-3.76-12.2ZM8.31 14.76c-1.08 0-1.96-.99-1.96-2.21s.86-2.21 1.96-2.21 1.99 1 1.96 2.21c0 1.22-.87 2.21-1.96 2.21Zm7.38 0c-1.08 0-1.96-.99-1.96-2.21s.86-2.21 1.96-2.21 1.99 1 1.96 2.21c0 1.22-.86 2.21-1.96 2.21Z"/></svg></div><div class="tree-text"><h3>Discord RPC</h3><p>Показывай друзьям в Discord, что слушаешь.</p></div></article>
+<article class="tree-node"><div class="tree-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.7a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r=".65" fill="currentColor"/><circle cx="11" cy="7" r=".65" fill="currentColor"/><circle cx="15.4" cy="7.7" r=".65" fill="currentColor"/><circle cx="7.6" cy="14" r=".65" fill="currentColor"/></svg></div><div class="tree-text"><h3>Свой стиль</h3><p>Настрой тему и цвет интерфейса под себя.</p></div></article>
+</div></div></section>
+<section class="section" id="imports"><h2>Импорт плейлистов.</h2><p class="section-lead">Переноси публичные плейлисты по ссылке из любимых музыкальных сервисов. Lane найдёт доступные треки и соберёт их в твоей библиотеке.</p><div class="import-diagram" aria-label="Шесть сервисов импорта плейлистов в Lane"><svg class="import-beams beams-desktop" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true"><g style="--beam:#1ed760;--delay:-0.0s"><path class="beam-base" d="M220 64 C330 64 335 190 420 190"/><path pathLength="100" class="beam-stream" d="M220 64 C330 64 335 190 420 190"/></g><g style="--beam:#ff3030;--delay:-0.65s"><path class="beam-base" d="M220 200 H420"/><path pathLength="100" class="beam-stream" d="M220 200 H420"/></g><g style="--beam:#ff6d18;--delay:-1.3s"><path class="beam-base" d="M220 336 C330 336 335 210 420 210"/><path pathLength="100" class="beam-stream" d="M220 336 C330 336 335 210 420 210"/></g><g style="--beam:#a238ff;--delay:-1.9500000000000002s"><path class="beam-base" d="M780 64 C670 64 665 190 580 190"/><path pathLength="100" class="beam-stream" d="M780 64 C670 64 665 190 580 190"/></g><g style="--beam:#fa365b;--delay:-2.6s"><path class="beam-base" d="M780 200 H580"/><path pathLength="100" class="beam-stream" d="M780 200 H580"/></g><g style="--beam:#ffea00;--delay:-3.25s"><path class="beam-base" d="M780 336 C670 336 665 210 580 210"/><path pathLength="100" class="beam-stream" d="M780 336 C670 336 665 210 580 210"/></g></svg><svg class="import-beams beams-mobile" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><g style="--beam:#1ed760;--delay:-0.0s"><path class="beam-base" d="M100 92 C100 145 230 130 260 145"/><path pathLength="100" class="beam-stream" d="M100 92 C100 145 230 130 260 145"/></g><g style="--beam:#ff3030;--delay:-0.65s"><path class="beam-base" d="M300 92 V140"/><path pathLength="100" class="beam-stream" d="M300 92 V140"/></g><g style="--beam:#ff6d18;--delay:-1.3s"><path class="beam-base" d="M500 92 C500 145 370 130 340 145"/><path pathLength="100" class="beam-stream" d="M500 92 C500 145 370 130 340 145"/></g><g style="--beam:#a238ff;--delay:-1.9500000000000002s"><path class="beam-base" d="M100 303 C100 255 230 270 260 255"/><path pathLength="100" class="beam-stream" d="M100 303 C100 255 230 270 260 255"/></g><g style="--beam:#fa365b;--delay:-2.6s"><path class="beam-base" d="M300 303 V260"/><path pathLength="100" class="beam-stream" d="M300 303 V260"/></g><g style="--beam:#ffea00;--delay:-3.25s"><path class="beam-base" d="M500 303 C500 255 370 270 340 255"/><path pathLength="100" class="beam-stream" d="M500 303 C500 255 370 270 340 255"/></g></svg><div class="import-node node-1" style="--service:#1ed760"><div class="import-service-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#1ed760"/><g fill="none" stroke="#07180b" stroke-linecap="round"><path d="M12 19c8-2.7 18-1.6 25 3.2" stroke-width="4"/><path d="M14 26c7-2 14-1 20 2.8" stroke-width="3.3"/><path d="M16 32c5.8-1.5 10.8-.7 16 2.2" stroke-width="2.8"/></g></svg></div><span>Spotify</span></div><div class="import-node node-2" style="--service:#ff3030"><div class="import-service-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="9" width="44" height="30" rx="9" fill="#ff2525"/><path d="m20 16 13 8-13 8z" fill="#fff"/></svg></div><span>YouTube</span></div><div class="import-node node-3" style="--service:#ff6d18"><div class="import-service-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#ff6d18" stroke-linecap="round" stroke-width="2.2"><path d="M3 25v6M7 22v12m4-15v18m4-22v24m4-25v25m4-29v29"/></g><path fill="#ff6d18" d="M26 14a12 12 0 0 1 17 10 8 8 0 0 1-3 15H26z"/></svg></div><span>SoundCloud</span></div><div class="import-node node-4" style="--service:#a238ff"><div class="import-service-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#a238ff"><path d="M3 13q0-5 5-5t5 5v21L3 24zM15 12q0-5 5-5t5 5v31L15 34zM27 12q0-5 5-5t5 5v22L27 43zM39 13q0-5 5-5t4 5v11L39 34z"/></g></svg></div><span>Deezer</span></div><div class="import-node node-5" style="--service:#fa365b"><div class="import-service-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="am-gradient" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ff7088"/><stop offset="1" stop-color="#fa244b"/></linearGradient></defs><rect x="2" y="2" width="44" height="44" rx="11" fill="url(#am-gradient)"/><path fill="white" d="M20 14v19c-2-1.4-6.7-.7-8.6 1.7-1.7 2.1-.6 4.8 2.4 5.2 4.7.7 9.2-2.3 9.2-5.8V20l12-2.5v12.4c-2-1.3-6.3-.6-8.3 1.5-2 2.2-.8 4.9 2.3 5.2 4.6.4 8.9-2.5 8.9-5.8V10.1z"/></svg></div><span>Apple Music</span></div><div class="import-node node-6" style="--service:#ffea00"><div class="import-service-icon"><svg viewBox="0 0 447.05 445" aria-hidden="true"><polygon fill="#fe0" points="442.97 173.5 441.76 164.53 368.26 147.37 406.23 91.03 401.74 84.92 342.54 113.89 349.08 35.1 342.54 31.86 305.79 95.11 262.53 0 254.37 0 264.96 93.09 156.77 6.94 147.4 9.4 230.67 113.89 65.33 58.8 57.58 67.36 205.36 151.05 2.05 168.2 0 180.44 211.49 203.3 34.72 347.83 42.88 358.86 252.32 244.54 211.08 445 223.73 445 304.57 256.4 353.56 403.77 362.13 397.23 343.75 249.45 418.47 333.95 422.98 325.38 367.45 220.87 446.24 248.64 447.05 240.05 381.34 187.39 442.97 173.5"/></svg></div><span>Яндекс Музыка</span></div><div class="import-core"><div class="import-core-orbit"></div><img src="logo.svg" alt="Lane"><span>Lane</span></div></div></section><section class="section rust" id="native"><div><h2>Lane.<br>Теперь ближе к native.</h2><p class="section-lead">Мы работаем над полностью нативным клиентом на Rust и Slint. Цель — сохранить любимый дизайн Lane и сделать приложение легче, быстрее и отзывчивее.</p></div><div class="native-diagram" role="img" aria-label="Lane Native: Rust, Slint и нативный клиент">
+<div class="native-ambient"></div>
+<svg class="native-wires" viewBox="0 0 560 360" preserveAspectRatio="none" aria-hidden="true"><g fill="none"><path d="M280 46 V104 M280 254 V275 M280 275 H115 V300 M280 275 H445 V300" class="native-wire-base"/><path d="M280 46 V104 M280 254 V275 M280 275 H115 V300 M280 275 H445 V300" class="native-wire-pulse"/></g><g fill="#e2554f"><circle cx="280" cy="275" r="2.5"/><circle cx="280" cy="104" r="2.5"/><circle cx="280" cy="254" r="2.5"/></g></svg>
+<div class="native-label native-rust">Rust</div>
+<div class="native-core"><div class="native-ring"></div><svg class="native-mark" viewBox="0 0 256 256" aria-hidden="true">
+<path class="native-back native-piece p1" d="M146.82,102.91 L217.06,102.91 L217.06,140.54 L146.82,140.54 Z" stroke-width="5.27" stroke-linejoin="round"/>
+<path class="native-back native-piece p2" d="M121.73,198.25 A82.79,82.79 0 0 1 38.94,115.46 L38.94,153.09 A82.79,82.79 0 0 0 121.73,235.88 Z" stroke-width="5.27" stroke-linejoin="round"/>
+<path class="native-front native-piece p3" d="M134.27,20.12 A82.79,82.79 0 0 1 217.06,102.91 L146.82,102.91 A12.54,12.54 0 0 0 134.27,90.37 Z" stroke-width="8.78" stroke-linejoin="round"/>
+<path class="native-front native-piece p4" d="M121.73,198.25 A82.79,82.79 0 0 1 38.94,115.46 L109.18,115.46 A12.54,12.54 0 0 0 121.73,128.00 Z" stroke-width="8.78" stroke-linejoin="round"/>
+<circle class="native-dot" cx="128" cy="109.18" r="10.66"/>
+</svg></div><div class="native-label native-slint">Slint</div><div class="native-label native-client">Native</div></div></section>
+<section class="section" id="download"><h2>Скачай Lane.</h2><p class="section-lead">Выбери свою платформу. Актуальные сборки доступны на странице официальных релизов.</p><div class="platforms" role="group" aria-label="Выбор платформы">
+<button class="platform" data-platform="Windows" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4.7 11 3.4v8H2zm10-1.5L22 1.8v9.6H12zM2 12.5h9v8L2 19.2zm10 0h10v9.7L12 20.7z"/></svg><b>Windows</b><small>Десктоп</small></button>
+<button class="platform" data-platform="macOS" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.2 12.4c0-2 1.6-3 1.7-3.1-1-1.4-2.5-1.6-3.1-1.7-1.3-.1-2.6.8-3.2.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.7.8-3.4 2-1.5 2.5-.4 6.1 1 8.1.7 1 1.5 2 2.6 1.9 1.1 0 1.5-.6 2.8-.6s1.6.6 2.8.6c1.2 0 1.9-1 2.6-1.9.8-1.1 1.1-2.2 1.1-2.3-.1 0-2.2-.8-2.2-3.1ZM15 6c.6-.8 1.1-1.8 1-2.8-.9.1-2 .6-2.7 1.4-.6.7-1.1 1.8-1 2.7 1 .1 2-.5 2.7-1.3Z"/></svg><b>macOS</b><small>Десктоп</small></button>
+<button class="platform" data-platform="Linux" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg><b>Linux</b><small>Десктоп</small></button>
+<button class="platform" data-platform="Android" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 11a7 7 0 0 1 14 0v7H5zm2-6L5 2m12 3 2-3M2 11v5m20-5v5M9 18v4m6-4v4"/><path d="M9 9h.01M15 9h.01" stroke-width="2.6"/></svg><b>Android</b><small>Мобильная версия</small></button></div><div id="download-info" class="download-info" aria-live="polite"></div><a id="download-link" class="primary" href="https://github.com/LaneMusicApp/lanes-app/releases">Открыть официальные релизы</a></section>
+</main><footer><div class="wrap foot"><a href="#" class="brand"><img src="logo.svg" alt="">Lane</a><div class="foot-legal" aria-label="Правовая информация"><a href="privacy/" aria-label="Политика конфиденциальности">Политика конфиденциальности</a><a href="terms/">Условия использования</a></div><div class="foot-links"><a href="https://github.com/LaneMusicApp/lanes-app">GitHub</a><a href="#download">Скачать</a></div></div></footer>
+<script>
+const descriptions={Windows:'Выбери установщик для Windows на странице релизов.',macOS:'На странице релизов выбери сборку для своего Mac.',Linux:'Выбери доступный пакет для своего дистрибутива Linux.',Android:'Найди APK для Android на странице релизов.'};const buttons=[...document.querySelectorAll('.platform')];const info=document.getElementById('download-info');const link=document.getElementById('download-link');function select(platform){buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.platform===platform)));info.replaceChildren();let strong=document.createElement('strong');strong.textContent='Lane для '+platform;info.append(strong,document.createTextNode(descriptions[platform]));link.textContent='Перейти к релизам для '+platform}buttons.forEach(b=>b.addEventListener('click',()=>select(b.dataset.platform)));const ua=navigator.userAgent;select(/Android/i.test(ua)?'Android':/Mac/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Windows');
+
+const mobileMenu=document.getElementById('mobile-menu');
+const menuToggle=document.querySelector('.menu-toggle');
+const menuClose=document.querySelector('.menu-close');
+let menuClosing=null;
+function resetMobileMenu(){mobileMenu.classList.remove('is-closing');document.body.classList.remove('menu-open');menuToggle.setAttribute('aria-expanded','false')}
+function closeMobileMenu(){
+ if(!mobileMenu.open){resetMobileMenu();return Promise.resolve()}
+ if(menuClosing)return menuClosing;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){mobileMenu.close();resetMobileMenu();return Promise.resolve()}
+ mobileMenu.classList.add('is-closing');
+ menuClosing=new Promise(resolve=>{
+  let timer;
+  function finish(){clearTimeout(timer);mobileMenu.removeEventListener('animationend',onEnd);if(mobileMenu.open)mobileMenu.close();resetMobileMenu();menuClosing=null;resolve()}
+  function onEnd(e){if(e.target===mobileMenu&&e.animationName==='menu-out')finish()}
+  mobileMenu.addEventListener('animationend',onEnd);
+  timer=setTimeout(finish,490)
+ });
+ return menuClosing
+}
+menuToggle.addEventListener('click',()=>{if(mobileMenu.open)return;mobileMenu.classList.remove('is-closing');mobileMenu.showModal();document.body.classList.add('menu-open');menuToggle.setAttribute('aria-expanded','true')});
+menuClose.addEventListener('click',()=>closeMobileMenu());
+mobileMenu.addEventListener('cancel',e=>{e.preventDefault();closeMobileMenu()});
+mobileMenu.addEventListener('close',resetMobileMenu);
+mobileMenu.querySelectorAll('.mobile-menu-link').forEach(a=>a.addEventListener('click',async e=>{e.preventDefault();if(menuClosing)return;const hash=a.getAttribute('href');await closeMobileMenu();requestAnimationFrame(()=>{if(location.hash===hash)document.querySelector(hash).scrollIntoView();else location.hash=hash})}));
+matchMedia('(max-width:820px)').addEventListener('change',e=>{if(!e.matches)closeMobileMenu()});
+
+const audienceEndpoint='https://lane-account-api.nidenseekn.workers.dev/v1/public/audience';
+async function loadAudience(){
+ try{
+  const response=await fetch(audienceEndpoint,{credentials:'omit',signal:AbortSignal.timeout(6000)});
+  if(!response.ok)return;
+  const data=await response.json();
+  if(!Number.isSafeInteger(data.totalUsers)||data.totalUsers<0)return;
+  const count=data.totalUsers;
+  const plural=new Intl.PluralRules('ru').select(count);
+  const noun=plural==='one'?'пользователь':plural==='few'?'пользователя':'пользователей';
+  document.getElementById('audience-text').textContent=new Intl.NumberFormat('ru-RU').format(count)+' '+noun+' уже в Lane';
+  const avatars=document.getElementById('audience-avatars');avatars.replaceChildren();
+  if(Array.isArray(data.avatars))data.avatars.slice(0,3).forEach(value=>{
+   if(typeof value!=='string')return;
+   let src;
+   if(value.startsWith('data:')){
+    if(value.length>768*1024||!/^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/|webp;base64,UklGR|gif;base64,R0lGOD)[a-zA-Z0-9+/=]+$/.test(value))return;
+    src=value;
+   }else{
+    let url;try{url=new URL(value)}catch{return}
+    if(value.length>4096||url.protocol!=='https:'||url.username||url.password||url.port||!['lane-app.site','lane-account-api.nidenseekn.workers.dev','avatars.githubusercontent.com','cdn.discordapp.com','media.discordapp.net'].includes(url.hostname))return;
+    src=url.href;
+   }
+   const img=document.createElement('img');img.className='audience-avatar';img.alt='';img.src=src;img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});avatars.append(img);
+  });
+ }catch{/* No fabricated numbers or avatars while the API is unavailable. */}
+}
+loadAudience();
+
+// Real layout coordinates keep every silver pulse attached to its feature and the hub.
+(()=>{
+ const tree=document.querySelector('.feature-tree'),svg=tree.querySelector('.tree-flow');
+ const logo=tree.querySelector('.tree-logo');
+ const nodes=[...tree.querySelectorAll('.tree-node .tree-icon')];
+ const makePath=klass=>{
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('class',klass);path.setAttribute('pathLength','100');svg.append(path);return path;
+ };
+ const bases=nodes.map(()=>makePath('tree-wire-base'));
+ const paths=nodes.map((_,i)=>{
+  const path=makePath('tree-flow-path');
+  path.style.setProperty('--flow-delay',(-i*.57)+'s');return path;
+ });
+ let pending=0;
+ function draw(){
+  pending=0;
+  const frame=tree.getBoundingClientRect(),l=logo.getBoundingClientRect();
+  if(!frame.width||!frame.height)return;
+  svg.setAttribute('viewBox','0 0 '+frame.width+' '+frame.height);
+  const x=v=>v-frame.left,y=v=>v-frame.top;
+  nodes.forEach((node,i)=>{
+   const n=node.getBoundingClientRect(),top=i<3;
+   const fromX=x(n.left+n.width/2),fromY=y(top?n.bottom:n.top);
+   const targetX=x(l.left+l.width/2+(i%3-1)*l.width*.23),targetY=y(top?l.top:l.bottom);
+   const bend=(targetY-fromY)*.58;
+   const d='M '+fromX+' '+fromY+' C '+fromX+' '+(fromY+bend)+' '+targetX+' '+(targetY-bend)+' '+targetX+' '+targetY;
+   bases[i].setAttribute('d',d);paths[i].setAttribute('d',d);
+  });
+ }
+ function redraw(){if(!pending)pending=requestAnimationFrame(draw)}
+ const observer=new ResizeObserver(redraw);
+ [tree,logo,...nodes].forEach(el=>observer.observe(el));
+ window.addEventListener('resize',redraw,{passive:true});redraw();
+})();
+</script></body></html>
