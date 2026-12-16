@@ -194,7 +194,7 @@ function TrackGridCard({ track, rowNumber, coverFallback, isCurrent, playlistId,
           type="button"
           aria-label={displayTitle}
           aria-pressed={selection.checked}
-          disabled={Boolean(track.onlyOnDevice)}
+          disabled={Boolean(track.onlyOnDevice || track.catalogUnavailable)}
           onClick={() => selection.onChange(!selection.checked)}
           className="absolute inset-0 w-full cursor-pointer rounded-[16px] border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text-primary disabled:cursor-not-allowed"
         />

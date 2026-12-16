@@ -1,3 +1,5 @@
+import { LuSquareCheckBig } from "react-icons/lu";
+import { ArtistSelectButton, ArtistSelectionToolbar, ArtistSelectableRow, useArtistTrackSelection, canSelectArtistTrack } from "./ArtistTrackSelection";
 import ShareButton from "@/shared/ui/ShareButton";
 import SectionExpandButton from "@/shared/ui/SectionExpandButton";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -178,6 +180,7 @@ function ArtistContent() {
     return [...popular, ...discographyTracks.filter(track => !seen.has(track.id)).map(toClientTrack)];
   }, [data?.tracks, discographyTracks]);
   const playableTracks = useMemo(() => artistTracks.filter(track => !track.catalogUnavailable), [artistTracks]);
+  const selection = useArtistTrackSelection(artistTracks);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -245,8 +248,10 @@ function ArtistContent() {
       </>
     );
     return (
+      <ArtistSelectableRow key={track.id} track={track} selection={selection}>
       <SongCardWithMenu
-        key={track.id}
+        openMenuOnHold={false}
+        extraMenuItems={!selection.selecting && canSelectArtistTrack(track) ? [{ id: "select-artist-tracks", label: t("playlist.select_tracks"), separatorBefore: true, icon: <LuSquareCheckBig size={15} />, onClick: () => selection.start(track.id) }] : undefined}
         id={track.catalogUnavailable ? undefined : track.id}
         title={track.title}
         artists={track.artists}
@@ -256,15 +261,16 @@ function ArtistContent() {
         duration={seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : undefined}
         durationMs={track.durationMs}
         explicit={track.explicit}
-        showLikeButton={!track.catalogUnavailable}
+        showLikeButton={!track.catalogUnavailable && !selection.selecting}
         hideArtists
         subtitle={subtitle}
         unavailableNote={track.catalogUnavailable ? t("player.track_unavailable_title") : undefined}
-        hideMenuTrigger={track.catalogUnavailable}
-        onPlay={track.catalogUnavailable ? undefined : () =>
+        hideMenuTrigger={track.catalogUnavailable || selection.selecting}
+        onPlay={track.catalogUnavailable || selection.selecting ? undefined : () =>
           playerEngine.playTrack(track, playableTracks, data.title, data.coverUrl)
         }
       />
+      </ArtistSelectableRow>
     );
   };
 
@@ -508,8 +514,10 @@ function ArtistContent() {
                     >
                       {t("artist.popular_songs")}
                     </h2>
+                    <ArtistSelectButton selection={selection} />
                   </div>
-                  <div className="flex flex-col -mt-[14px] -mx-[8px]">
+                  <ArtistSelectionToolbar selection={selection} />
+                  <div className={`flex flex-col -mx-[8px] ${selection.selecting ? "mt-0" : "-mt-[14px]"}`}>
                      {artistTracks.slice(0, 5).map(renderTrack)}
 
                     <AnimatePresence initial={false}>

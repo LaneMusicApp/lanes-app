@@ -1,4 +1,4 @@
-import { addPlaylistSelection } from "../../services/addPlaylistSelection";
+import { addPlaylistSelection, playlistAddErrorDetails } from "../../services/addPlaylistSelection";
 import { playlistDisplayTitle } from "../../services/playlistDisplayTitle";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { PlaylistFill, Search2Line, CloseCircleFill, AddLine } from "@mingcute/react";
@@ -22,6 +22,7 @@ export default function AddToPlaylistModal() {
   const open = useModalStore((state) => state.addToPlaylistOpen);
   const track = useModalStore((state) => state.addToPlaylistTrack);
   const selection = useModalStore((state) => state.addToPlaylistSelection);
+  const selectionDone = useModalStore(state => state.addToPlaylistSelectionDone);
   const close = useModalStore((state) => state.closeAddToPlaylist);
   const openCreatePlaylist = useModalStore((state) => state.openCreatePlaylist);
 
@@ -86,16 +87,18 @@ export default function AddToPlaylistModal() {
     const targetPlaylist = playlists.find((p) => p.id === playlistId);
     setAddingTo(playlistId);
     try {
+      let added: number | undefined;
       if (track) {
         await addTrack.mutateAsync({ playlistId, trackId: track.id, trackSnapshot: track.trackSnapshot });
-      } else if (await addPlaylistSelection(playlistId, selection) === 0) {
+      } else if ((added = await addPlaylistSelection(playlistId, selection)) === 0) {
         toast(t("common.track_already_in_playlist"), "info");
         return;
       }
       toast(t("common.added_to_playlist"), "checkmark", {
-        description: targetPlaylist?.title || undefined,
+        description: [targetPlaylist?.title, added === undefined ? undefined : t("common.tracks", { count: added })].filter(Boolean).join(" · ") || undefined,
       });
       close();
+      if (!track) selectionDone?.();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         toast(t("common.track_already_in_playlist"), "error", {
@@ -108,7 +111,7 @@ export default function AddToPlaylistModal() {
           requestId: error instanceof ApiError ? error.requestId : undefined,
           message: error instanceof Error ? error.message : String(error),
         })}`);
-        toast(t("common.failed_add_playlist"), "error");
+        toast(t("common.failed_add_playlist"), "error", { ...playlistAddErrorDetails(error), duration: 9000 });
       }
     } finally {
       setAddingTo(null);
@@ -117,7 +120,7 @@ export default function AddToPlaylistModal() {
 
   const handleNewPlaylist = () => {
     close();
-    openCreatePlaylist(undefined, track, selection);
+    openCreatePlaylist(undefined, track, selection, selectionDone ?? undefined);
   };
 
   return (

@@ -30,7 +30,7 @@ export interface UpdaterState {
   initUpdaterListeners: () => () => void;
 }
 
-export const HANDOFF_TIMEOUT_MS = 8500;
+export const HANDOFF_TIMEOUT_MS = 12000;
 let handoffTimer: ReturnType<typeof setTimeout> | null = null;
 const clearHandoffTimer = () => {
   if (handoffTimer !== null) clearTimeout(handoffTimer);

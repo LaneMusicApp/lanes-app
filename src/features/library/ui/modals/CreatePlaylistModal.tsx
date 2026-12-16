@@ -1,4 +1,4 @@
-import { addPlaylistSelection } from "../../services/addPlaylistSelection";
+import { addPlaylistSelection, playlistAddErrorDetails } from "../../services/addPlaylistSelection";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Button from "@/shared/ui/Button";
@@ -49,6 +49,7 @@ export default function CreatePlaylistModal() {
   const initialUrl = useModalStore((state) => state.createPlaylistInitialUrl);
   const pendingTrack = useModalStore((state) => state.createPlaylistPendingTrack);
   const pendingSelection = useModalStore((state) => state.createPlaylistPendingSelection);
+  const selectionDone = useModalStore(state => state.createPlaylistSelectionDone);
   const close = useModalStore((state) => state.closeCreatePlaylist);
 
   const [tab, setTab] = useState<Tab>("create");
@@ -122,12 +123,13 @@ export default function CreatePlaylistModal() {
             await addTrack.mutateAsync({ playlistId: playlist.id, trackId: pendingTrack.id, trackSnapshot: pendingTrack.trackSnapshot });
           } else {
             await addPlaylistSelection(playlist.id, pendingSelection);
+            selectionDone?.();
           }
           toast(t("common.added_to_playlist"), "checkmark", {
             description: playlist.title || trimmed,
           });
-        } catch {
-          toast(t("common.failed_add_playlist"), "error");
+        } catch (error) {
+          toast(t("common.failed_add_playlist"), "error", { ...playlistAddErrorDetails(error), duration: 9000 });
         }
       }
 

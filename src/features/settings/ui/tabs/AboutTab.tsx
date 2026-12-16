@@ -1,3 +1,5 @@
+import UpdateHandoffDialog from "@/features/updater/ui/UpdateHandoffDialog";
+import { HANDOFF_TIMEOUT_MS } from "@/features/updater/store/updaterStore";
 import { isNativeApp, nativePlatform } from "@/shared/platform/native";
 import { useState, useEffect, useMemo } from "react";
 import { FaTelegramPlane, FaGithub } from "react-icons/fa";
@@ -40,7 +42,14 @@ const brandingLogos: Record<Exclude<AccentVariant, "default">, string> = {
 };
 
 export function AboutTab({ searchQuery }: { searchQuery?: string }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const [handoffPreview, setHandoffPreview] = useState<"idle" | "playing" | "ready">("idle");
+  const showHandoffPreview = import.meta.env.VITE_ORYVA_HANDOFF_PREVIEW === "1";
+  useEffect(() => {
+    if (!showHandoffPreview || handoffPreview !== "playing") return;
+    const timer = window.setTimeout(() => setHandoffPreview("ready"), HANDOFF_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [showHandoffPreview, handoffPreview]);
   const { toast } = useToast();
   const accentVariant = usePlayerStore((state) => state.accentVariant);
 
@@ -85,7 +94,8 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
       useUpdaterStore.getState().offerMobileUpdate(offer, latest);
       return true;
     }
-    const apk = release.assets?.find((asset) => asset.name?.toLowerCase() === (legacy ? "lane-legacy-latest.apk" : "lane-latest.apk")) ||
+    const apkNames = legacy ? ["oryva-legacy-latest.apk", "lane-legacy-latest.apk"] : ["oryva-latest.apk", "lane-latest.apk"];
+    const apk = release.assets?.find((asset) => apkNames.includes(asset.name?.toLowerCase() ?? "")) ||
       (legacy ? undefined : release.assets?.find((asset) => asset.name?.toLowerCase().endsWith(".apk") && !asset.name?.toLowerCase().includes("legacy")));
     if (latest && compareVersions(latest, appVersion) > 0 && apk?.browser_download_url) {
       if (isTargetUpdate(latest)) {
@@ -211,6 +221,12 @@ export function AboutTab({ searchQuery }: { searchQuery?: string }) {
               : t("settings.about.check_updates")}
           </Button>
 
+          {showHandoffPreview && <>
+            <Button variant="secondary" size="sm" onClick={() => setHandoffPreview("playing")} className="!h-[42px] !rounded-[12px] !px-[18px] !text-[14px]">
+              {locale === "ru" ? "Тест анимации Rust" : locale === "sr" ? "Проба Rust анимације" : "Rust animation preview"}
+            </Button>
+            {handoffPreview !== "idle" && <UpdateHandoffDialog stage={handoffPreview} onFinish={() => setHandoffPreview("ready")} onLaunch={() => setHandoffPreview("idle")} />}
+          </>}
           <div className="mt-[16px] flex w-full flex-wrap items-center gap-[8px]">
             <Button
               variant="secondary"
