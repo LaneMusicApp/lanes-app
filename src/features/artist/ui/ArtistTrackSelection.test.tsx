@@ -9,7 +9,7 @@ vi.mock("@/features/player/engine/playerEngine", () => ({ playerEngine: { addToQ
 vi.mock("@/shared/api", () => ({ toTrackSnapshot: (track: Track) => ({ id: track.id, title: track.title, artists: [], durationMs: track.durationMs }) }));
 vi.mock("@/shared/ui", () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock("@/languages", () => ({ useTranslation: () => ({ t: (key: string, vars?: { count: number }) => vars ? key + ":" + vars.count : key }) }));
-const track = (id: string, unavailable = false): Track => ({ id, title: id, artists: "Artist", durationMs: 1000, coverUrl: "", catalogUnavailable: unavailable });
+const track = (id: string, unavailable = false): Track => ({ id, title: id, artists: "Artist", durationMs: 1000, coverUrl: "", playCount: 0, catalogUnavailable: unavailable });
 const tracks = [track("one"), track("two"), track("disabled", true), track("one")];
 let root: ReturnType<typeof createRoot>, el: HTMLDivElement;
 function App() {
