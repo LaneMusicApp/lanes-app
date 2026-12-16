@@ -5,6 +5,7 @@ import { useWindowDrag } from "@/shared/hooks";
 import { useAppIconSync } from "@/features/player";
 import { I18nProvider } from "@/languages";
 import { AuthLock } from "@/features/auth";
+import ClientPolicyGate from "@/features/updater/ui/ClientPolicyGate";
 import { CoverSwRegistrar } from "@/features/covers";
 import { usePresenceSync } from "@/shared/presence";
 import { useTouchBarSync } from "@/features/touchbar";
@@ -74,9 +75,11 @@ export default function App() {
                   <DeeplinkHandler />
                   <EnvironmentWarning />
                   <ConnectivityWall />
-                  <AuthLock>
-                    <AppRoutes />
-                  </AuthLock>
+                  <ClientPolicyGate>
+                    <AuthLock>
+                      <AppRoutes />
+                    </AuthLock>
+                  </ClientPolicyGate>
                 </WindowAnimationContainer>
               </RootErrorBoundary>
             </ToastProvider>
