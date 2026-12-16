@@ -84,7 +84,7 @@
     "pause": "Pauza",
     "source": "Zdroj",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Více toho, co máte rádi",
       "version": "Verze 0.1.0"
     },
@@ -239,7 +239,7 @@
     "error_something_wrong": "Něco se pokazilo. Zkuste to znovu.",
     "tracks_plural": "{count} skladeb",
     "songs_plural": "Písně {count}",
-    "env_warning": "Spusťte Lane v Electronu. Odkazy do aplikace, kontroly offline a sdílení vyžadují desktopovou verzi.",
+    "env_warning": "Spusťte Oryva v Electronu. Odkazy do aplikace, kontroly offline a sdílení vyžadují desktopovou verzi.",
     "env_skip": "Přeskočit",
     "grid": "Mřížka",
     "list": "Seznam",
@@ -342,9 +342,9 @@
       "import": "Importovat",
       "signout": "Použijte jiný účet Spotify",
       "retry": "Znovu se přihlaste",
-      "unsupported": "K dispozici v aplikaci Lane pro stolní počítače a Android.",
+      "unsupported": "K dispozici v aplikaci Oryva pro stolní počítače a Android.",
       "menu": "Oblíbené skladby ze Spotify",
-      "how": "Skladby jdou do vašeho Lane lajků v dávkách {size}, nejstarší jako první, takže pořadí zůstane jako ve Spotify. Postup je uložen: toto okno nebo aplikaci můžete zavřít a pokračovat později.",
+      "how": "Skladby jdou do vašeho Oryva lajků v dávkách {size}, nejstarší jako první, takže pořadí zůstane jako ve Spotify. Postup je uložen: toto okno nebo aplikaci můžete zavřít a pokračovat později.",
       "start": "Spusťte přenos",
       "continue": "Pokračovat",
       "pause": "Pauza",
@@ -374,8 +374,8 @@
       "retry_not_found": "Znovu vyhledejte nenalezeno",
       "check_new": "Podívejte se na nové lajky",
       "log_title": "Dávky",
-      "battery_title": "Lane může být uspán na pozadí",
-      "battery_desc": "Nechte Lane běžet bez omezení baterie, takže přenos a přehrávání na pozadí se nezastaví.",
+      "battery_title": "Oryva může být uspán na pozadí",
+      "battery_desc": "Nechte Oryva běžet bez omezení baterie, takže přenos a přehrávání na pozadí se nezastaví.",
       "battery_allow": "Povolit",
       "notif_title": "Přenos lajků ze Spotify",
       "notif_preparing": "Příprava…",
@@ -426,7 +426,7 @@
       "verify": "Ověřte svůj e-mail",
       "label": "Šestimístný kód",
       "new_password": "Nové heslo",
-      "sent_reset": "Pokud účet Lane používá {email}, obdržíte kód.",
+      "sent_reset": "Pokud účet Oryva používá {email}, obdržíte kód.",
       "sent_register": "Odeslali jsme kód na {email}.",
       "resend_in": "Znovu odeslat v {seconds} s",
       "resend": "Znovu odeslat kód",
@@ -440,7 +440,7 @@
     "sign_in_to_account": "Přihlaste se ke svému účtu",
     "auth_title_login": "Vaše hudba, vaše cesta",
     "auth_subtitle_login": "Přihlaste se a pokračujte tam, kde jste skončili.",
-    "auth_title_register": "Připojte se k Lane",
+    "auth_title_register": "Připojte se k Oryva",
     "auth_subtitle_register": "Vytvořte si účet a začněte budovat svou osobní knihovnu.",
     "profile_setup_title": "Nastavte si profil",
     "profile_setup_subtitle": "Zvolte si jedinečné uživatelské jméno a zobrazované jméno.",
@@ -512,7 +512,7 @@
       "password_min_8": "Heslo musí obsahovat alespoň 8 znaků.",
       "server_unavailable": "Nelze se připojit k serveru. Zkontrolujte prosím své připojení.",
       "server_error": "Laneovy servery mají právě teď potíže. Zkuste to prosím znovu za několik minut.",
-      "cloudflare_blocked": "Cloudflare zablokoval požadavek Lane API (HTTP 403). Nejedná se o chybu nesprávného hesla. Zkopírujte diagnostický protokol a odešlete jej podpoře Lane.",
+      "cloudflare_blocked": "Cloudflare zablokoval požadavek Oryva API (HTTP 403). Nejedná se o chybu nesprávného hesla. Zkopírujte diagnostický protokol a odešlete jej podpoře Lane.",
       "error_details": "Technické detaily",
       "copy_error_log": "Zkopírujte protokol chyb",
       "error_log_copied": "Zkopírováno",
@@ -767,7 +767,7 @@
       "import": "Přihlaste se do Yandexu a importujte",
       "open_playlist": "Otevřít seznam skladeb",
       "progress_loading": "Čtení oblíbených skladeb z Yandex Music…",
-      "progress_matching": "Hledání skladeb v Lane: {done} z {total}",
+      "progress_matching": "Hledání skladeb v Oryva: {done} z {total}",
       "progress_saving": "Ukládání tras…",
       "complete": "Přidáno do seznamu skladeb: {added}. Žádná shoda: {skipped}.",
       "empty": "Z tohoto profilu nelze importovat žádné trasy.",
@@ -927,7 +927,7 @@
         "song": "Název písně",
         "artist_song": "Umělec - Píseň",
         "song_artist": "Píseň - Umělec",
-        "app": "Lane (výchozí)"
+        "app": "Oryva (výchozí)"
       },
       "show_timeline": {
         "title": "Časová osa přehrávání",
@@ -946,12 +946,12 @@
         "description": "Udržujte stav viditelný na Discord s indikátorem pozastavení, když je hudba pozastavena."
       },
       "show_button": {
-        "title": "Tlačítko 'Listen on Lane'",
+        "title": "Tlačítko 'Listen on Oryva'",
         "description": "Přidejte interaktivní tlačítko odkazující na skladbu na Lane."
       },
       "show_download_button": {
-        "title": "Tlačítko 'Get Lane'",
-        "description": "Přidejte tlačítko pro pozvání lidí na server Lane Discord."
+        "title": "Tlačítko 'Get Oryva'",
+        "description": "Přidejte tlačítko pro pozvání lidí na server Oryva Discord."
       },
       "status": {
         "connected": "Připojeno k Discord ({user})",
@@ -1072,8 +1072,8 @@
       "usage_title": "Využití úložiště",
       "saved_items_one": "{count} uloženo",
       "saved_items_other": "{count} uloženo",
-      "device_usage": "Lane aktuálně využívá {size} místního úložiště.",
-      "device_usage_raw": "Lane aktuálně využívá {size} místního úložiště.",
+      "device_usage": "Oryva aktuálně využívá {size} místního úložiště.",
+      "device_usage_raw": "Oryva aktuálně využívá {size} místního úložiště.",
       "audio_cache_limit": "Limit velikosti mezipaměti",
       "audio_cache_limit_desc": "Starší soubory a média jsou po zaplnění automaticky odstraněny",
       "cache_limit": "Maximální velikost mezipaměti",
@@ -1089,7 +1089,7 @@
       "empty_storage": "Cache je skřípavě čistá!",
       "cloud_disclaimer": "Všechna média, obaly a skladby zůstávají v cloudu a při přehrávání budou bez problémů znovu staženy.",
       "clearing_title": "Mazání mezipaměti...",
-      "clearing_subtitle": "Mějte toto okno otevřené, zatímco Lane čistí vaši mezipaměť.",
+      "clearing_subtitle": "Mějte toto okno otevřené, zatímco Oryva čistí vaši mezipaměť.",
       "cleared_title": "Úložiště vymazáno",
       "cleared_subtitle": "Vaše mezipaměť byla vymazána. Nová média budou automaticky streamována a uložena do mezipaměti.",
       "done_button": "Hotovo",
@@ -1157,7 +1157,7 @@
       "hue": "Odstín",
       "saturation": "Sytost",
       "brightness": "Jas",
-      "custom_color_description": "Vyberte barvu. Lane ji zjemní a přizpůsobí zbytek palety."
+      "custom_color_description": "Vyberte barvu. Oryva ji zjemní a přizpůsobí zbytek palety."
     },
     "branding": {
       "title": "Branding",
@@ -1195,7 +1195,7 @@
     },
     "profile": {
       "remove_avatar": "Odebrat avatara",
-      "avatar_local": "Synchronizováno s vaším účtem Lane",
+      "avatar_local": "Synchronizováno s vaším účtem Oryva",
       "change_avatar": "Změnit avatara",
       "avatar_invalid": "Vyberte obrázek o velikosti až 20 MB.",
       "crop_zoom": "Přiblížení",
@@ -1205,7 +1205,7 @@
       "title": "Profil",
       "signed_in_as": "Přihlášení jako",
       "not_signed_in": "Momentálně nejste přihlášeni k rozpoznané relaci.",
-      "sign_in": "Přihlaste se do Lane",
+      "sign_in": "Přihlaste se do Oryva",
       "sign_out": "Odhlaste se",
       "sign_out_confirm": "Opravdu se chcete odhlásit?",
       "edit_profile": "Upravit profil",
@@ -1216,7 +1216,7 @@
       "stat_active": "Aktivní",
       "no_bio": "Zatím bez bio",
       "details_section": "Podrobnosti profilu",
-      "details_subtitle": "Přizpůsobte si své veřejné vystupování na Lane",
+      "details_subtitle": "Přizpůsobte si své veřejné vystupování na Oryva",
       "username_label": "Uživatelské jméno",
       "username_hint": "3–30 malých latinských písmen, číslic nebo podtržítek.",
       "username_invalid": "Uživatelské jméno musí obsahovat 3–30 malých písmen, číslic nebo podtržítek.",
@@ -1233,7 +1233,7 @@
       "saved_success": "Profil byl úspěšně aktualizován",
       "save_failed": "Aktualizace profilu se nezdařila",
       "privacy_section": "Soukromí a sociální sítě",
-      "privacy_subtitle": "Ovládejte svou viditelnost a sociální přítomnost na Lane",
+      "privacy_subtitle": "Ovládejte svou viditelnost a sociální přítomnost na Oryva",
       "public_profile": {
         "title": "Veřejný profil",
         "description": "Umožněte ostatním vyhledat váš profil a zobrazit vaše veřejné informace."
@@ -1309,7 +1309,7 @@
     "about": {
       "update_app": "Aktualizovat aplikaci",
       "all_releases": "Všechny verze",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "kanál",
       "support": "Podpora",
       "github": "GitHub",
@@ -1342,7 +1342,7 @@
       "report_issue_desc": "Odešlete hlášení o chybách, návrhy funkcí nebo zpětnou vazbu na GitHub.",
       "special_thanks": "Zvláštní poděkování",
       "special_thanks_desc": "@braccato/core, @kawarp/react, solární ikony a ikony MingCute.",
-      "license_notice": "Distribuováno pod licencí Lane Source-Available & Non-Commercial License."
+      "license_notice": "Distribuováno pod licencí Oryva Source-Available & Non-Commercial License."
     },
     "connection": {
       "title": "Připojení",
@@ -1358,8 +1358,8 @@
     },
     "background": {
       "title": "Práce na pozadí",
-      "ok": "Lane běží bez omezení baterie: hudba a importy běží na pozadí.",
-      "restricted": "Systém může Lane uspat na pozadí: hudba se mezi skladbami zastaví a import se zastaví. Povolit neomezenou práci na pozadí.",
+      "ok": "Oryva běží bez omezení baterie: hudba a importy běží na pozadí.",
+      "restricted": "Systém může Oryva uspat na pozadí: hudba se mezi skladbami zastaví a import se zastaví. Povolit neomezenou práci na pozadí.",
       "allow": "Povolit"
     },
     "youtube": {
@@ -1396,7 +1396,7 @@
       },
       "close_on_restore": {
         "title": "Skrýt po obnovení hlavního okna",
-        "description": "Po obnovení hlavního okna Lane automaticky skryje minipřehrávač."
+        "description": "Po obnovení hlavního okna Oryva automaticky skryje minipřehrávač."
       },
       "custom_background": {
         "title": "Použijte svou vlastní tapetu",
@@ -1492,7 +1492,7 @@
   },
   "error_screen": {
     "title": "Něco se pokazilo",
-    "subtitle": "V Lane došlo k neočekávané chybě. Můžete znovu načíst aplikaci nebo to zkusit znovu.",
+    "subtitle": "V Oryva došlo k neočekávané chybě. Můžete znovu načíst aplikaci nebo to zkusit znovu.",
     "reload": "Znovu načíst aplikaci",
     "try_again": "Zkuste to znovu",
     "go_home": "Přejít na úvodní stránku",
@@ -1519,7 +1519,7 @@
   },
   "connectivity": {
     "wall_title": "Připojení se nezdařilo",
-    "wall_subtitle": "Lane se nemůže dostat na své servery. Vaše hudba a knihovna jsou v bezpečí.",
+    "wall_subtitle": "Oryva se nemůže dostat na své servery. Vaše hudba a knihovna jsou v bezpečí.",
     "wall_title_server": "Laneovy servery mají potíže",
     "wall_subtitle_server": "Vaše připojení je v pořádku, server odpověděl chybou. Vaše hudba a knihovna jsou v bezpečí, zkuste to znovu za několik minut.",
     "wall_title_vpn": "Byla zjištěna omezení sítě",
@@ -1527,7 +1527,7 @@
     "steps_title": "Rychlá řešení stojí za vyzkoušení",
     "step_net": "Zkontrolujte, zda je připojeno Wi-Fi nebo kabel a stránky otevřené v prohlížeči.",
     "step_vpn": "Pozastavte na minutu filtry VPN, proxy nebo DNS – často blokují aplikaci.",
-    "step_firewall": "Povolte Lane přes firewall a antivirové síťové štíty.",
+    "step_firewall": "Povolte Oryva přes firewall a antivirové síťové štíty.",
     "step_router": "Restartujte router a poté stiskněte tlačítko Opakovat níže.",
     "retry": "Zkuste to znovu",
     "retrying": "Kontrola…",
@@ -1557,17 +1557,17 @@
   },
   "updater": {
     "modal_title": "K dispozici nová aktualizace",
-    "modal_desc": "Nová verze Lane (v{version}) je připravena ke stažení.",
+    "modal_desc": "Nová verze Oryva (v{version}) je připravena ke stažení.",
     "view_changelog": "Seznam změn",
     "skip_button": "Přeskočit",
     "update_button": "Aktualizovat",
     "downloading_title": "Stahování aktualizace…",
     "downloaded_title": "Aktualizace stažena",
-    "downloaded_desc": "Restartujte Lane a nainstalujte verzi {version}.",
+    "downloaded_desc": "Restartujte Oryva a nainstalujte verzi {version}.",
     "install_button": "Instalovat",
-    "handoff_launch": "Spustit Lane",
+    "handoff_launch": "Spustit Oryva",
     "handoff_launching": "Spouštění…",
-    "handoff_permission": "Povol instalaci z Lane a znovu stiskni Spustit.",
+    "handoff_permission": "Povol instalaci z Oryva a znovu stiskni Spustit.",
     "handoff_installer": "Potvrď aktualizaci v systémovém instalátoru.",
     "error_title": "Aktualizace se nezdařila"
   },
@@ -1597,7 +1597,7 @@
   },
   "connect": {
     "sync_theme_title": "Synchronizujte motiv na všech zařízeních",
-    "sync_theme_desc": "Změny motivu se plynule projevují na propojených zařízeních Lane Connect. Zapnutí nebo vypnutí synchronizace platí pro všechna zařízení. Tekuté sklo používá tmavý motiv na ploše.",
+    "sync_theme_desc": "Změny motivu se plynule projevují na propojených zařízeních Oryva Connect. Zapnutí nebo vypnutí synchronizace platí pro všechna zařízení. Tekuté sklo používá tmavý motiv na ploše.",
     "code_section": "Spárujte podle kódu",
     "code_hint": "Pokud se zařízení nenajdou sama: vytvořte kód na jednom a zadejte jej na druhém.",
     "use_account": "Použijte místo toho účet",
@@ -1609,7 +1609,7 @@
     "tap_to_play": "Klepnutím spustíte přehrávání zde",
     "playing_on": "Přehrává se na zařízení {name}",
     "setup_hint": "Na ostatních zařízeních se přihlaste ke stejnému účtu",
-    "no_devices": "Žádná jiná zařízení online. Otevřete Lane na jiném zařízení přihlášeném k tomuto účtu.",
+    "no_devices": "Žádná jiná zařízení online. Otevřete Oryva na jiném zařízení přihlášeném k tomuto účtu.",
     "offline": "Připojování…",
     "code_title": "Párovací kód",
     "code_desc": "Použijte stejný kód na všech svých zařízeních. Přehrávání může ovládat kdokoli, kdo má kód, takže si to nechte pro sebe.",

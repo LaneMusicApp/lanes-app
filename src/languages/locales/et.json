@@ -84,7 +84,7 @@
     "pause": "Paus",
     "source": "Allikas",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Rohkem seda, mis sulle meeldib",
       "version": "Versioon 0.1.0"
     },
@@ -239,7 +239,7 @@
     "error_something_wrong": "Midagi läks valesti. Proovi uuesti.",
     "tracks_plural": "{count} lugu",
     "songs_plural": "{count} laulud",
-    "env_warning": "Ava Lane Electronis. Rakenduse linkide avamiseks, võrguühenduseta kontrollideks ja jagamiseks on vaja töölauaversiooni.",
+    "env_warning": "Ava Oryva Electronis. Rakenduse linkide avamiseks, võrguühenduseta kontrollideks ja jagamiseks on vaja töölauaversiooni.",
     "env_skip": "Jäta vahele",
     "grid": "Võre",
     "list": "Loend",
@@ -344,7 +344,7 @@
       "retry": "Logige uuesti sisse",
       "unsupported": "Saadaval lauaarvuti ja Androidi rakenduses Lane.",
       "menu": "Spotifyst meeldivad lood",
-      "how": "Lood lisatakse Lane’i lemmikutesse {size} kaupa, alustades vanimatest, et säiliks Spotify järjekord. Võid akna või rakenduse sulgeda ja hiljem jätkata.",
+      "how": "Lood lisatakse Oryva’i lemmikutesse {size} kaupa, alustades vanimatest, et säiliks Spotify järjekord. Võid akna või rakenduse sulgeda ja hiljem jätkata.",
       "start": "Alusta ülekandmist",
       "continue": "Jätka",
       "pause": "Paus",
@@ -374,8 +374,8 @@
       "retry_not_found": "Otsige uuesti, mida ei leitud",
       "check_new": "Kontrollige uusi meeldimisi",
       "log_title": "Partiid",
-      "battery_title": "Lane võib taustal magama panna",
-      "battery_desc": "Laske Lane'il töötada ilma akupiiranguteta, et edastamine ja taustal taasesitus ei peatuks.",
+      "battery_title": "Oryva võib taustal magama panna",
+      "battery_desc": "Laske Oryva'il töötada ilma akupiiranguteta, et edastamine ja taustal taasesitus ei peatuks.",
       "battery_allow": "Luba",
       "notif_title": "Meeldimiste ülekandmine Spotifyst",
       "notif_preparing": "Valmistub…",
@@ -426,7 +426,7 @@
       "verify": "Kinnitage oma e-posti aadress",
       "label": "Kuuekohaline kood",
       "new_password": "Uus parool",
-      "sent_reset": "Kui Lane'i konto kasutab {email}, saate koodi.",
+      "sent_reset": "Kui Oryva'i konto kasutab {email}, saate koodi.",
       "sent_register": "Saatsime koodi numbrile {email}.",
       "resend_in": "Saada uuesti {seconds} s",
       "resend": "Saada kood uuesti",
@@ -440,7 +440,7 @@
     "sign_in_to_account": "Logige oma kontole sisse",
     "auth_title_login": "Sinu muusika, sinu viis",
     "auth_subtitle_login": "Logige sisse ja jätkake sealt, kus pooleli jäite.",
-    "auth_title_register": "Liituge Lane'iga",
+    "auth_title_register": "Liituge Oryva'iga",
     "auth_subtitle_register": "Looge konto ja alustage oma isikliku raamatukogu loomist.",
     "profile_setup_title": "Seadistage oma profiil",
     "profile_setup_subtitle": "Vali endale kordumatu kasutajanimi ja kuvatav nimi.",
@@ -511,8 +511,8 @@
       "email_invalid": "Sisestage kehtiv e-posti aadress.",
       "password_min_8": "Parool peab sisaldama vähemalt 8 tähemärki.",
       "server_unavailable": "Serveriga ei saa ühendust. Palun kontrollige oma ühendust.",
-      "server_error": "Lane'i serveritel on praegu probleeme. Proovige mõne minuti pärast uuesti.",
-      "cloudflare_blocked": "Cloudflare blokeeris Lane API taotluse (HTTP 403). See ei ole vale parooli viga. Kopeerige diagnostikalogi ja saatke see Lane'i toele.",
+      "server_error": "Oryva'i serveritel on praegu probleeme. Proovige mõne minuti pärast uuesti.",
+      "cloudflare_blocked": "Cloudflare blokeeris Oryva API taotluse (HTTP 403). See ei ole vale parooli viga. Kopeerige diagnostikalogi ja saatke see Oryva'i toele.",
       "error_details": "Tehnilised üksikasjad",
       "copy_error_log": "Kopeeri vealogi",
       "error_log_copied": "Kopeeritud",
@@ -755,7 +755,7 @@
       "title": "Yandexi muusika",
       "description": "Importige oma meeldivad lood Yandex Musicust.",
       "playlist_title": "Muusika Yandexist",
-      "connected": "Ühendatud kõigis seda Lane'i kontot kasutavates seadmetes.",
+      "connected": "Ühendatud kõigis seda Oryva'i kontot kasutavates seadmetes.",
       "import_again": "Impordi lood",
       "error_sync": "Yandexi ühendust ei saanud sünkroonida.",
       "sign_in_help": "Logige sisse Yandexi lehel. Import algab kohe, kui kinnitate juurdepääsu.",
@@ -763,11 +763,11 @@
       "error_sign_in": "Yandexi ei saanud sisse logida. Proovi uuesti.",
       "hide_imported_playlist": "Peida imporditud lugude esitusloend",
       "also_like": "Lisage ka meeldinud laulude hulka",
-      "also_like_description": "Salvestage sobitatud lood esitusloendisse ja Lane'i meeldivaks märgitud lugude hulka.",
+      "also_like_description": "Salvestage sobitatud lood esitusloendisse ja Oryva'i meeldivaks märgitud lugude hulka.",
       "import": "Logige Yandexi sisse ja importige",
       "open_playlist": "Ava esitusloend",
       "progress_loading": "Meeldinud lugude lugemine Yandex Musicust…",
-      "progress_matching": "Lugude vastete otsimine Lane’is: {done}/{total}",
+      "progress_matching": "Lugude vastete otsimine Oryva’is: {done}/{total}",
       "progress_saving": "Radade salvestamine…",
       "complete": "Esitusloendisse lisatud: {added}. Ühte pole: {skipped}.",
       "empty": "Sellelt profiililt ei saanud lugusid importida.",
@@ -779,7 +779,7 @@
       "error_source": "Yandexi muusikakogu ei saanud lugeda. Kontrollige ühendust ja proovige uuesti.",
       "error_already_imported": "Olete selle esitusloendi juba Yandex Musicust importinud.",
       "error_access": "Yandex Music ei andnud juurdepääsu teie teegile. Proovige uuesti sisse logida.",
-      "error_lane_account": "Radade importimiseks logige sisse oma Lane'i kontole.",
+      "error_lane_account": "Radade importimiseks logige sisse oma Oryva'i kontole.",
       "native_only": "Importimine on saadaval töölaua- ja Androidi rakendustes."
     },
     "title": "Seaded",
@@ -826,9 +826,9 @@
       "reset_all_success": "Kõigi kiirklahvide vaikeseaded on taastatud.",
       "description": "Kohanda süsteemiüleseid ja pleieri kiirklahve.",
       "global_section": "Globaalsed otseteed (üle süsteemi)",
-      "global_desc": "Töötage kõigist arvutirakendustest, isegi kui Lane on minimeeritud või fokuseerimata.",
+      "global_desc": "Töötage kõigist arvutirakendustest, isegi kui Oryva on minimeeritud või fokuseerimata.",
       "main_app_section": "Peamine rakendus",
-      "main_app_desc": "Aktiivne, kui Lane'i põhiaken on avatud ja teravustatud.",
+      "main_app_desc": "Aktiivne, kui Oryva'i põhiaken on avatud ja teravustatud.",
       "miniplayer_section": "Minipleieri režiim",
       "miniplayer_desc": "Aktiivne, kui töölaua ülekattega minipleier on teravustatud.",
       "toggle_overlay": "Lülitage minipleieri ülekate sisse/välja",
@@ -927,7 +927,7 @@
         "song": "Laulu pealkiri",
         "artist_song": "Esitaja – lugu",
         "song_artist": "Laul – Artist",
-        "app": "Lane (vaikimisi)"
+        "app": "Oryva (vaikimisi)"
       },
       "show_timeline": {
         "title": "Taasesituse ajaskaala",
@@ -946,12 +946,12 @@
         "description": "Hoidke olek Discordis nähtaval peatatud indikaatoriga, kui muusika on peatatud."
       },
       "show_button": {
-        "title": "Nupp \"Kuula Lane'il\".",
-        "description": "Lisage Lane'il loole lingitav interaktiivne nupp."
+        "title": "Nupp \"Kuula Oryva'il\".",
+        "description": "Lisage Oryva'il loole lingitav interaktiivne nupp."
       },
       "show_download_button": {
         "title": "Nupp „Hangi sõidurada”.",
-        "description": "Lisage nupp, mis kutsub inimesi Lane Discordi serverisse."
+        "description": "Lisage nupp, mis kutsub inimesi Oryva Discordi serverisse."
       },
       "status": {
         "connected": "Ühendatud Discordiga ({user})",
@@ -1072,8 +1072,8 @@
       "usage_title": "Salvestuskasutus",
       "saved_items_one": "{count} salvestatud",
       "saved_items_other": "{count} salvestatud",
-      "device_usage": "Lane kasutab praegu kohalikku salvestusruumi {size}.",
-      "device_usage_raw": "Lane kasutab praegu kohalikku salvestusruumi {size}.",
+      "device_usage": "Oryva kasutab praegu kohalikku salvestusruumi {size}.",
+      "device_usage_raw": "Oryva kasutab praegu kohalikku salvestusruumi {size}.",
       "audio_cache_limit": "Vahemälu suuruse piirang",
       "audio_cache_limit_desc": "Vanemad failid ja meediumid eemaldatakse automaatselt, kui need on täis",
       "cache_limit": "Maksimaalne vahemälu suurus",
@@ -1089,7 +1089,7 @@
       "empty_storage": "Vahemälu on puhas!",
       "cloud_disclaimer": "Kogu meedia, kaaned ja lood jäävad pilve ning laaditakse esitamisel sujuvalt uuesti alla.",
       "clearing_title": "Vahemälu tühjendamine...",
-      "clearing_subtitle": "Hoidke see aken lahti, kuni Lane teie vahemälu puhastab.",
+      "clearing_subtitle": "Hoidke see aken lahti, kuni Oryva teie vahemälu puhastab.",
       "cleared_title": "Salvestusruum on tühjendatud",
       "cleared_subtitle": "Teie vahemälu on puhtaks pühitud. Uus meedia voogesitatakse ja salvestatakse vahemällu automaatselt.",
       "done_button": "Valmis",
@@ -1157,7 +1157,7 @@
       "hue": "Toon",
       "saturation": "Küllastus",
       "brightness": "Heledus",
-      "custom_color_description": "Valige värv. Lane pehmendab seda ja kohandab ülejäänud paletti."
+      "custom_color_description": "Valige värv. Oryva pehmendab seda ja kohandab ülejäänud paletti."
     },
     "branding": {
       "title": "Bränding",
@@ -1195,7 +1195,7 @@
     },
     "profile": {
       "remove_avatar": "Eemalda avatar",
-      "avatar_local": "Sünkroonitud teie Lane'i kontoga",
+      "avatar_local": "Sünkroonitud teie Oryva'i kontoga",
       "change_avatar": "Muuda avatari",
       "avatar_invalid": "Valige kuni 20 MB pilt.",
       "crop_zoom": "Suumi",
@@ -1205,7 +1205,7 @@
       "title": "Profiil",
       "signed_in_as": "Sisse logitud kasutajana",
       "not_signed_in": "Pole praegu tunnustatud seansile sisse logitud.",
-      "sign_in": "Logige Lane'ile sisse",
+      "sign_in": "Logige Oryva'ile sisse",
       "sign_out": "Logi välja",
       "sign_out_confirm": "Kas olete kindel, et soovite välja logida?",
       "edit_profile": "Redigeeri profiili",
@@ -1216,7 +1216,7 @@
       "stat_active": "Aktiivne",
       "no_bio": "Bio veel pole",
       "details_section": "Profiili üksikasjad",
-      "details_subtitle": "Kohandage oma avalikku esinemist kogu Lane'il",
+      "details_subtitle": "Kohandage oma avalikku esinemist kogu Oryva'il",
       "username_label": "Kasutajanimi",
       "username_hint": "3–30 väikest ladina tähte, numbrit või allkriipsu.",
       "username_invalid": "Kasutajanimi peab koosnema 3–30 väiketähtedest, numbritest või allkriipsudest.",
@@ -1233,7 +1233,7 @@
       "saved_success": "Profiili värskendamine õnnestus",
       "save_failed": "Profiili värskendamine ebaõnnestus",
       "privacy_section": "Privaatsus ja suhtlus",
-      "privacy_subtitle": "Kontrollige oma nähtavust ja sotsiaalset kohalolekut kogu Lane'i ulatuses",
+      "privacy_subtitle": "Kontrollige oma nähtavust ja sotsiaalset kohalolekut kogu Oryva'i ulatuses",
       "public_profile": {
         "title": "Avalik profiil",
         "description": "Lubage teistel teie profiili otsida ja teie avalikku teavet vaadata."
@@ -1309,7 +1309,7 @@
     "about": {
       "update_app": "Värskendage rakendust",
       "all_releases": "Kõik versioonid",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "Kanal",
       "support": "Toetus",
       "github": "GitHub",
@@ -1358,8 +1358,8 @@
     },
     "background": {
       "title": "Taustatöö",
-      "ok": "Lane töötab ilma akupiiranguteta: muusika ja import jätkub taustal.",
-      "restricted": "Süsteem võib Lane'i taustal magama panna: muusika seiskub lugude vahel ja import peatub. Lubage piiramatut taustatööd.",
+      "ok": "Oryva töötab ilma akupiiranguteta: muusika ja import jätkub taustal.",
+      "restricted": "Süsteem võib Oryva'i taustal magama panna: muusika seiskub lugude vahel ja import peatub. Lubage piiramatut taustatööd.",
       "allow": "Luba"
     },
     "youtube": {
@@ -1392,11 +1392,11 @@
       },
       "auto_show_on_minimize": {
         "title": "Minimeerimisel avatakse automaatselt",
-        "description": "Kuva minipleier automaatselt, kui Lane on taasesituse ajal minimeeritud."
+        "description": "Kuva minipleier automaatselt, kui Oryva on taasesituse ajal minimeeritud."
       },
       "close_on_restore": {
         "title": "Peida peaakna taastamisel",
-        "description": "Peida minipleier automaatselt, kui Lane'i põhiaken taastatakse."
+        "description": "Peida minipleier automaatselt, kui Oryva'i põhiaken taastatakse."
       },
       "custom_background": {
         "title": "Kasutage oma kohandatud taustapilti",
@@ -1492,7 +1492,7 @@
   },
   "error_screen": {
     "title": "Midagi läks valesti",
-    "subtitle": "Lane'il ilmnes ootamatu viga. Saate rakenduse uuesti laadida või uuesti proovida.",
+    "subtitle": "Oryva'il ilmnes ootamatu viga. Saate rakenduse uuesti laadida või uuesti proovida.",
     "reload": "Laadi rakendus uuesti",
     "try_again": "Proovi uuesti",
     "go_home": "Avalehele",
@@ -1519,15 +1519,15 @@
   },
   "connectivity": {
     "wall_title": "Ühendus ebaõnnestus",
-    "wall_subtitle": "Lane ei saa oma serveritega ühendust. Teie muusika ja kogu on kaitstud.",
-    "wall_title_server": "Lane'i serveritel on probleeme",
+    "wall_subtitle": "Oryva ei saa oma serveritega ühendust. Teie muusika ja kogu on kaitstud.",
+    "wall_title_server": "Oryva'i serveritel on probleeme",
     "wall_subtitle_server": "Teie ühendus on korras, server vastas veaga. Teie muusika ja kogu on kaitstud, proovige mõne minuti pärast uuesti.",
     "wall_title_vpn": "Tuvastati võrgupiirangud",
-    "wall_subtitle_vpn": "Kui asute Venemaal, lülitage VPN sisse ja puudutage nuppu Proovi uuesti. See võrk võib Lane'i blokeerida.",
+    "wall_subtitle_vpn": "Kui asute Venemaal, lülitage VPN sisse ja puudutage nuppu Proovi uuesti. See võrk võib Oryva'i blokeerida.",
     "steps_title": "Proovimist väärt kiirparandused",
     "step_net": "Kontrollige, kas Wi-Fi või kaabel on ühendatud ja lehed avanevad brauseris.",
     "step_vpn": "Peatage VPN-i, puhverserveri või DNS-filtrid minutiks – need blokeerivad sageli rakenduse.",
-    "step_firewall": "Lubage Lane läbi tulemüüri ja viirusetõrjevõrgu kaitse.",
+    "step_firewall": "Lubage Oryva läbi tulemüüri ja viirusetõrjevõrgu kaitse.",
     "step_router": "Taaskäivitage ruuter ja seejärel vajutage allpool nuppu Proovi uuesti.",
     "retry": "Proovi uuesti",
     "retrying": "Kontrollimine…",
@@ -1557,17 +1557,17 @@
   },
   "updater": {
     "modal_title": "Uus värskendus on saadaval",
-    "modal_desc": "Lane'i uus versioon (v{version}) on allalaadimiseks valmis.",
+    "modal_desc": "Oryva'i uus versioon (v{version}) on allalaadimiseks valmis.",
     "view_changelog": "Muudatuste logi",
     "skip_button": "Jäta vahele",
     "update_button": "Värskenda",
     "downloading_title": "Värskenduse allalaadimine…",
     "downloaded_title": "Värskendus on alla laaditud",
-    "downloaded_desc": "Restart Lane versiooni {version} installimiseks.",
+    "downloaded_desc": "Restart Oryva versiooni {version} installimiseks.",
     "install_button": "Installige",
-    "handoff_launch": "Käivita Lane",
+    "handoff_launch": "Käivita Oryva",
     "handoff_launching": "Käivitamine…",
-    "handoff_permission": "Luba paigaldamine Lane’ist ja puuduta uuesti Käivita.",
+    "handoff_permission": "Luba paigaldamine Oryva’ist ja puuduta uuesti Käivita.",
     "handoff_installer": "Kinnita uuendus süsteemis.",
     "error_title": "Värskendus ebaõnnestus"
   },
@@ -1597,7 +1597,7 @@
   },
   "connect": {
     "sync_theme_title": "Sünkroonige teema kõigis seadmetes",
-    "sync_theme_desc": "Teemamuudatused ilmuvad lingitud Lane Connecti seadmetes sujuvalt. Sünkroonimise sisse- või väljalülitamine kehtib kõigi seadmete kohta. Liquid Glass kasutab töölaual tumedat teemat.",
+    "sync_theme_desc": "Teemamuudatused ilmuvad lingitud Oryva Connecti seadmetes sujuvalt. Sünkroonimise sisse- või väljalülitamine kehtib kõigi seadmete kohta. Liquid Glass kasutab töölaual tumedat teemat.",
     "code_section": "Siduge koodi järgi",
     "code_hint": "Kui seadmed üksteist iseseisvalt ei leia: looge ühele kood ja sisestage see teisele.",
     "use_account": "Kasutage selle asemel kontot",
