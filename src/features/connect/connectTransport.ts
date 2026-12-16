@@ -47,6 +47,8 @@ function browserSubscribe(
   let pollTimer: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
   let pollFailures = 0;
+  let emptyPolls = 0;
+  let pollRateLimitedUntil = 0;
   let pollController: AbortController | null = null;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let lastSocketActivity = 0;
@@ -69,6 +71,7 @@ function browserSubscribe(
     if (typeof data.message !== "string") return;
     if (data.id) since = data.id;
     deliver(data.message);
+    return true;
   };
 
   const socketOpen = () => socket?.readyState === WebSocket.OPEN;
@@ -77,22 +80,28 @@ function browserSubscribe(
   const poll = async () => {
     pollTimer = null;
     if (closed || socketOpen() || pollController || !networkOnline()) return;
+    if (Date.now() < pollRateLimitedUntil) { schedulePoll(); return; }
     const controller = new AbortController();
     pollController = controller;
     const timeout = setTimeout(() => controller.abort(), 6000);
     try {
       const res = await fetch(`${relay}/${topic}/json?poll=1&since=${encodeURIComponent(since)}`, { signal: controller.signal });
+      if (res.status === 429) {
+        pollRateLimitedUntil = Date.now() + rateLimitDelay(`retry-after=${res.headers.get("Retry-After") ?? ""}`);
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = await res.text();
       if (closed || controller.signal.aborted || !networkOnline()) return;
       pollFailures = 0;
       if (!socketOpen()) status(true);
+      let delivered = false;
       for (const line of body.split("\n")) {
         if (!line.trim()) continue;
         try {
-          handle(JSON.parse(line) as NtfyMessage);
+          if (handle(JSON.parse(line) as NtfyMessage)) delivered = true;
         } catch {}
       }
+      emptyPolls = delivered ? 0 : Math.min(emptyPolls + 1, 3);
     } catch (error) {
       pollFailures += 1;
       if (!closed && networkOnline() && !socketOpen()) status(false, error instanceof Error ? error.message : String(error));
@@ -105,7 +114,9 @@ function browserSubscribe(
 
   const schedulePoll = () => {
     if (closed || pollTimer || socketOpen() || !networkOnline()) return;
-    pollTimer = setTimeout(() => void poll(), Math.min(POLL_MS * 2 ** Math.min(pollFailures, 6), 120_000));
+    const idleDelay = POLL_MS * 2 ** Math.min(Math.max(0, emptyPolls - 1), 2);
+    const failureDelay = Math.min(POLL_MS * 2 ** Math.min(pollFailures, 6), 120_000);
+    pollTimer = setTimeout(() => void poll(), Math.max(idleDelay, failureDelay, pollRateLimitedUntil - Date.now()));
   };
 
   const connect = () => {
@@ -145,6 +156,7 @@ function browserSubscribe(
       touch();
       failures = 0;
       pollFailures = 0;
+      emptyPolls = 0;
       pollController?.abort();
       if (pollTimer) clearTimeout(pollTimer);
       pollTimer = null;
@@ -190,6 +202,7 @@ function browserSubscribe(
       if (wasOpen) status(false, "socket idle");
       failures = 0;
       pollFailures = 0;
+      emptyPolls = 0;
       void poll();
       connect();
     }

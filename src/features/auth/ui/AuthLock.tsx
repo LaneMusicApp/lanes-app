@@ -22,18 +22,32 @@ export function AuthLock({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (status !== "authenticated") return;
+    let profileAt = -Infinity;
+    let youtubeAt = -Infinity;
     const refreshSharedState = () => {
-      if (document.visibilityState === "hidden") return;
-      void refreshProfile();
-      void syncYoutubeAuthState().catch(() => undefined);
+      if (document.visibilityState === "hidden" || navigator.onLine === false) return;
+      const now = Date.now();
+      // A focus + visibility event commonly arrives together; neither should
+      // launch another network round. Profile data tolerates a longer TTL,
+      // but keep the shared YouTube session's original 30s reconciliation.
+      if (now - profileAt >= 120_000) {
+        profileAt = now;
+        void refreshProfile();
+      }
+      if (now - youtubeAt >= 30_000) {
+        youtubeAt = now;
+        void syncYoutubeAuthState().catch(() => undefined);
+      }
     };
     refreshSharedState();
     const interval = window.setInterval(refreshSharedState, 30_000);
     window.addEventListener("focus", refreshSharedState);
+    window.addEventListener("online", refreshSharedState);
     document.addEventListener("visibilitychange", refreshSharedState);
     return () => {
       window.clearInterval(interval);
       window.removeEventListener("focus", refreshSharedState);
+      window.removeEventListener("online", refreshSharedState);
       document.removeEventListener("visibilitychange", refreshSharedState);
     };
   }, [refreshProfile, status]);

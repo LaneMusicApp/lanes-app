@@ -62,8 +62,12 @@ function translate(key: string, vars?: Record<string, string | number>) {
 import { getApiBaseUrl, getApiBaseUrlForAuthBackend, getNewAccountApiBaseUrl, LANE_LINK_ORIGIN } from "./baseUrl";
 import { asRecord } from "@/shared/utils/json";
 
-const CLIENT_VERSION =
-  (import.meta.env.VITE_CLIENT_VERSION as string | undefined) || `${APP_VERSION}-desktop`;
+function clientVersion(): string {
+  const configured = import.meta.env.VITE_CLIENT_VERSION as string | undefined;
+  if (configured) return configured;
+  const platform = getPlatform();
+  return `${APP_VERSION}-${platform === "android" || platform === "ios" ? "capacitor" : typeof window !== "undefined" && window.linerElectron ? "electron" : "web"}`;
+}
 
 const DEFAULT_TIMEOUT_MS = 15000;
 
@@ -141,6 +145,8 @@ async function fetchWithTimeout(
 function getPlatform(): string {
   if (typeof navigator === "undefined") return "desktop";
   const ua = navigator.userAgent.toLowerCase();
+  if (ua.includes("android")) return "android";
+  if (/iphone|ipad|ipod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
   if (ua.includes("win")) return "windows";
   if (ua.includes("mac")) return "macos";
   if (ua.includes("linux")) return "linux";
@@ -251,7 +257,7 @@ async function executeRequest<T>(
       : `req_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`);
   const correlationHeaders: Record<string, string> = {
     "x-request-id": requestId,
-    "x-client-version": CLIENT_VERSION,
+    "x-client-version": clientVersion(),
     "x-platform": getPlatform(),
   };
 
@@ -1284,7 +1290,7 @@ export const api = {
 
     const correlationHeaders: Record<string, string> = {
       "x-request-id": requestId,
-      "x-client-version": CLIENT_VERSION,
+      "x-client-version": clientVersion(),
       "x-platform": getPlatform(),
       "x-session-id": id,
     };
