@@ -36,7 +36,7 @@
     "appId": "com.therikky.lane",
     "productName": "Oryva",
     "executableName": "lane",
-    "artifactName": "Lane-${version}-${arch}.${ext}",
+    "artifactName": "Oryva-${version}-${arch}.${ext}",
     "toolsets": {
       "appimage": "1.0.3"
     },
@@ -102,7 +102,7 @@
     },
     "deb": {
       "packageName": "lane",
-      "artifactName": "lane_${version}_amd64.deb",
+      "artifactName": "oryva_${version}_amd64.deb",
       "depends": [
         "libgtk-3-0",
         "libnotify4",
@@ -116,10 +116,10 @@
       ]
     },
     "appImage": {
-      "artifactName": "Lane-${version}-${arch}.AppImage"
+      "artifactName": "Oryva-${version}-${arch}.AppImage"
     },
     "win": {
-      "artifactName": "Lane-${version}-${arch}-win.${ext}",
+      "artifactName": "Oryva-${version}-${arch}-win.${ext}",
       "executableName": "Lane",
       "icon": "build/icon.ico",
       "target": [
@@ -144,7 +144,7 @@
       ]
     },
     "nsis": {
-      "artifactName": "Lane-Setup-${version}.${ext}",
+      "artifactName": "Oryva-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
@@ -181,7 +181,7 @@
     ],
     "rpm": {
       "packageName": "lane",
-      "artifactName": "lane-${version}.x86_64.rpm",
+      "artifactName": "oryva-${version}.x86_64.rpm",
       "fpm": [
         "--rpm-rpmbuild-define=_build_id_links none",
         "--replaces=liner",
@@ -189,7 +189,7 @@
       ]
     },
     "portable": {
-      "artifactName": "Lane-${version}-portable.${ext}"
+      "artifactName": "Oryva-${version}-portable.${ext}"
     }
   },
   "dependencies": {

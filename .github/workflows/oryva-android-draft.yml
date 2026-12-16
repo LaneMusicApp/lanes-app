@@ -99,7 +99,7 @@ jobs:
           "$tools/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$scratch/aligned.apk"
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release
-          apk="release/Lane-$VERSION.apk"
+          apk="release/Oryva-$VERSION.apk"
           "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --lineage "$scratch/lineage" --min-sdk-version 33 --v1-signing-enabled false --v2-signing-enabled false --v3-signing-enabled true --rotation-min-sdk-version 28 --out "$apk" "$scratch/aligned.apk"
           unset ROTATED_PASSWORD
           "$tools/aapt" dump badging "$apk" > "$scratch/badging"
@@ -113,7 +113,7 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 33 "$apk" > "$scratch/certinfo"
           actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' "$scratch/certinfo")
           [[ "$actual" == "$EXPECTED_CERT" && "$actual" != "$PREVIOUS_CERT" ]]
-          cp "$apk" release/Lane-latest.apk
+          cp "$apk" release/Oryva-latest.apk
           cd release
           sha256sum *.apk > SHA256SUMS-android.txt
       - uses: actions/upload-artifact@v4
@@ -124,7 +124,16 @@ jobs:
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$DRAFT_TAG" release/*.apk release/SHA256SUMS-android.txt --clobber
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$DRAFT_TAG" --json isDraft --jq '.isDraft')" = true
+          gh release upload "$DRAFT_TAG" release/*.apk release/SHA256SUMS-android.txt --clobber
+          # Remove only the obsolete names after the new signed assets were uploaded.
+          for old in Lane-1.8.21.apk Lane-latest.apk; do
+            if gh release view "$DRAFT_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$old"; then
+              gh release delete-asset "$DRAFT_TAG" "$old" --yes
+            fi
+          done
 
   android_legacy:
     name: Android 7–12 (Legacy)
@@ -150,5 +159,12 @@ jobs:
         run: |
           set -euo pipefail
           (cd legacy-artifacts && sha256sum -c SHA256SUMS-android-legacy.txt)
-          cp legacy-artifacts/Lane-legacy-latest.apk legacy-artifacts/Lane-1.8.21-legacy.apk
+          cp legacy-artifacts/Oryva-legacy-latest.apk legacy-artifacts/Oryva-1.8.21-legacy.apk
+          (cd legacy-artifacts && sha256sum *.apk > SHA256SUMS-android-legacy.txt)
+          test "$(gh release view "$DRAFT_TAG" --json isDraft --jq '.isDraft')" = true
           gh release upload "$DRAFT_TAG" legacy-artifacts/* --clobber
+          for old in Lane-1.8.21-legacy.apk Lane-legacy-latest.apk; do
+            if gh release view "$DRAFT_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$old"; then
+              gh release delete-asset "$DRAFT_TAG" "$old" --yes
+            fi
+          done
