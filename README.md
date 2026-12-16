@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/LaneMusicApp/.github/main/profile/assets/banner.svg" width="100%" alt="Oryva">
+  <img src="https://raw.githubusercontent.com/OryvaMusicApp/.github/main/profile/assets/banner.svg" width="100%" alt="Oryva">
 </p>
 
 <h1 align="center">Oryva</h1>
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LaneMusicApp/lanes-app/releases">
+  <a href="https://github.com/OryvaMusicApp/oryva-app/releases">
     <img src="https://img.shields.io/badge/Скачать-последняя_версия-7257ff?style=for-the-badge" alt="Скачать текущую версию">
   </a>
 </p>
@@ -45,7 +45,7 @@
 
 ## Скачать и установить
 
-Открой [страницу последнего релиза](https://github.com/LaneMusicApp/lanes-app/releases) и выбери файл для своей системы.
+Открой [страницу последнего релиза](https://github.com/OryvaMusicApp/oryva-app/releases) и выбери файл для своей системы.
 
 | Система | Какой файл искать | Установка |
 |---|---|---|
@@ -128,8 +128,8 @@ xattr -dr com.apple.quarantine /Applications/Lane.app
 ### Подготовка
 
 ```bash
-git clone https://github.com/LaneMusicApp/lanes-app.git
-cd lanes-app
+git clone https://github.com/OryvaMusicApp/oryva-app.git
+cd oryva-app
 pnpm install
 ```
 
@@ -189,6 +189,6 @@ open ios/App/App.xcodeproj
 
 ## Помощь и обратная связь
 
-Нашёл ошибку или хочешь предложить улучшение? [Создай issue](https://github.com/LaneMusicApp/lanes-app/issues).
+Нашёл ошибку или хочешь предложить улучшение? [Создай issue](https://github.com/OryvaMusicApp/oryva-app/issues).
 
-[Скачать текущую версию](https://github.com/LaneMusicApp/lanes-app/releases) · [Исходный код](https://github.com/LaneMusicApp/lanes-app) · [Сообщить о проблеме](https://github.com/LaneMusicApp/lanes-app/issues)
+[Скачать текущую версию](https://github.com/OryvaMusicApp/oryva-app/releases) · [Исходный код](https://github.com/OryvaMusicApp/oryva-app) · [Сообщить о проблеме](https://github.com/OryvaMusicApp/oryva-app/issues)
