@@ -1,6 +1,7 @@
+import { HomeHeadingText, HomeSectionIcon } from "./HomeHeading";
 import Button from "@/shared/ui/Button";
 import { useEffect, useId, useRef, useState } from "react";
-import { FireFill, HeartFill, HeartLine } from "@mingcute/react";
+import { HeartFill, HeartLine } from "@mingcute/react";
 import SectionExpandButton from "@/shared/ui/SectionExpandButton";
 import { useTranslation } from "@/languages";
 import { playerEngine, usePlayerStore } from "@/features/player";
@@ -240,8 +241,8 @@ export default function TrendsSection() {
     <div ref={sectionRef} className="home-scroll-section home-scroll-section-tall flex flex-col" style={{ fontFamily: "var(--font-inter), sans-serif" }}>
       <div className={`mt-[26px] ${isMobile ? "px-[16px]" : "px-8"} flex items-center justify-between gap-[12px]`}>
         <div className="flex items-center gap-2.5">
-          <FireFill className="w-5 h-5 text-[#ff6a3d]" />
-          <h2 className="text-text-primary text-[21px] font-semibold m-0 leading-tight tracking-tight">{t("trends.title")}</h2>
+          <HomeSectionIcon kind="trends" />
+          <h2 className="text-text-primary text-[21px] font-semibold m-0 leading-tight tracking-tight"><HomeHeadingText title={t("trends.title")} /></h2>
         </div>
         {/* the same switch as in the library */}
         <div className="flex gap-[6px]">

@@ -1,35 +1,53 @@
 import { api, getAuthSession, mediaUrl } from "@/shared/api";
 import type { WrappedSummary } from "@/shared/contracts/history";
+import { getStoredLocale, type Locale } from "@/languages/locale";
+import { createTranslatorSync } from "@/languages/translator";
+import { rankWrappedArtists } from "./artistRanking";
+import logo from "@/assets/logo.svg";
 
 export const WRAPPED_RELEASE_AT = Date.parse("2026-12-25T10:00:00Z"); // 13:00 Europe/Moscow
+export const WRAPPED_PREVIEW = import.meta.env.VITE_ORYVA_WRAPPED_PREVIEW === "1";
 const YEAR = 2026;
-const CACHE_PREFIX = "oryva.wrapped.2026.v1.";
+// Version and locale are part of the key: never reuse old English or duplicate-artist JPEGs.
+const CACHE_PREFIX = "oryva.wrapped.2026.v2.";
+const CACHE_TTL = 6 * 60 * 60_000;
 const JPEG_PREFIX = "data:image/jpeg;base64,";
 const RETRY_MS = 30 * 60_000;
-const memory = new Map<string, string>();
+type CachedRecap = { image: string; expiresAt: number };
+const memory = new Map<string, CachedRecap>();
 const pending = new Map<string, Promise<string | null>>();
 const retryAfter = new Map<string, number>();
 export function wrappedOwner(): string | null {
   const account = getAuthSession();
   return account?.authBackend === "hyprr" && account.user?.id ? "hyprr:" + account.user.id : null;
 }
-export function wrappedReleased(now = Date.now()): boolean { return now >= WRAPPED_RELEASE_AT; }
+/** Only a separately compiled test APK may override the release date. */
+export function wrappedReleased(now = Date.now(), preview = WRAPPED_PREVIEW): boolean {
+  return preview || now >= WRAPPED_RELEASE_AT;
+}
 
-export function readWrapped(owner: string): string | null {
-  const cached = memory.get(owner);
-  if (cached) return cached;
+const cacheKey = (owner: string, locale: Locale) => locale + "." + owner;
+export function readWrapped(owner: string, locale: Locale = getStoredLocale()): string | null {
+  const key = cacheKey(owner, locale);
+  const cached = memory.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.image;
+  memory.delete(key);
   try {
-    const saved = localStorage.getItem(CACHE_PREFIX + owner);
-    if (saved?.startsWith(JPEG_PREFIX) && saved.length < 1_500_000) {
-      memory.set(owner, saved);
-      return saved;
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    if (!raw || raw.length >= 1_500_000) return null;
+    const saved = JSON.parse(raw) as CachedRecap;
+    if (saved.image?.startsWith(JPEG_PREFIX) && Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now()) {
+      memory.set(key, saved);
+      return saved.image;
     }
   } catch {}
   return null;
 }
-function writeWrapped(owner: string, image: string) {
-  memory.set(owner, image);
-  try { localStorage.setItem(CACHE_PREFIX + owner, image); } catch {}
+function writeWrapped(owner: string, locale: Locale, image: string) {
+  const key = cacheKey(owner, locale);
+  const recap = { image, expiresAt: Date.now() + CACHE_TTL };
+  memory.set(key, recap);
+  try { localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(recap)); } catch {}
 }
 async function bitmap(path: string | undefined): Promise<ImageBitmap | null> {
   if (!path || typeof createImageBitmap !== "function") return null;
@@ -77,80 +95,159 @@ function thumb(ctx: CanvasRenderingContext2D, image: ImageBitmap | null, label: 
   }
   ctx.restore();
 }
-async function renderWrapped(summary: WrappedSummary, listener: string): Promise<string> {
-  const tracks = summary.topTracks.slice(0, 5);
-  const artists = summary.topArtists.slice(0, 5);
-  const covers = await Promise.all(tracks.map(track => bitmap(track.track.cover?.url)));
+const pngLogo = () => bounded(new Promise<HTMLImageElement | null>(resolve => {
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = logo;
+}), null, 1500);
+
+function roundedPanel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number, fill: string) {
+  c.beginPath();
+  if (typeof c.roundRect === "function") c.roundRect(x, y, w, h, radius);
+  else c.rect(x, y, w, h);
+  c.fillStyle = fill; c.fill();
+}
+function text(c: CanvasRenderingContext2D, value: string, x: number, y: number, font: string, color: string, width: number) {
+  c.font = font; c.fillStyle = color; c.textAlign = "left";
+  c.fillText(fitText(c, value, width), x, y);
+}
+
+export async function renderWrapped(summary: WrappedSummary, listener: string, locale: Locale, demo = false): Promise<string> {
+  const t = createTranslatorSync(locale);
+  const fmt = new Intl.NumberFormat(locale === "ru-x-flip" ? "ru" : locale);
+  const n = (value: number) => fmt.format(Math.max(0, Math.round(Number(value) || 0)));
+  const tracks = [...summary.topTracks].sort((a,b) => b.plays - a.plays || b.ms - a.ms).slice(0, 5);
+  const artists = rankWrappedArtists(summary.topArtists).slice(0, 5);
+  const estimated = summary.artistIdentityVersion !== 2 || artists.some(artist => artist.estimated);
+  const [covers, mark] = await Promise.all([
+    Promise.all(tracks.map(track => bitmap(track.track.cover?.url))),
+    pngLogo(),
+  ]);
   const portraits: (ImageBitmap | null)[] = [];
-  // One bounded batch at a time; don't flood catalog providers before the recap.
   for (let i = 0; i < artists.length; i += 2)
     portraits.push(...await Promise.all(artists.slice(i, i + 2).map(artist => artistBitmap(artist.artist_key))));
   const canvas = document.createElement("canvas");
-  canvas.width = 900; canvas.height = 1200;
+  const width = 900, panelX = 38, panelW = 824, rowH = 94;
+  const panelH = (length: number) => 92 + Math.max(1, length) * rowH + 18;
+  const trackY = 548, artistY = trackY + panelH(tracks.length) + 22;
+  const footerY = artistY + panelH(artists.length) + 54;
+  canvas.width = width; canvas.height = footerY + 45;
   const c = canvas.getContext("2d");
   if (!c) throw new Error("Cannot render Wrapped");
   try {
-    c.fillStyle = "#050505"; c.fillRect(0, 0, 900, 1200);
-    const glow = c.createRadialGradient(720, 140, 0, 720, 140, 620);
-    glow.addColorStop(0, "#802b26"); glow.addColorStop(.52, "#2a1118"); glow.addColorStop(1, "#050505");
-    c.fillStyle = glow; c.fillRect(0, 0, 900, 1200);
-    c.textAlign = "left"; c.fillStyle = "#fff"; c.font = "700 28px system-ui";
-    c.fillText("ORYVA", 54, 72);
-    c.font = "800 64px system-ui"; c.fillText("Wrapped 2026", 54, 156);
-    c.font = "500 26px system-ui"; c.fillStyle = "#f0b5ac"; c.fillText(fitText(c, listener, 780), 54, 202);
-    c.font = "800 100px system-ui"; c.fillStyle = "#fff";
-    c.fillText(Math.round(summary.totalPlayedMs / 60_000).toLocaleString("en-US"), 54, 340);
-    c.font = "500 25px system-ui"; c.fillStyle = "#ffb2a7"; c.fillText("MINUTES LISTENED", 58, 380);
-    const totals = [["TRACKS", summary.uniqueTracks], ["ARTISTS", summary.uniqueArtists], ["PLAYS", summary.qualifiedPlays]] as const;
-    totals.forEach(([label, number], i) => {
-      const x = 54 + i * 280;
-      c.font = "750 39px system-ui"; c.fillStyle = "#fff"; c.fillText(number.toLocaleString("en-US"), x, 459);
-      c.font = "500 19px system-ui"; c.fillStyle = "#c5a6a4"; c.fillText(label, x, 489);
-    });
-    c.strokeStyle = "#553135"; c.beginPath(); c.moveTo(54, 529); c.lineTo(846, 529); c.stroke();
-    c.font = "750 30px system-ui"; c.fillStyle = "#fff"; c.fillText("TOP TRACKS", 54, 578); c.fillText("TOP ARTISTS", 480, 578);
-    for (let i = 0; i < 5; i++) {
-      const y = 604 + 93*i;
-      const t = tracks[i];
-      if (t) {
-        thumb(c, covers[i], t.track.title ?? "", 54, y, 65, false);
-        c.textAlign = "left"; c.font = "700 22px system-ui"; c.fillStyle = "#fff"; c.fillText(fitText(c, t.track.title ?? "—", 323), 132, y + 26);
-        c.font = "400 18px system-ui"; c.fillStyle = "#c1a6a6"; c.fillText(fitText(c, (t.track.artists ?? []).map(a => a.name).join(", "), 320), 132, y + 51);
-      }
-      const a = artists[i];
-      if (a) {
-        thumb(c, portraits[i], a.name, 480, y, 65, true);
-        c.textAlign = "left"; c.font = "700 22px system-ui"; c.fillStyle = "#fff"; c.fillText(fitText(c, a.name, 286), 558, y + 26);
-        c.font = "400 18px system-ui"; c.fillStyle = "#c1a6a6"; c.fillText(`${a.plays} plays`, 558, y + 51);
-      }
+    c.fillStyle = "#0a080e"; c.fillRect(0, 0, canvas.width, canvas.height);
+    const bg = c.createLinearGradient(0, 0, 0, 680);
+    bg.addColorStop(0, "#211325"); bg.addColorStop(.52, "#1c101d"); bg.addColorStop(1, "#0a080e");
+    c.fillStyle = bg; c.fillRect(0, 0, width, canvas.height);
+    const glow = c.createRadialGradient(790, 105, 8, 790, 105, 510);
+    glow.addColorStop(0, "#ce605e"); glow.addColorStop(.35, "#783148"); glow.addColorStop(1, "rgba(45,15,37,0)");
+    c.fillStyle = glow; c.fillRect(0, 0, width, 610);
+
+    // Flowing arcs echo Oryva's emblem, without obscuring the data.
+    c.save(); c.beginPath(); c.rect(540, 0, 360, 340); c.clip();
+    for (let i = 0; i < 6; i++) {
+      const line = c.createLinearGradient(540, 0, 900, 370);
+      line.addColorStop(0, "rgba(255,235,219,.1)");
+      line.addColorStop(.55, "rgba(255,188,153,.7)");
+      line.addColorStop(1, "rgba(236,120,125,0)");
+      c.beginPath(); c.ellipse(822, 115, 150+i*31, 78+i*25, -.58, 0, Math.PI*2);
+      c.strokeStyle = line; c.lineWidth = i === 2 ? 8 : 3; c.stroke();
     }
-    c.fillStyle = "#a58b8a"; c.font = "500 20px system-ui"; c.fillText("01.01 — 10.12 · 2026", 54, 1150);
+    c.restore();
+    if (mark) {
+      const h = 43, w = h * mark.naturalWidth / mark.naturalHeight;
+      c.drawImage(mark, 51, 42, w, h);
+    }
+    text(c, "ORYVA", mark ? 114 : 51, 76, "750 30px system-ui", "#fff", 280);
+    text(c, "Wrapped 2026", 50, 163, "800 63px system-ui", "#fff", 800);
+    text(c, demo ? t("wrapped.demo") : listener, 54, 211, "550 29px system-ui", "#f7b6ba", 790);
+    text(c, n(summary.totalPlayedMs / 60_000), 48, 350, "800 112px system-ui", "#fff", 810);
+    text(c, t("wrapped.minutes"), 55, 394, "600 31px system-ui", "#ffc9bd", 790);
+
+    roundedPanel(c, panelX, 422, panelW, 105, 26, "#ffffff0b");
+    const totals = [
+      [t("wrapped.tracks"), n(summary.uniqueTracks)],
+      [t("wrapped.artists"), (estimated ? "≈" : "") + n(summary.uniqueArtists)],
+      [t("wrapped.plays"), n(summary.qualifiedPlays)],
+    ];
+    totals.forEach(([label, number], i) => {
+      const x = 60 + i * 270;
+      text(c, number, x, 477, "760 39px system-ui", "#fff", 245);
+      text(c, label, x, 505, "500 22px system-ui", "#c5b7c8", 245);
+    });
+    const panel = (y: number, title: string, count: number) => {
+      roundedPanel(c, panelX, y, panelW, panelH(count), 29, "#17131d");
+      text(c, title, 65, y+57, "740 35px system-ui", "#f8f2f8", 740);
+      if (count === 0) text(c, "—", 65, y+124, "500 30px system-ui", "#c5b7c8", 740);
+    };
+    panel(trackY, t("wrapped.top_tracks"), tracks.length);
+    panel(artistY, t("wrapped.top_artists"), artists.length);
+    const drawRow = (y: number, i: number, image: ImageBitmap | null, title: string, subtitle: string, circle: boolean) => {
+      text(c, String(i+1).padStart(2, "0"), 63, y+39, "600 23px system-ui", "#d098a6", 36);
+      thumb(c, image, title, 111, y, 72, circle);
+      text(c, title, 203, y+28, "700 30px system-ui", "#fff", 620);
+      text(c, subtitle, 203, y+61, "500 23px system-ui", "#c5b7c8", 620);
+    };
+    tracks.forEach((track, i) => {
+      const artists = (track.track.artists ?? []).map(a => a.name).join(", ");
+      drawRow(trackY+90+i*rowH, i, covers[i], track.track.title ?? "—",
+        [t("wrapped.play_count", { count: n(track.plays) }), artists].filter(Boolean).join(" · "), false);
+    });
+    artists.forEach((artist, i) => {
+      drawRow(artistY+90+i*rowH, i, portraits[i], artist.name,
+        t("wrapped.play_count", { count: (artist.estimated ? "≈" : "") + n(artist.plays) }), true);
+    });
+    text(c, "01.01 — 10.12 · 2026", 49, footerY, "500 25px system-ui", "#b9a9ba", 490);
+    if (estimated) {
+      c.textAlign = "right"; c.font = "500 23px system-ui"; c.fillStyle = "#b9a9ba";
+      c.fillText(fitText(c, t("wrapped.estimated"), 330), 850, footerY);
+    }
     return canvas.toDataURL("image/jpeg", .91);
   } finally { [...covers, ...portraits].forEach(image => image?.close()); }
 }
 
+/** Synthetic, visibly marked preview; never cached under an account or used in release. */
+export function renderWrappedDemo(locale: Locale = getStoredLocale()): Promise<string | null> {
+  if (!WRAPPED_PREVIEW) return Promise.resolve(null);
+  const names = ["Afterglow", "Night Drive", "Silver Lines", "Orbit", "Blue Hour"];
+  const artists = ["Nova", "Echo", "Lumen", "Sol", "Mira"];
+  const summary: WrappedSummary = {
+    year: YEAR, start: "2026-01-01", endExclusive: "2026-12-11",
+    totalPlayedMs: 12548 * 60000, qualifiedPlays: 3021, uniqueTracks: 741,
+    uniqueArtists: 186, artistIdentityVersion: 2, uniqueAlbums: 0, skips: 0, loops: 0, listeningSessions: 0,
+    activeDays: 0, longestDay: null, byMonth: [], byHour: [], byContext: [], topAlbums: [],
+    topTracks: names.map((title, i) => ({
+      track_id: "demo:" + i, track: { title }, plays: 90 - i * 8, ms: 0,
+    })),
+    topArtists: artists.map((name, i) => ({ artist_key: "name:" + name, name, plays: 125 - i * 13, ms: 0 })),
+  };
+  return renderWrapped(summary, "DEMO — NOT YOUR LISTENING DATA", locale, true).catch(() => null);
+}
+
 /** Prepare an account-scoped final JPEG before the card is opened. No image
  * request, rendering or API call is performed by the click handler. */
-export function prepareWrapped(owner = wrappedOwner()): Promise<string | null> {
+export function prepareWrapped(owner = wrappedOwner(), locale: Locale = getStoredLocale()): Promise<string | null> {
   if (!owner || wrappedOwner() !== owner) return Promise.resolve(null);
-  const stored = readWrapped(owner);
+  const key = cacheKey(owner, locale);
+  const stored = readWrapped(owner, locale);
   if (stored) return Promise.resolve(stored);
-  const active = pending.get(owner);
+  const active = pending.get(key);
   if (active) return active;
-  if (Date.now() < (retryAfter.get(owner) ?? 0)) return Promise.resolve(null);
+  if (Date.now() < (retryAfter.get(key) ?? 0)) return Promise.resolve(null);
   const request = (async () => {
     try {
       const user = getAuthSession()?.user;
       const summary = await api.getWrappedSummary(YEAR);
       if (summary.year !== YEAR || !Array.isArray(summary.topTracks) || !Array.isArray(summary.topArtists) ||
           wrappedOwner() !== owner) return null;
-      const image = await renderWrapped(summary, user?.displayName || user?.username || "Oryva");
+      const image = await renderWrapped(summary, user?.displayName || user?.username || "Oryva", locale);
       if (wrappedOwner() !== owner || !image.startsWith(JPEG_PREFIX)) return null;
-      writeWrapped(owner, image);
+      writeWrapped(owner, locale, image);
       return image;
-    } catch { retryAfter.set(owner, Date.now() + RETRY_MS); return null; }
-    finally { pending.delete(owner); }
+    } catch { retryAfter.set(key, Date.now() + RETRY_MS); return null; }
+    finally { pending.delete(key); }
   })();
-  pending.set(owner, request);
+  pending.set(key, request);
   return request;
 }

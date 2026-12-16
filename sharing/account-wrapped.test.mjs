@@ -20,3 +20,10 @@ test("summary uses the authenticated owner and parameterized dates", async () =>
   assert.equal(summary.totalPlayedMs, 42);
   await assert.rejects(() => wrappedSummary(null, "", 2027), /Authenticated user/);
 });
+
+test("artist stats deduplicate at the listen level and use the same ordering as displayed counts", () => {
+  assert.match(wrappedSummarySql, /GROUP BY playback_session_id, name_key/);
+  assert.match(wrappedSummarySql, /FROM artist_plays GROUP BY name_key/);
+  assert.match(wrappedSummarySql, /artistIdentityVersion', 2/);
+  assert.match(wrappedSummarySql, /FROM artist_totals ORDER BY plays DESC,ms DESC,artist_key/);
+});

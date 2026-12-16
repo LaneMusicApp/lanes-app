@@ -5,6 +5,7 @@ def laneVersionParts = lanePackage.version.tokenize('.').collect { it as int }
 def laneVersionCode = lanePackage.androidVersionCode ?: (laneVersionParts[0] * 10000 + laneVersionParts[1] * 100 + laneVersionParts[2])
 
 def laneLegacy = System.getenv('LANE_ANDROID_LEGACY') == '1'
+def oryvaPreview = System.getenv('ORYVA_ANDROID_PREVIEW') == '1'
 
 android {
     namespace = "com.therikky.lane"
@@ -46,9 +47,13 @@ android {
             }
         }
     }
+    if (oryvaPreview) {
+        sourceSets.debug.res.srcDir 'src/preview/res'
+    }
     buildTypes {
         debug {
-            if (System.getenv("LANE_AUTH_DIAGNOSTICS") == "1") applicationIdSuffix ".authdiag"
+            if (oryvaPreview) applicationIdSuffix ".preview"
+            else if (System.getenv("LANE_AUTH_DIAGNOSTICS") == "1") applicationIdSuffix ".authdiag"
         }
         release {
             if (System.getenv("LANE_KEYSTORE_FILE")) signingConfig signingConfigs.release

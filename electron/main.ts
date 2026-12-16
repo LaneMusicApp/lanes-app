@@ -431,7 +431,7 @@ let lanePurgedInjectedIcons = false;
 
 // The name media controls show (MPRIS on Linux, the Windows media flyout) and
 // the window class: never the npm package name.
-app.setName(SECURITY_TEST ? "Lane Security Test" : "Lane");
+app.setName(SECURITY_TEST ? "Oryva Security Test" : "Oryva");
 if (process.platform === "win32") {
   app.setAppUserModelId(SECURITY_TEST ? "com.therikky.lane.securitytest" : "com.therikky.lane");
 }
@@ -454,7 +454,7 @@ if (SECURITY_TEST) {
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   console.warn(
-    "\n\x1b[33m[Lane]\x1b[0m Another instance of Lane is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Lane application first.\n"
+    "\n\x1b[33m[Lane]\x1b[0m Another instance of Oryva is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Oryva application first.\n"
   );
   app.quit();
 } else {

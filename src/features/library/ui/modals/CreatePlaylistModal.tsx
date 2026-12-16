@@ -105,7 +105,7 @@ export default function CreatePlaylistModal() {
         try {
           await syncPlaylistCover(playlist.id, cover);
         } catch (error) {
-          diag(`[Lane][PlaylistCover] new cover sync failed ${JSON.stringify({ playlistId: playlist.id, error: error instanceof Error ? error.message : String(error) })}`);
+          diag(`[Oryva][PlaylistCover] new cover sync failed ${JSON.stringify({ playlistId: playlist.id, error: error instanceof Error ? error.message : String(error) })}`);
           try {
             setPlaylistCover(playlist.id, cover, { notify: false });
             toast(t("playlist.cover_local_only"), "info");

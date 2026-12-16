@@ -85,7 +85,7 @@ export function YoutubeTab({ searchQuery }: { searchQuery?: string }) {
         />
         <SettingRow
           title={t("settings.youtube.sync_library.title") || "Sync library"}
-          description={t("settings.youtube.sync_library.description") || "Show playlists from your YouTube account in the library next to Lane playlists."}
+          description={t("settings.youtube.sync_library.description") || "Show playlists from your YouTube account in the library next to Oryva playlists."}
           titleKey="settings.youtube.sync_library.title"
           descKey="settings.youtube.sync_library.description"
           searchQuery={searchQuery}

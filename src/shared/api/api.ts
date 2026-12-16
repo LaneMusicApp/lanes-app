@@ -450,7 +450,7 @@ async function executeRequest<T>(
     const apiErr = new ApiError(
       res.status,
       cloudflareBlocked
-        ? "The request was blocked by Cloudflare before reaching the Lane API."
+        ? "The request was blocked by Cloudflare before reaching the Oryva API."
         : typeof body.message === "string" ? body.message : res.statusText,
       cloudflareBlocked
         ? "CLOUDFLARE_BLOCKED"

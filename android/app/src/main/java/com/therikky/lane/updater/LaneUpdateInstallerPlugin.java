@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
 
-/** Downloads only an official Lane release; Android's installer enforces the signing lineage. */
+/** Downloads only an official Oryva release; Android's installer enforces the signing lineage. */
 @CapacitorPlugin(name = "LaneUpdateInstaller")
 public class LaneUpdateInstallerPlugin extends Plugin {
     private static final long MAX_BYTES = 500L * 1024 * 1024;
@@ -148,7 +148,7 @@ public class LaneUpdateInstallerPlugin extends Plugin {
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri, "application/vnd.android.package-archive");
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                intent.setClipData(ClipData.newRawUri("Lane update", uri));
+                intent.setClipData(ClipData.newRawUri("Oryva update", uri));
                 getActivity().startActivity(intent);
                 call.resolve(new JSObject());
             } catch (Exception e) { call.reject("Cannot open Android installer: " + e.getMessage()); }

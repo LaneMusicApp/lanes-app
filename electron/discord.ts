@@ -439,7 +439,7 @@ export class DiscordRpcManager {
 
       const dur = Math.max(0, payload.durationMs || track.durationMs || 0);
 
-      let activityName = "Lane";
+      let activityName = "Oryva";
       let detailsText = title;
       let stateText = isPaused ? `${artist} (Paused)` : artist;
       let rpcStatusDisplayType = StatusDisplayType.STATE; // 1 -> "Listening to [Artist]"
@@ -452,8 +452,8 @@ export class DiscordRpcManager {
           stateText = artist;
           break;
         case "app":
-          activityName = "Lane";
-          rpcStatusDisplayType = StatusDisplayType.NAME; // 0 -> "Listening to Lane"
+          activityName = "Oryva";
+          rpcStatusDisplayType = StatusDisplayType.NAME; // 0 -> "Listening to Oryva"
           detailsText = title;
           stateText = isPaused ? `${artist} (Paused)` : artist;
           break;
@@ -479,7 +479,7 @@ export class DiscordRpcManager {
       }
 
       const activity: SetActivity = {
-        name: sanitizeText(activityName) || "Lane",
+        name: sanitizeText(activityName) || "Oryva",
         type: 2, // 2 = ActivityType.Listening -> renders "Listening to" + live progress bar
         details: sanitizeText(detailsText),
         state: sanitizeText(stateText),
@@ -502,7 +502,7 @@ export class DiscordRpcManager {
         // a click-through target (large_url), so using it leaves the app icon
         // in the artwork slot.
         activity.largeImageKey = coverImage;
-        activity.largeImageText = sanitizeText(track.album || track.title) || "Lane";
+        activity.largeImageText = sanitizeText(track.album || track.title) || "Oryva";
       }
 
       // Small artwork (Artist photo badge)
@@ -517,14 +517,14 @@ export class DiscordRpcManager {
 
       if (this.settings.showButton && track.id) {
         buttons.push({
-          label: "Lane on GitHub",
+          label: "Oryva on GitHub",
           url: "https://github.com/OryvaMusicApp/oryva-app",
         });
       }
 
       if (this.settings.showDownloadButton) {
         buttons.push({
-          label: "Get Lane",
+          label: "Get Oryva",
           url: "https://discord.gg/D5saRWxcUx",
         });
       }

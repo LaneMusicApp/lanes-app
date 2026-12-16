@@ -128,7 +128,7 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
                 options={[
                   {
                     value: "app",
-                    label: t("settings.discord.status_display.app") || "Lane (Default)",
+                    label: t("settings.discord.status_display.app") || "Oryva (Default)",
                   },
                   {
                     value: "artist",
@@ -233,12 +233,12 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
 
       {/* Profile Buttons */}
       <SettingSection label={t("settings.discord.section_buttons") || "Profile Buttons"}>
-        {/* Listen on Lane button */}
+        {/* Listen on Oryva button */}
         <SettingRow
-          title={t("settings.discord.show_button.title") || "'Listen on Lane' Button"}
+          title={t("settings.discord.show_button.title") || "'Listen on Oryva' Button"}
           description={
             t("settings.discord.show_button.description") ||
-            "Add an interactive button linking to the song on Lane."
+            "Add an interactive button linking to the song on Oryva."
           }
           titleKey="settings.discord.show_button.title"
           descKey="settings.discord.show_button.description"
@@ -252,12 +252,12 @@ export function DiscordTab({ searchQuery }: { searchQuery?: string }) {
           }
         />
 
-        {/* Download Lane button */}
+        {/* Download Oryva button */}
         <SettingRow
-          title={t("settings.discord.show_download_button.title") || "'Download Lane' Button"}
+          title={t("settings.discord.show_download_button.title") || "'Download Oryva' Button"}
           description={
             t("settings.discord.show_download_button.description") ||
-            "Add a button inviting people to the Lane Discord server."
+            "Add a button inviting people to the Oryva Discord server."
           }
           titleKey="settings.discord.show_download_button.title"
           descKey="settings.discord.show_download_button.description"

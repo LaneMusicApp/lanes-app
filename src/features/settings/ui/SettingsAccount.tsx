@@ -5,7 +5,7 @@ import UserAvatar from "@/shared/ui/UserAvatar";
 export default function SettingsAccount({ compact = false, onOpenProfile }: { onOpenProfile: () => void; compact?: boolean }) {
   const { t } = useTranslation();
   const user = useAuthStore(state => state.user);
-  const displayName = user?.displayName || user?.username || user?.email?.split("@")[0] || "Lane";
+  const displayName = user?.displayName || user?.username || user?.email?.split("@")[0] || "Oryva";
 
   return (
     <button

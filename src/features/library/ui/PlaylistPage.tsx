@@ -979,7 +979,7 @@ function LibraryPlaylistContent() {
              await savePlaylistCover(decodedId, await imageFileToCover(file));
              setCoverDialogOpen(false);
           } catch (error) {
-            diag(`[Lane][PlaylistCover] cover processing failed ${error instanceof Error ? error.message : String(error)}`);
+            diag(`[Oryva][PlaylistCover] cover processing failed ${error instanceof Error ? error.message : String(error)}`);
              toast(t("playlist.cover_failed") || "Could not use this image", "error");
            } finally {
              setCoverSaving(false);

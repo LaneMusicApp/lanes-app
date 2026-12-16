@@ -102,7 +102,7 @@ export default function AddToPlaylistModal() {
           description: track?.title || undefined,
         });
       } else {
-        diag(`[Lane][AddToPlaylist] failed ${JSON.stringify({
+        diag(`[Oryva][AddToPlaylist] failed ${JSON.stringify({
           status: error instanceof ApiError ? error.status : undefined,
           code: error instanceof ApiError ? error.code : undefined,
           requestId: error instanceof ApiError ? error.requestId : undefined,

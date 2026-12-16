@@ -1,7 +1,7 @@
 import { memo, useLayoutEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeftLine, ArrowRightLine } from "@mingcute/react";
-import { LuGlobe } from "react-icons/lu";
+import { HomeHeadingText, HomeSectionIcon } from "./HomeHeading";
 import { useTranslation } from "@/languages";
 import useHorizontalScroll from "@/shared/hooks/useHorizontalScroll";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
@@ -27,9 +27,9 @@ function CountryMixesSection() {
     <section className="home-scroll-section flex min-w-0 flex-col overflow-hidden" aria-label={t("home.country_mixes")}>
       <div className="mt-[8px] flex min-w-0 items-center gap-3 px-4 md:gap-4 md:px-8">
         <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none">
-          <LuGlobe className="size-5 shrink-0 text-text-primary" aria-hidden />
+          <HomeSectionIcon kind="countries" />
           <h2 className="m-0 truncate text-[20px] font-semibold leading-tight tracking-tight text-text-primary">
-            {t("home.country_mixes")}
+            <HomeHeadingText title={t("home.country_mixes")} />
           </h2>
         </div>
         <div className="max-w-[42%] shrink-0 md:hidden">

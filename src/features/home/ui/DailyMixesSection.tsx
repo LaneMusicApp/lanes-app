@@ -1,3 +1,4 @@
+import { HomeHeadingText, HomeSectionIcon } from "./HomeHeading";
 import { memo, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
@@ -9,7 +10,7 @@ import { useToast } from "@/shared/ui";
 import { useTranslation } from "@/languages";
 import DropdownMenu, { type DropdownMenuItem } from "@/shared/ui/DropdownMenu";
 import type { DailyMix } from "../hooks/useDailyMixes";
-import { SparklesFill, PlayFill, AddFill } from "@mingcute/react";
+import { PlayFill, AddFill } from "@mingcute/react";
 import { ArrowLeftLine, ArrowRightLine } from "@mingcute/react";
 import useHorizontalScroll from "@/shared/hooks/useHorizontalScroll";
 import { isMobileLayout, useIsMobile } from "@/shared/hooks/useIsMobile";
@@ -175,13 +176,13 @@ function DailyMixesSection({ mixes, headingMarginTop = "mt-[8px]" }: DailyMixesS
       <div className={`${headingMarginTop} flex min-w-0 items-center justify-between gap-[12px] px-[16px] md:px-[32px]`}>
         <div className="flex items-center gap-2.5">
           <div className="flex items-center shrink-0">
-            <SparklesFill className="w-5 h-5 text-text-primary" />
+            <HomeSectionIcon kind="daily" />
           </div>
           <h2
             className="text-text-primary text-[20px] font-semibold m-0 leading-tight tracking-tight"
             style={{ fontFamily: "var(--font-inter), sans-serif" }}
           >
-            {t("home.dailyMixes") || "Daily Mixes"}
+            <HomeHeadingText title={t("home.dailyMixes") || "Daily Mixes"} />
           </h2>
         </div>
         {!isMobile && (

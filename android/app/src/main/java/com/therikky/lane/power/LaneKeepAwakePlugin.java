@@ -18,7 +18,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * JS bridge (src/shared/platform/keepAwake.ts): hold the app awake during a
- * long job, and let the user take Lane out of battery optimization so the
+ * long job, and let the user take Oryva out of battery optimization so the
  * system doesn't put it to sleep (which also cuts background playback on many
  * phones).
  */
@@ -32,7 +32,7 @@ public class LaneKeepAwakePlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         Intent i = intent(LaneKeepAwakeService.ACTION_START)
-            .putExtra(LaneKeepAwakeService.EXTRA_TITLE, call.getString("title", "Lane"))
+            .putExtra(LaneKeepAwakeService.EXTRA_TITLE, call.getString("title", "Oryva"))
             .putExtra(LaneKeepAwakeService.EXTRA_TEXT, call.getString("text", ""))
             .putExtra(LaneKeepAwakeService.EXTRA_PROGRESS, (int) call.getInt("progress", 0))
             .putExtra(LaneKeepAwakeService.EXTRA_MAX, (int) call.getInt("max", 0));
@@ -85,7 +85,7 @@ public class LaneKeepAwakePlugin extends Plugin {
         call.resolve(res);
     }
 
-    /** opens the system prompt "let Lane run in the background?" */
+    /** opens the system prompt "let Oryva run in the background?" */
     @SuppressLint("BatteryLife")
     @PluginMethod
     public void requestBatteryExemption(PluginCall call) {

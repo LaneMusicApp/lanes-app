@@ -13,5 +13,5 @@ export function diagThrottled(key: string, message: string, intervalMs = 60_000)
 }
 
 export function diag(message: string): void {
-  if (import.meta.env.DEV) console.debug(`[Lane] ${message}`);
+  if (import.meta.env.DEV) console.debug(`[Oryva] ${message}`);
 }

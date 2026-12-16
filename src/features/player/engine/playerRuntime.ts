@@ -285,7 +285,7 @@ export class PlayerRuntime {
               trackId: track.id,
               title: track.title,
               artist: track.artists,
-              album: (track as { albumTitle?: string }).albumTitle || "Lane",
+              album: (track as { albumTitle?: string }).albumTitle || "Oryva",
               artwork: track.coverUrl || undefined,
             }
           : {},
@@ -302,7 +302,7 @@ export class PlayerRuntime {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.artists,
-        album: (track as { albumTitle?: string }).albumTitle || "Lane",
+        album: (track as { albumTitle?: string }).albumTitle || "Oryva",
         artwork: track.coverUrl
           ? [
               { src: track.coverUrl, sizes: "96x96", type: "image/jpeg" },
@@ -636,7 +636,7 @@ export class PlayerRuntime {
 
   // between tracks: silence the old source but keep it attached until the next one
   // is ready. Emptying the element here made Chromium drop the system media session
-  // during every skip, so Windows controls / FluentFlyout lost Lane after a track change.
+  // during every skip, so Windows controls / FluentFlyout lost Oryva after a track change.
   private pauseForTransition() {
     this.clearMetadataSeek();
     this.isResetting = true;
@@ -776,7 +776,7 @@ export class PlayerRuntime {
             meta: {
               title: track.title,
               artist: track.artists,
-              album: (track as { albumTitle?: string }).albumTitle || "Lane",
+              album: (track as { albumTitle?: string }).albumTitle || "Oryva",
               artwork: track.coverUrl || undefined,
             },
           });

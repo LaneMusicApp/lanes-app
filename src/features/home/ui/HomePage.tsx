@@ -6,6 +6,7 @@ import DailyMixesSection from "./DailyMixesSection";
 import CountryMixesSection from "./CountryMixesSection";
 import TrendsSection from "./TrendsSection";
 import MyVibeHero from "./MyVibeHero";
+import { HomeSectionIcon } from "./HomeHeading";
 import WrappedCard from "../wrapped/WrappedCard";
 import {
   usePopular,
@@ -19,10 +20,6 @@ import { useLikedTracks } from "@/features/library/hooks/useLikedTracks";
 import { useTranslation } from "@/languages";
 import { useIsContentTransparent } from "@/features/settings/store/customizationStore";
 import {
-  FireFill,
-  TrophyFill,
-  AlbumFill,
-  PlaylistFill,
   HistoryLine,
   RightLine,
 } from "@mingcute/react";
@@ -40,7 +37,7 @@ export default function HomePage() {
     usePopularTracksOnly(20);
   const { data: popularTracksAllTime, isLoading: allTimeLoading } =
     usePopularTracksAllTime(20);
-  const { data: recentlyPlayed } =
+  const { data: recentlyPlayed, isLoading: recentLoading } =
     useRecentlyPlayed(20);
   const { data: dailyMixes } = useDailyMixes();
   const { items: newReleases, isLoading: releasesLoading, hasError: releasesError } = useNewReleases(likedData.tracks, likedLoading);
@@ -184,7 +181,7 @@ export default function HomePage() {
 
           <PopularTracksSection
             title={t("home.newReleases")}
-            icon={<AlbumFill className="w-5 h-5 text-sky-400" />}
+            icon={<HomeSectionIcon kind="releases" />}
             items={newReleases}
             loading={releasesLoading}
             playSingles
@@ -195,10 +192,21 @@ export default function HomePage() {
           {(recentChartsLoading || !!popularTracksOnly?.length) && (
             <PopularTracksSection
               title={t("home.whatEveryonesOn")}
-              icon={<FireFill className="w-5 h-5 text-amber-500" />}
+              icon={<HomeSectionIcon kind="listening" />}
               items={popularTracksOnly ?? []}
               loading={recentChartsLoading}
               showTrackStats
+              headingMarginTop="mt-[22px]"
+            />
+          )}
+
+          {/* Continue listening: replay recent tracks or open their recent albums. */}
+          {(recentLoading || !!recentlyPlayed?.length) && (
+            <PopularTracksSection
+              title={t("home.continueListening")}
+              icon={<HomeSectionIcon kind="continue" />}
+              items={recentlyPlayed ?? []}
+              loading={recentLoading}
               headingMarginTop="mt-[22px]"
             />
           )}
@@ -207,7 +215,7 @@ export default function HomePage() {
           {(allTimeLoading || !!popularTracksAllTime?.length) && (
             <PopularTracksSection
               title={t("home.mostListened")}
-              icon={<TrophyFill className="w-5 h-5 text-yellow-500" />}
+              icon={<HomeSectionIcon kind="allTime" />}
               items={popularTracksAllTime ?? []}
               loading={allTimeLoading}
               showTrackStats
@@ -219,7 +227,7 @@ export default function HomePage() {
           {(popularLoading || popularAlbums.length > 0) && (
             <PopularTracksSection
               title={t("home.popularAlbums")}
-              icon={<AlbumFill className="w-5 h-5 text-emerald-400" />}
+              icon={<HomeSectionIcon kind="albums" />}
               items={popularAlbums}
               loading={popularLoading}
               headingMarginTop="mt-[22px]"
@@ -230,7 +238,7 @@ export default function HomePage() {
           {(popularLoading || popularPlaylists.length > 0) && (
             <PopularTracksSection
               title={t("home.popularPlaylists")}
-              icon={<PlaylistFill className="w-5 h-5 text-rose-400" />}
+              icon={<HomeSectionIcon kind="playlists" />}
               items={popularPlaylists}
               loading={popularLoading}
               headingMarginTop="mt-[22px]"

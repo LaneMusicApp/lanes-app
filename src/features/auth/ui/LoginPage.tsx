@@ -241,7 +241,7 @@ export default function LoginPage() {
           </div>
           <div className="relative z-10 flex items-center gap-[10px]">
             <AppImage src={logo} alt="" width={32} height={32} className="h-[30px] w-[30px]" priority />
-            <span className="text-[17px] font-[600] tracking-[-0.02em] text-white">Lane</span>
+            <span className="text-[17px] font-[600] tracking-[-0.02em] text-white">Oryva</span>
           </div>
           <div className="relative z-10 mt-auto mb-auto w-[136px]">
             <Select
@@ -256,10 +256,10 @@ export default function LoginPage() {
           </div>
           <div className="relative z-10 mt-auto max-w-[255px]">
             <h1 className="m-0 text-[29px] font-[700] leading-[1.08] tracking-[-0.045em] text-white">
-              {t("login.auth_title_login")}
+              {t(mode === "register" ? "login.auth_title_register" : "login.auth_title_login")}
             </h1>
             <p className="m-0 mt-[10px] text-[14px] leading-[1.4] text-white/65">
-              {t("login.auth_subtitle_login")}
+              {t(mode === "register" ? "login.auth_subtitle_register" : "login.auth_subtitle_login")}
             </p>
           </div>
         </aside>
@@ -269,13 +269,13 @@ export default function LoginPage() {
           <div className="mb-[18px] flex shrink-0 items-center gap-[10px] md:hidden">
             <AppImage
               src={logo}
-              alt="Lane"
+              alt="Oryva"
               width={28}
               height={28}
               className="h-[26px] w-[26px]"
               priority
             />
-            <span className="text-[16px] font-[600] tracking-[-0.025em] text-white">Lane</span>
+            <span className="text-[16px] font-[600] tracking-[-0.025em] text-white">Oryva</span>
             <Select
               options={LOCALE_OPTIONS}
               value={locale}

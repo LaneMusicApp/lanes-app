@@ -129,16 +129,16 @@ export async function signApiRequest(
   } else if (isAndroidCapacitor()) {
     result = signInAndroid(input);
     if (!nativeSignerLogged) {
-      diag("Android API requests signed with the Lane request signer");
+      diag("Android API requests signed with the Oryva request signer");
       nativeSignerLogged = true;
     }
   } else {
     return {};
   }
 
-  if (result?.error) throw new Error(`Lane request signer failed: ${result.error}`);
+  if (result?.error) throw new Error(`Oryva request signer failed: ${result.error}`);
   if (!result?.signature || !result.nonce) {
-    throw new Error("Lane request signer did not return a signature");
+    throw new Error("Oryva request signer did not return a signature");
   }
   return {
     "x-liner-signature": result.signature,
