@@ -1,15 +1,28 @@
-# Lane — последние изменения
+# Oryva — последние изменения
 
 <!-- Добавляйте новые версии сверху. При публикации релиза GitHub берёт пять последних записей. -->
 
 ## Скачать
 
-- **Windows:** [Установщик (Setup)](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-setup.exe) · [Portable](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-portable.exe)
-- **macOS:** [Apple Silicon](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-arm64.dmg) · [Intel](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest-x64.dmg)
-- **Linux:** [AppImage](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest.AppImage) · [DEB](https://github.com/therikky-lk/lanes-app/releases/latest/download/lane-latest_amd64.deb)
-- **Android:** [Android 13 и новее](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-latest.apk) · [Android 7–12 (Legacy)](https://github.com/therikky-lk/lanes-app/releases/latest/download/Lane-legacy-latest.apk)
+- **Windows:** [Установщик (Setup)](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-latest-setup.exe) · [Portable](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-latest-portable.exe)
+- **macOS:** [Apple Silicon](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-latest-arm64.dmg) · [Intel](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-latest-x64.dmg)
+- **Linux:** [AppImage](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-latest.AppImage) · [DEB](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/oryva-latest_amd64.deb)
+- **Android:** [Android 13 и новее](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-latest.apk) · [Android 7–12 (Legacy)](https://github.com/OryvaMusicApp/oryva-app/releases/latest/download/Oryva-legacy-latest.apk)
 
 <details open>
+<summary><strong>1.8.21</strong> — Oryva</summary>
+
+- Lane теперь Oryva: обновлены название, логотип, иконки и интерфейс.
+- Подготовлены обычная и Legacy версии Android.
+- Цветные иконки разделов и акценты заголовков теперь подстраиваются под оформление.
+- Oryva Wrapped 2026 станет доступен 25 декабря в 13:00 МСК.
+- Улучшены стабильность сессий, диагностика сети и подготовка к дальнейшим обновлениям.
+- На странице артиста можно выбрать несколько треков и добавить их в плейлист или очередь. Исправлено отображение сохранённых треков после добавления.
+- Ускорена загрузка карточек артистов.
+
+</details>
+
+<details>
 <summary><strong>1.8.20</strong> — подготовка к переходу на Rust</summary>
 
 - Подготовка приложения к переходу на новую нативную версию Lane на Rust.

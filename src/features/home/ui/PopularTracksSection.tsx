@@ -1,5 +1,6 @@
 import { memo, useState, useRef, useCallback, useEffect } from "react";
 import { More2Fill } from "@mingcute/react";
+import { HomeHeadingText } from "./HomeHeading";
 import { useNavigate } from "react-router-dom";
 import ScrollableRow from "@/shared/ui/ScrollableRow";
 import { playerEngine } from "@/features/player";
@@ -635,7 +636,7 @@ function PopularTracksSection({
               className="text-text-primary text-[21px] font-semibold m-0 leading-tight tracking-tight"
               style={{ fontFamily: "var(--font-inter), sans-serif" }}
             >
-              {title}
+              <HomeHeadingText title={title} />
             </h2>
             {badge}
           </div>

@@ -2,6 +2,7 @@ import { searchSoundCloud, soundCloudArtist } from "./soundcloud-search.mjs";
 import { followerCount } from "./profile-followers.mjs";
 import { profileLinkIds, splitProfileBio } from "./profile-links.mjs";
 import { profileCustomization, normalizeProfile } from "./profile-customization.mjs";
+import { clientPolicy } from "./client-policy.mjs";
 import { integrationSession } from "./integration-sessions.mjs";
 import { schemaStatements } from "./schema.mjs";
 import { trackComments } from "./track-comments.mjs";
@@ -448,6 +449,11 @@ async function handle(request, env) {
   const artworkRead = url.pathname.match(/^\/v1\/playlist-artwork\/([a-f0-9-]{36})$/);
   if (artworkRead && ["GET", "HEAD"].includes(request.method)) return readPlaylistArtwork(request, env, artworkRead[1]);
   if (/^\/v1\/(?:me\/)?playlist-artwork(?:\/|$)/.test(url.pathname)) return json({ code: "NOT_FOUND" }, 404);
+  if (url.pathname === "/v1/client-policy" && ["GET", "HEAD"].includes(request.method)) {
+    return new Response(request.method === "HEAD" ? null : JSON.stringify(clientPolicy(env.ORYVA_CLIENT_POLICY)), {
+      headers: { "content-type": "application/json", "cache-control": "public, max-age=120" },
+    });
+  }
   if (url.pathname === "/health") {
     await initializeDatabase(env);
     return json({ service: "lane-share", database: true });

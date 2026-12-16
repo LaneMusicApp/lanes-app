@@ -66,7 +66,7 @@ export class TouchBarManager {
     });
 
     this.nativeTrackLabel = new TouchBarLabel({
-      label: "Lane",
+      label: "Oryva",
     });
 
     this.nativeLyricsLabel = new TouchBarLabel({
@@ -93,7 +93,7 @@ export class TouchBarManager {
 
   private updateNativeLabels(state: TouchBarStatePayload) {
     const play = state.status === "playing" ? "⏸" : "▶";
-    const track = state.track ? `${state.track.title} - ${state.track.artist}` : "Lane";
+    const track = state.track ? `${state.track.title} - ${state.track.artist}` : "Oryva";
     const lyrics = state.activeLyricText || "";
     if (this.nativePlayBtn.label !== play) this.nativePlayBtn.label = play;
     if (this.nativeTrackLabel.label !== track) this.nativeTrackLabel.label = track;

@@ -81,6 +81,8 @@ export interface WrappedSummary {
   qualifiedPlays: number;
   uniqueTracks: number;
   uniqueArtists: number;
+  /** 2 = deduplicated per normalized artist name and playback session. */
+  artistIdentityVersion?: number;
   uniqueAlbums: number;
   skips: number;
   loops: number;

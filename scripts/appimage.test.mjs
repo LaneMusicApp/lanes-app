@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const builderRequire = createRequire(require.resolve("electron-builder"));
 const { LinuxTargetHelper } = builderRequire("app-builder-lib/out/targets/LinuxTargetHelper.js");
 
-test("generated desktop entry uses Lane and freedesktop audio categories", async () => {
+test("generated desktop entry uses Oryva and freedesktop audio categories", async () => {
   const helper = new LinuxTargetHelper({
     platformSpecificBuildOptions: pkg.build.linux,
     info: { metadata: pkg },
@@ -20,15 +20,23 @@ test("generated desktop entry uses Lane and freedesktop audio categories", async
     appInfo: { productName: pkg.build.productName, description: pkg.description },
     fileAssociations: [],
   });
-  assert.equal(helper.getDesktopFileName(), "Lane");
+  assert.equal(helper.getDesktopFileName(), "Oryva");
   const entry = await helper.computeDesktopEntry(pkg.build.linux, "AppRun %U");
-  assert.match(entry, /^Name=Lane$/m);
-  assert.match(entry, /^StartupWMClass=Lane$/m);
+  assert.match(entry, /^Name=Oryva$/m);
+  assert.match(entry, /^StartupWMClass=Oryva$/m);
   assert.match(entry, /^Categories=AudioVideo;Audio;Player;$/m);
   assert.match(entry, /^Terminal=false$/m);
   assert.equal(pkg.name, "lane"); // npm/executable IDs need not be capitalized.
-  assert.equal(pkg.build.publish[0].repo, "lanes-app");
+  assert.equal(pkg.build.publish[0].repo, "oryva-app");
+  assert.equal(pkg.build.publish[0].owner, "OryvaMusicApp");
   assert.equal(pkg.build.toolsets.appimage, "1.0.3");
+  assert.equal(pkg.build.artifactName, "Oryva-${version}-${arch}.${ext}");
+  assert.equal(pkg.build.appImage.artifactName, "Oryva-${version}-${arch}.AppImage");
+  assert.equal(pkg.build.nsis.artifactName, "Oryva-Setup-${version}.${ext}");
+  assert.equal(pkg.build.portable.artifactName, "Oryva-${version}-portable.${ext}");
+  assert.equal(pkg.build.deb.artifactName, "oryva_${version}_amd64.deb");
+  assert.equal(pkg.build.rpm.artifactName, "oryva-${version}.x86_64.rpm");
+  assert.match(UPDATE_INFORMATION, /\|Oryva-\*-x86_64\.AppImage\.zsync$/);
 });
 
 function runtimeFixture() {
@@ -74,5 +82,5 @@ test("reject malformed runtimes and oversized update information", () => {
 test("Linux update hooks do not affect Windows/macOS artifacts", async () => {
   await prepareAppImage({ electronPlatformName: "win32" });
   await prepareAppImage({ electronPlatformName: "darwin" });
-  assert.deepEqual(await createZsync({ artifactPaths: ["Lane.exe", "Lane.dmg", "latest.yml"] }), []);
+  assert.deepEqual(await createZsync({ artifactPaths: ["Oryva.exe", "Oryva.dmg", "latest.yml"] }), []);
 });

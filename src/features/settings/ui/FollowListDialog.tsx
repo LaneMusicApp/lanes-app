@@ -65,7 +65,7 @@ export default function FollowListDialog({
               }}>
               <UserAvatar user={person} size={42} />
               <span className="min-w-0">
-                <strong className="block truncate">{person.displayName || person.username || "Lane"}</strong>
+                <strong className="block truncate">{person.displayName || person.username || "Oryva"}</strong>
                 {person.username && <span className="block truncate text-sm text-text-secondary">@{person.username}</span>}
               </span>
             </button>)}

@@ -55,7 +55,7 @@ function ProfileContent({ owner }: { owner: string | null }) {
   const [bannerSource, setBannerSource] = useState<CropSource | null>(null);
   const [musicPicker, setMusicPicker] = useState(false);
   const active = useRef(true);
-  const displayName = user?.displayName || user?.username || user?.email?.split("@")[0] || "Lane";
+  const displayName = user?.displayName || user?.username || user?.email?.split("@")[0] || "Oryva";
 
   useEffect(() => {
     active.current = true;

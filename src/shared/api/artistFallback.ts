@@ -10,36 +10,48 @@ function mergeById<T extends { id: string }>(primary: T[], extra: T[]): T[] {
   });
 }
 
-/**
- * Artist responses have no total count: a successful response can still be a
- * regionally restricted catalog. Check the server too, without letting an
- * unavailable/slower fallback erase the client result.
- */
+export function mergeArtistDetails(artist: ArtistDetails, fallback: ArtistDetails): ArtistDetails {
+  if (fallback.id !== artist.id) return artist;
+  return { ...artist, tracks: mergeById(artist.tracks, fallback.tracks),
+    albums: mergeById(artist.albums, fallback.albums).sort((a, b) => (b.year ?? 0) - (a.year ?? 0)),
+    singles: mergeById(artist.singles, fallback.singles).sort((a, b) => (b.year ?? 0) - (a.year ?? 0)) };
+}
+
+// Start a fallback early while the catalogue provider is loading, publish its
+// result as a preview, and reuse the same request for the final merge.
 export async function loadArtistWithFallback(
   client: () => Promise<ArtistDetails>,
   server: () => Promise<ArtistDetails>,
   timeoutMs = 4000,
+  onFallbackPreview?: (artist: ArtistDetails) => void,
 ): Promise<ArtistDetails> {
+  let clientFinished = false;
+  let pending: Promise<ArtistDetails> | undefined;
+  const startFallback = () => {
+    if (!pending) {
+      pending = Promise.resolve().then(server);
+      void pending.then(artist => { if (!clientFinished) onFallbackPreview?.(artist); }).catch(() => undefined);
+    }
+    return pending;
+  };
+  const early = setTimeout(() => { if (!clientFinished) void startFallback(); }, 1600);
   let artist: ArtistDetails;
   try {
     artist = await client();
   } catch (error) {
     if (isAbortError(error)) throw error;
-    return server();
+    return startFallback();
+  } finally {
+    clientFinished = true;
+    clearTimeout(early);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const fallback = await Promise.race([
-      server(),
-      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
+      startFallback(),
+      new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), timeoutMs); }),
     ]);
-    if (!fallback || fallback.id !== artist.id) return artist;
-    return {
-      ...artist,
-      tracks: mergeById(artist.tracks, fallback.tracks),
-      albums: mergeById(artist.albums, fallback.albums).sort((a, b) => (b.year ?? 0) - (a.year ?? 0)),
-      singles: mergeById(artist.singles, fallback.singles).sort((a, b) => (b.year ?? 0) - (a.year ?? 0)),
-    };
+    return fallback ? mergeArtistDetails(artist, fallback) : artist;
   } catch (error) {
     if (isAbortError(error)) throw error;
     return artist;

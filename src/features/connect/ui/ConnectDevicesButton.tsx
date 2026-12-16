@@ -96,7 +96,7 @@ export default function ConnectDevicesButton({ className = "", size = 18 }: { cl
               onClick={(e) => e.stopPropagation()}
             >
               <p className="m-0 px-[12px] pb-[6px] pt-[4px] text-[12px] font-[600] uppercase tracking-[0.04em] text-text-tertiary">
-                Lane Connect
+                Oryva Connect
               </p>
               {!code ? (
                 <button
@@ -116,7 +116,7 @@ export default function ConnectDevicesButton({ className = "", size = 18 }: { cl
                   {others.length === 0 && (
                     <p className="m-0 px-[12px] py-[8px] text-[12.5px] text-text-tertiary">
                       {online
-                        ? tr("connect.no_devices", "No other devices online. Open Lane on another device with the same code.")
+                        ? tr("connect.no_devices", "No other devices online. Open Oryva on another device with the same code.")
                         : tr("connect.offline", "Connecting…")}
                     </p>
                   )}

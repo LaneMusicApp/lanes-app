@@ -66,8 +66,8 @@ export default function ProfileBio({ bio, initialPreviews }: { bio: string; init
     if (share === null) return <a key={index} className="lane-bio-link" href={part.url} target="_blank" rel="noopener noreferrer">{part.url}</a>;
     const profile = share.profile;
     const name = profile
-      ? profile.displayName?.trim() || profile.username?.trim() || "Lane"
-      : share.snapshot?.title?.trim() || "Lane";
+      ? profile.displayName?.trim() || profile.username?.trim() || "Oryva"
+      : share.snapshot?.title?.trim() || "Oryva";
     const title = profile?.username ? `@${profile.username}` : [name, share.snapshot?.subtitle].filter(Boolean).join(" — ");
     const cover = share.snapshot?.coverUrl || share.snapshot?.artistAvatarUrl;
     const content = <>

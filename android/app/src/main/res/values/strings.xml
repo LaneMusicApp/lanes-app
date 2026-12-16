@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Lane</string>
-    <string name="title_activity_main">Lane</string>
+    <string name="app_name">Oryva</string>
+    <string name="title_activity_main">Oryva</string>
     <string name="package_name">com.therikky.lane</string>
     <string name="custom_url_scheme">com.therikky.lane</string>
     <string name="shortcut_wave">Моя волна</string>

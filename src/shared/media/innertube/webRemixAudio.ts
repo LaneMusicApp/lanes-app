@@ -122,7 +122,7 @@ async function mintContentPoToken(videoId: string): Promise<string> {
     }
   }
   const mint = typeof window === "undefined" ? undefined : window.linerElectron?.mintPoToken;
-  if (!mint) throw new InnertubeError("PO tokens need a newer Lane app version.", 501);
+  if (!mint) throw new InnertubeError("PO tokens need a newer Oryva app version.", 501);
   return mint(videoId);
 }
 

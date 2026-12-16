@@ -1,4 +1,16 @@
 {
+  "wrapped": {
+    "minutes": "Minuten geluisterd",
+    "tracks": "Nummers",
+    "artists": "Artiesten",
+    "plays": "Streams",
+    "top_tracks": "Topnummers",
+    "top_artists": "Topartiesten",
+    "play_count": "{count} streams",
+    "estimated": "≈ Geschat",
+    "unavailable": "Je persoonlijke overzicht is nog niet beschikbaar.",
+    "demo": "Demogegevens"
+  },
   "track_comment_photo": {
     "add": "Voeg een foto toe",
     "open": "Foto openen",
@@ -84,7 +96,7 @@
     "pause": "Pauze",
     "source": "Bron",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Meer van wat jij leuk vindt",
       "version": "Versie 0.1.0"
     },
@@ -239,7 +251,7 @@
     "error_something_wrong": "Er is iets misgegaan. Probeer het opnieuw.",
     "tracks_plural": "{count} nummers",
     "songs_plural": "{count}-nummers",
-    "env_warning": "Open Lane in Electron. Voor links naar de app, offline controles en delen heb je de desktopversie nodig.",
+    "env_warning": "Open Oryva in Electron. Voor links naar de app, offline controles en delen heb je de desktopversie nodig.",
     "env_skip": "Overslaan",
     "grid": "Raster",
     "list": "Lijst",
@@ -265,6 +277,7 @@
     "cache_playlist_result": "{saved} van {total}-tracks opgeslagen in cache"
   },
   "home": {
+    "continueListening": "Verder luisteren",
     "recent": "Onlangs afgespeeld",
     "speedDial": "Snelle toegang",
     "goodMorning": "Goedemorgen",
@@ -342,9 +355,9 @@
       "import": "Importeren",
       "signout": "Gebruik een ander Spotify-account",
       "retry": "Meld u opnieuw aan",
-      "unsupported": "Beschikbaar in de Lane-app voor desktop en Android.",
+      "unsupported": "Beschikbaar in de Oryva-app voor desktop en Android.",
       "menu": "Gelikete nummers van Spotify",
-      "how": "Nummers komen in batches van {size} in je Lane-likes terecht, de oudste eerst, dus de volgorde blijft zoals in Spotify. Voortgang wordt opgeslagen: u kunt dit venster of de app sluiten en later verdergaan.",
+      "how": "Nummers komen in batches van {size} in je Oryva-likes terecht, de oudste eerst, dus de volgorde blijft zoals in Spotify. Voortgang wordt opgeslagen: u kunt dit venster of de app sluiten en later verdergaan.",
       "start": "Overdracht starten",
       "continue": "Ga door",
       "pause": "Pauze",
@@ -374,8 +387,8 @@
       "retry_not_found": "Zoek de niet gevondene opnieuw",
       "check_new": "Controleer of er nieuwe likes zijn",
       "log_title": "Batches",
-      "battery_title": "Lane kan op de achtergrond in slaap worden gebracht",
-      "battery_desc": "Laat Lane werken zonder batterijbeperkingen, zodat de overdracht en het afspelen op de achtergrond niet stoppen.",
+      "battery_title": "Oryva kan op de achtergrond in slaap worden gebracht",
+      "battery_desc": "Laat Oryva werken zonder batterijbeperkingen, zodat de overdracht en het afspelen op de achtergrond niet stoppen.",
       "battery_allow": "Toestaan",
       "notif_title": "Likes overzetten van Spotify",
       "notif_preparing": "Klaarmaken...",
@@ -426,7 +439,7 @@
       "verify": "Controleer uw e-mailadres",
       "label": "Zescijferige code",
       "new_password": "Nieuw wachtwoord",
-      "sent_reset": "Als een Lane-account {email} gebruikt, ontvang je een code.",
+      "sent_reset": "Als een Oryva-account {email} gebruikt, ontvang je een code.",
       "sent_register": "We hebben een code naar {email} gestuurd.",
       "resend_in": "Opnieuw verzenden over {seconds} s",
       "resend": "Code opnieuw verzenden",
@@ -440,7 +453,7 @@
     "sign_in_to_account": "Meld u aan bij uw account",
     "auth_title_login": "Jouw muziek, jouw manier",
     "auth_subtitle_login": "Meld u aan en ga verder waar u was gebleven.",
-    "auth_title_register": "Sluit je aan bij Lane",
+    "auth_title_register": "Sluit je aan bij Oryva",
     "auth_subtitle_register": "Maak een account aan en begin met het opbouwen van uw persoonlijke bibliotheek.",
     "profile_setup_title": "Stel uw profiel in",
     "profile_setup_subtitle": "Kies een unieke gebruikersnaam en een weergavenaam.",
@@ -511,8 +524,8 @@
       "email_invalid": "Voer een geldig e-mailadres in.",
       "password_min_8": "Wachtwoord moet minimaal 8 tekens bevatten.",
       "server_unavailable": "Kan de server niet bereiken. Controleer uw verbinding.",
-      "server_error": "Lane's servers hebben momenteel problemen. Probeer het over een paar minuten opnieuw.",
-      "cloudflare_blocked": "Cloudflare heeft het Lane API-verzoek (HTTP 403) geblokkeerd. Dit is geen fout met een onjuist wachtwoord. Kopieer het diagnoselogboek en stuur het naar Lane-ondersteuning.",
+      "server_error": "Oryva's servers hebben momenteel problemen. Probeer het over een paar minuten opnieuw.",
+      "cloudflare_blocked": "Cloudflare heeft het Oryva API-verzoek (HTTP 403) geblokkeerd. Dit is geen fout met een onjuist wachtwoord. Kopieer het diagnoselogboek en stuur het naar Oryva-ondersteuning.",
       "error_details": "Technische details",
       "copy_error_log": "Kopieer het foutenlogboek",
       "error_log_copied": "Gekopieerd",
@@ -755,7 +768,7 @@
       "title": "Yandex-muziek",
       "description": "Importeer je favoriete nummers van Yandex Music.",
       "playlist_title": "Muziek van Yandex",
-      "connected": "Verbonden op alle apparaten die dit Lane-account gebruiken.",
+      "connected": "Verbonden op alle apparaten die dit Oryva-account gebruiken.",
       "import_again": "Nummers importeren",
       "error_sync": "Kan de Yandex-verbinding niet synchroniseren.",
       "sign_in_help": "Log in op de Yandex-pagina. Het importeren start zodra u de toegang bevestigt.",
@@ -763,11 +776,11 @@
       "error_sign_in": "Kon niet inloggen bij Yandex. Probeer het opnieuw.",
       "hide_imported_playlist": "Verberg de afspeellijst met geïmporteerde nummers",
       "also_like": "Voeg ook toe aan Gelikete nummers",
-      "also_like_description": "Sla overeenkomende nummers op in de afspeellijst en in je favoriete nummers in Lane.",
+      "also_like_description": "Sla overeenkomende nummers op in de afspeellijst en in je favoriete nummers in Oryva.",
       "import": "Meld u aan bij Yandex en importeer",
       "open_playlist": "Afspeellijst openen",
       "progress_loading": "Gelikete nummers van Yandex Music lezen…",
-      "progress_matching": "Overeenkomsten zoeken in Lane: {done} van {total}",
+      "progress_matching": "Overeenkomsten zoeken in Oryva: {done} van {total}",
       "progress_saving": "Nummers opslaan…",
       "complete": "Toegevoegd aan afspeellijst: {added}. Geen overeenkomst: {skipped}.",
       "empty": "Er konden geen nummers uit dit profiel worden geïmporteerd.",
@@ -779,7 +792,7 @@
       "error_source": "Kon de Yandex-muziekbibliotheek niet lezen. Controleer uw verbinding en probeer het opnieuw.",
       "error_already_imported": "Je hebt deze afspeellijst al geïmporteerd vanuit Yandex Music.",
       "error_access": "Yandex Music heeft geen toegang verleend tot uw bibliotheek. Probeer opnieuw in te loggen.",
-      "error_lane_account": "Meld u aan bij uw Lane-account om tracks te importeren.",
+      "error_lane_account": "Meld u aan bij uw Oryva-account om tracks te importeren.",
       "native_only": "Importeren is beschikbaar in de desktop- en Android-apps."
     },
     "title": "Instellingen",
@@ -826,9 +839,9 @@
       "reset_all_success": "Alle sneltoetsen zijn teruggezet naar de standaardinstellingen.",
       "description": "Pas algemene systeembrede sneltoetsen en sneltoetsen voor de speler aan.",
       "global_section": "Systeembrede sneltoetsen",
-      "global_desc": "Werk vanuit elke toepassing op uw computer, zelfs wanneer Lane is geminimaliseerd of niet gefocust.",
+      "global_desc": "Werk vanuit elke toepassing op uw computer, zelfs wanneer Oryva is geminimaliseerd of niet gefocust.",
       "main_app_section": "Hoofdtoepassing",
-      "main_app_desc": "Actief wanneer het hoofdvenster van Lane open en gefocust is.",
+      "main_app_desc": "Actief wanneer het hoofdvenster van Oryva open en gefocust is.",
       "miniplayer_section": "Miniplayer-modus",
       "miniplayer_desc": "Actief wanneer de desktop-overlay-minispeler is scherpgesteld.",
       "toggle_overlay": "Schakel overlay voor minispelers in of uit",
@@ -905,7 +918,7 @@
       },
       "auto_show_on_minimize": {
         "title": "Automatische weergave bij minimaliseren",
-        "description": "Laat de overlay automatisch zien wanneer Lane is geminimaliseerd."
+        "description": "Laat de overlay automatisch zien wanneer Oryva is geminimaliseerd."
       },
       "always_on_top": {
         "title": "Altijd bovenaan",
@@ -927,7 +940,7 @@
         "song": "Titel van het nummer",
         "artist_song": "Artiest - Lied",
         "song_artist": "Lied - Artiest",
-        "app": "Lane (standaard)"
+        "app": "Oryva (standaard)"
       },
       "show_timeline": {
         "title": "Afspeeltijdlijn",
@@ -946,12 +959,12 @@
         "description": "Houd de status zichtbaar op Discord met een gepauzeerde indicator wanneer de muziek is gepauzeerd."
       },
       "show_button": {
-        "title": "Knop 'Luister op Lane'",
-        "description": "Voeg een interactieve knop toe die linkt naar het nummer op Lane."
+        "title": "Knop 'Luister op Oryva'",
+        "description": "Voeg een interactieve knop toe die linkt naar het nummer op Oryva."
       },
       "show_download_button": {
         "title": "Knop 'Lijn ophalen'",
-        "description": "Voeg een knop toe om mensen uit te nodigen voor de Lane Discord-server."
+        "description": "Voeg een knop toe om mensen uit te nodigen voor de Oryva Discord-server."
       },
       "status": {
         "connected": "Verbonden met Discord ({user})",
@@ -1072,8 +1085,8 @@
       "usage_title": "Opslaggebruik",
       "saved_items_one": "{count} opgeslagen",
       "saved_items_other": "{count} opgeslagen",
-      "device_usage": "Lane gebruikt momenteel {size} van lokale opslag.",
-      "device_usage_raw": "Lane gebruikt momenteel {size} van lokale opslag.",
+      "device_usage": "Oryva gebruikt momenteel {size} van lokale opslag.",
+      "device_usage_raw": "Oryva gebruikt momenteel {size} van lokale opslag.",
       "audio_cache_limit": "Limiet cachegrootte",
       "audio_cache_limit_desc": "Oudere bestanden en media worden automatisch verwijderd als ze vol zijn",
       "cache_limit": "Maximale cachegrootte",
@@ -1089,7 +1102,7 @@
       "empty_storage": "Cache is brandschoon!",
       "cloud_disclaimer": "Alle media, covers en nummers blijven in de cloud en worden tijdens het afspelen naadloos opnieuw gedownload.",
       "clearing_title": "Cache wissen...",
-      "clearing_subtitle": "Houd dit venster open terwijl Lane uw cache opruimt.",
+      "clearing_subtitle": "Houd dit venster open terwijl Oryva uw cache opruimt.",
       "cleared_title": "Opslag gewist",
       "cleared_subtitle": "Je cache is schoongeveegd. Nieuwe media worden automatisch gestreamd en in de cache opgeslagen.",
       "done_button": "Klaar",
@@ -1157,7 +1170,7 @@
       "hue": "Tint",
       "saturation": "Verzadiging",
       "brightness": "Helderheid",
-      "custom_color_description": "Kies een kleur. Lane verzacht het en past de rest van het palet aan."
+      "custom_color_description": "Kies een kleur. Oryva verzacht het en past de rest van het palet aan."
     },
     "branding": {
       "title": "Branding",
@@ -1195,7 +1208,7 @@
     },
     "profile": {
       "remove_avatar": "Avatar verwijderen",
-      "avatar_local": "Gesynchroniseerd met uw Lane-account",
+      "avatar_local": "Gesynchroniseerd met uw Oryva-account",
       "change_avatar": "Wijzig avatar",
       "avatar_invalid": "Kies een afbeelding van maximaal 20 MB.",
       "crop_zoom": "Zoomen",
@@ -1205,7 +1218,7 @@
       "title": "Profiel",
       "signed_in_as": "Ingelogd als",
       "not_signed_in": "Momenteel niet aangemeld bij een herkende sessie.",
-      "sign_in": "Meld je aan bij Lane",
+      "sign_in": "Meld je aan bij Oryva",
       "sign_out": "Meld u af",
       "sign_out_confirm": "Weet u zeker dat u zich wilt afmelden?",
       "edit_profile": "Profiel bewerken",
@@ -1216,7 +1229,7 @@
       "stat_active": "Actief",
       "no_bio": "Nog geen biografie",
       "details_section": "Profieldetails",
-      "details_subtitle": "Pas uw publieke optreden in Lane aan",
+      "details_subtitle": "Pas uw publieke optreden in Oryva aan",
       "username_label": "Gebruikersnaam",
       "username_hint": "3–30 kleine Latijnse letters, cijfers of onderstrepingstekens.",
       "username_invalid": "De gebruikersnaam moet 3-30 kleine letters, cijfers of onderstrepingstekens bevatten.",
@@ -1233,7 +1246,7 @@
       "saved_success": "Profiel is succesvol bijgewerkt",
       "save_failed": "Kan profiel niet updaten",
       "privacy_section": "Privacy en sociaal",
-      "privacy_subtitle": "Beheer uw zichtbaarheid en sociale aanwezigheid in Lane",
+      "privacy_subtitle": "Beheer uw zichtbaarheid en sociale aanwezigheid in Oryva",
       "public_profile": {
         "title": "Openbaar profiel",
         "description": "Laat anderen naar uw profiel zoeken en uw openbare informatie bekijken."
@@ -1309,7 +1322,7 @@
     "about": {
       "update_app": "App bijwerken",
       "all_releases": "Alle versies",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "Kanaal",
       "support": "Ondersteuning",
       "github": "GitHub",
@@ -1358,8 +1371,8 @@
     },
     "background": {
       "title": "Achtergrondwerk",
-      "ok": "Lane werkt zonder batterijbeperkingen: muziek en import blijven op de achtergrond doorgaan.",
-      "restricted": "Het systeem kan Lane op de achtergrond in de sluimerstand zetten: de muziek stopt tussen de nummers en de import stopt. Sta onbeperkt achtergrondwerk toe.",
+      "ok": "Oryva werkt zonder batterijbeperkingen: muziek en import blijven op de achtergrond doorgaan.",
+      "restricted": "Het systeem kan Oryva op de achtergrond in de sluimerstand zetten: de muziek stopt tussen de nummers en de import stopt. Sta onbeperkt achtergrondwerk toe.",
       "allow": "Toestaan"
     },
     "youtube": {
@@ -1376,7 +1389,7 @@
       },
       "sync_library": {
         "title": "Synchroniseer bibliotheek",
-        "description": "Toon afspeellijsten uit je YouTube-account in de bibliotheek naast Liner-afspeellijsten."
+        "description": "Toon afspeellijsten uit je YouTube-account in de bibliotheek naast Oryva-afspeellijsten."
       },
       "sign_out": "Meld u af",
       "sign_in": "Log in",
@@ -1392,11 +1405,11 @@
       },
       "auto_show_on_minimize": {
         "title": "Automatisch openen wanneer geminimaliseerd",
-        "description": "Laat de minispeler automatisch zien wanneer Lane tijdens het afspelen wordt geminimaliseerd."
+        "description": "Laat de minispeler automatisch zien wanneer Oryva tijdens het afspelen wordt geminimaliseerd."
       },
       "close_on_restore": {
         "title": "Verbergen wanneer het hoofdvenster wordt hersteld",
-        "description": "Verberg de minispeler automatisch wanneer het hoofdvenster van Lane wordt hersteld."
+        "description": "Verberg de minispeler automatisch wanneer het hoofdvenster van Oryva wordt hersteld."
       },
       "custom_background": {
         "title": "Gebruik uw aangepaste achtergrond",
@@ -1492,7 +1505,7 @@
   },
   "error_screen": {
     "title": "Er is iets misgegaan",
-    "subtitle": "Er is een onverwachte fout opgetreden in Lane. U kunt de app opnieuw laden of het opnieuw proberen.",
+    "subtitle": "Er is een onverwachte fout opgetreden in Oryva. U kunt de app opnieuw laden of het opnieuw proberen.",
     "reload": "App opnieuw laden",
     "try_again": "Probeer het opnieuw",
     "go_home": "Naar startpagina",
@@ -1519,15 +1532,15 @@
   },
   "connectivity": {
     "wall_title": "Verbinding mislukt",
-    "wall_subtitle": "Lane kan de servers niet bereiken. Je muziek en bibliotheek zijn veilig.",
-    "wall_title_server": "Lane's servers hebben problemen",
+    "wall_subtitle": "Oryva kan de servers niet bereiken. Je muziek en bibliotheek zijn veilig.",
+    "wall_title_server": "Oryva's servers hebben problemen",
     "wall_subtitle_server": "Je verbinding is in orde, de server heeft geantwoord met een foutmelding. Je muziek en bibliotheek zijn veilig. Probeer het over een paar minuten opnieuw.",
     "wall_title_vpn": "Netwerkbeperkingen gedetecteerd",
-    "wall_subtitle_vpn": "Als u zich in Rusland bevindt, schakelt u een VPN in en tikt u op Opnieuw proberen. Dit netwerk blokkeert mogelijk Lane.",
+    "wall_subtitle_vpn": "Als u zich in Rusland bevindt, schakelt u een VPN in en tikt u op Opnieuw proberen. Dit netwerk blokkeert mogelijk Oryva.",
     "steps_title": "Snelle oplossingen die het proberen waard zijn",
     "step_net": "Controleer of Wi-Fi of kabel is aangesloten en dat pagina's in een browser zijn geopend.",
     "step_vpn": "Pauzeer VPN-, proxy- of DNS-filters een minuutje; vaak blokkeren ze de app.",
-    "step_firewall": "Laat Lane door de firewall en antivirusnetwerkschilden gaan.",
+    "step_firewall": "Laat Oryva door de firewall en antivirusnetwerkschilden gaan.",
     "step_router": "Start de router opnieuw op en druk hieronder op Opnieuw proberen.",
     "retry": "Opnieuw proberen",
     "retrying": "Controleren…",
@@ -1557,17 +1570,17 @@
   },
   "updater": {
     "modal_title": "Nieuwe update beschikbaar",
-    "modal_desc": "Een nieuwe versie van Lane (v{version}) is klaar om te downloaden.",
+    "modal_desc": "Een nieuwe versie van Oryva (v{version}) is klaar om te downloaden.",
     "view_changelog": "Wijzigingslog",
     "skip_button": "Overslaan",
     "update_button": "Bijwerken",
     "downloading_title": "Update downloaden…",
     "downloaded_title": "Update gedownload",
-    "downloaded_desc": "Start Lane opnieuw om versie {version} te installeren.",
+    "downloaded_desc": "Start Oryva opnieuw om versie {version} te installeren.",
     "install_button": "Installeren",
-    "handoff_launch": "Lane starten",
+    "handoff_launch": "Oryva starten",
     "handoff_launching": "Starten…",
-    "handoff_permission": "Sta installatie vanuit Lane toe en tik opnieuw op Starten.",
+    "handoff_permission": "Sta installatie vanuit Oryva toe en tik opnieuw op Starten.",
     "handoff_installer": "Bevestig de update in het systeem.",
     "error_title": "Update mislukt"
   },
@@ -1597,7 +1610,7 @@
   },
   "connect": {
     "sync_theme_title": "Synchroniseer het thema op alle apparaten",
-    "sync_theme_desc": "Themawijzigingen verschijnen soepel op gekoppelde Lane Connect-apparaten. Het in- of uitschakelen van synchronisatie geldt voor alle apparaten. Liquid Glass gebruikt het donkere thema op de desktop.",
+    "sync_theme_desc": "Themawijzigingen verschijnen soepel op gekoppelde Oryva Connect-apparaten. Het in- of uitschakelen van synchronisatie geldt voor alle apparaten. Liquid Glass gebruikt het donkere thema op de desktop.",
     "code_section": "Koppel op code",
     "code_hint": "Als de apparaten elkaar niet zelfstandig vinden: maak op de ene een code aan en voer deze in op de andere.",
     "use_account": "Gebruik in plaats daarvan het account",
@@ -1609,7 +1622,7 @@
     "tap_to_play": "Tik om hier af te spelen",
     "playing_on": "Wordt afgespeeld op {name}",
     "setup_hint": "Log in op hetzelfde account op uw andere apparaten",
-    "no_devices": "Geen andere apparaten online. Open Lane op een ander apparaat dat is ingelogd op dit account.",
+    "no_devices": "Geen andere apparaten online. Open Oryva op een ander apparaat dat is ingelogd op dit account.",
     "offline": "Verbinden…",
     "code_title": "Koppelingscode",
     "code_desc": "Gebruik dezelfde code op al uw apparaten. Iedereen met de code kan het afspelen besturen, dus houd het voor jezelf.",

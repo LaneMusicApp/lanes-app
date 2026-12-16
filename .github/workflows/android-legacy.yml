@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release/1.8.21-draft'
     name: Android Legacy signed APK
     env:
       LANE_ANDROID_LEGACY: '1'
@@ -80,7 +80,7 @@ jobs:
           "$tools/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$scratch/aligned.apk"
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release
-          apk="release/Lane-legacy-latest.apk"
+          apk="release/Oryva-legacy-latest.apk"
           "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --min-sdk-version 24 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --out "$apk" "$scratch/aligned.apk"
           unset ROTATED_PASSWORD
           "$tools/aapt" dump badging "$apk" > "$scratch/badging"
@@ -124,7 +124,7 @@ jobs:
           cat > "$RUNNER_TEMP/lane-smoke.sh" <<'SCRIPT'
           set -euo pipefail
           (cd release && sha256sum -c SHA256SUMS-android-legacy.txt)
-          adb install release/Lane-legacy-latest.apk
+          adb install release/Oryva-legacy-latest.apk
           adb logcat -c
           adb shell am start -W -n com.therikky.lane.legacy/com.therikky.lane.MainActivity | tee "$RUNNER_TEMP/launch.txt"
           grep -q 'Status: ok' "$RUNNER_TEMP/launch.txt"

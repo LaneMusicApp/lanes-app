@@ -13,7 +13,7 @@ import { useLyricsStore, hasSyncedLyricsSources } from "../store/lyricsStore";
 import { LyricsOffsetSlider } from "./LyricsOffsetSlider";
 
 const PANEL_WIDTH = 216;
-const LANE_FLOW = "Lane Flow";
+const LANE_FLOW = "Oryva Flow";
 
 function LyricsOptionIcon({ provider }: { provider?: string }) {
   const props = { size: 14, className: "shrink-0 opacity-80", "aria-hidden": true } as const;

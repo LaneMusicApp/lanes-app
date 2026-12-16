@@ -12,7 +12,7 @@ const STORAGE_KEY = "lane_playlist_covers_v1";
 const MAX_SIDE = 512;
 const MIN_SIDE = 24;
 const MAX_LOCAL_COVER_LENGTH = 250_000;
-const COVER_LOG_PREFIX = "[Lane][PlaylistCover]";
+const COVER_LOG_PREFIX = "[Oryva][PlaylistCover]";
 
 export function fullSizePlaylistCover(url: string): string {
   // Yandex Music serves the same artwork at different square sizes.

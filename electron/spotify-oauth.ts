@@ -78,7 +78,7 @@ function authorize(): Promise<string | null> {
       }
       const code = url.searchParams.get("code");
       res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" })
-        .end(code ? "Spotify authorization received. Return to Lane." : "Spotify authorization cancelled. Return to Lane.");
+        .end(code ? "Spotify authorization received. Return to Oryva." : "Spotify authorization cancelled. Return to Oryva.");
       finish(code);
     });
     server.once("error", error => finish(null, error));

@@ -61,3 +61,18 @@ it("does not fall back after cancellation", async () => {
   await expect(loadArtistWithFallback(async () => { throw error; }, server)).rejects.toBe(error);
   expect(server).not.toHaveBeenCalled();
 });
+
+it("starts a slow artist's server fallback early and publishes one preview", async () => {
+  vi.useFakeTimers();
+  let resolve!: (value: ArtistDetails) => void;
+  const client = new Promise<ArtistDetails>(r => { resolve = r; });
+  const serverArtist = { ...artist(), tracks: [{ id: "preview", title: "Preview", artists: [], durationMs: 1000 }] };
+  const server = vi.fn(async () => serverArtist);
+  const preview = vi.fn();
+  const result = loadArtistWithFallback(() => client, server, 4000, preview);
+  await vi.advanceTimersByTimeAsync(1599); expect(server).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1); expect(preview).toHaveBeenCalledExactlyOnceWith(serverArtist);
+  resolve(artist());
+  expect((await result).tracks.map(track => track.id)).toEqual(["old-song", "preview"]);
+  expect(server).toHaveBeenCalledTimes(1);
+});

@@ -1,4 +1,16 @@
 {
+  "wrapped": {
+    "minutes": "Minute ascultate",
+    "tracks": "Piese",
+    "artists": "Artiști",
+    "plays": "Redări",
+    "top_tracks": "Piese preferate",
+    "top_artists": "Artiști preferați",
+    "play_count": "{count} redări",
+    "estimated": "≈ Estimare",
+    "unavailable": "Rezumatul tău personal nu este încă disponibil.",
+    "demo": "Date demonstrative"
+  },
   "track_comment_photo": {
     "add": "Atașați o fotografie",
     "open": "Deschide fotografia",
@@ -84,7 +96,7 @@
     "pause": "Pauză",
     "source": "Sursa",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Mai mult din ceea ce vă place",
       "version": "Versiunea 0.1.0"
     },
@@ -239,7 +251,7 @@
     "error_something_wrong": "Ceva a mers prost. Încearcă din nou.",
     "tracks_plural": "{count} piese",
     "songs_plural": "{count} cântece",
-    "env_warning": "Deschide Lane în Electron. Linkurile către aplicație, verificările offline și partajarea necesită versiunea pentru desktop.",
+    "env_warning": "Deschide Oryva în Electron. Linkurile către aplicație, verificările offline și partajarea necesită versiunea pentru desktop.",
     "env_skip": "Sari peste",
     "grid": "Grilă",
     "list": "Listă",
@@ -265,6 +277,7 @@
     "cache_playlist_result": "S-au salvat {saved} de melodii {total} în cache"
   },
   "home": {
+    "continueListening": "Continuă ascultarea",
     "recent": "Ascultate recent",
     "speedDial": "Acces rapid",
     "goodMorning": "Bună dimineața",
@@ -342,9 +355,9 @@
       "import": "Import",
       "signout": "Utilizați alt cont Spotify",
       "retry": "Conectați-vă din nou",
-      "unsupported": "Disponibil în aplicația Lane pentru desktop și Android.",
+      "unsupported": "Disponibil în aplicația Oryva pentru desktop și Android.",
       "menu": "Cântece apreciate de la Spotify",
-      "how": "Piesele intră în like-urile din Lane în loturi de {size}, mai vechi mai întâi, așa că ordinea rămâne ca în Spotify. Progresul este salvat: puteți închide această fereastră sau aplicația și puteți continua mai târziu.",
+      "how": "Piesele intră în like-urile din Oryva în loturi de {size}, mai vechi mai întâi, așa că ordinea rămâne ca în Spotify. Progresul este salvat: puteți închide această fereastră sau aplicația și puteți continua mai târziu.",
       "start": "Începeți transferul",
       "continue": "Continuă",
       "pause": "Pauză",
@@ -374,8 +387,8 @@
       "retry_not_found": "Căutați din nou negăsit",
       "check_new": "Verificați aprecieri noi",
       "log_title": "Loturi",
-      "battery_title": "Lane poate fi adormit în fundal",
-      "battery_desc": "Permiteți Lane să ruleze fără restricții de baterie, astfel încât transferul și redarea în fundal să nu se oprească.",
+      "battery_title": "Oryva poate fi adormit în fundal",
+      "battery_desc": "Permiteți Oryva să ruleze fără restricții de baterie, astfel încât transferul și redarea în fundal să nu se oprească.",
       "battery_allow": "Permite",
       "notif_title": "Transferul aprecierilor de pe Spotify",
       "notif_preparing": "Pregătirea…",
@@ -426,7 +439,7 @@
       "verify": "Verificați-vă adresa de e-mail",
       "label": "Cod din șase cifre",
       "new_password": "Parolă nouă",
-      "sent_reset": "Dacă un cont Lane folosește {email}, veți primi un cod.",
+      "sent_reset": "Dacă un cont Oryva folosește {email}, veți primi un cod.",
       "sent_register": "Am trimis un cod către {email}.",
       "resend_in": "Retrimiteți în {seconds} s",
       "resend": "Retrimiteți codul",
@@ -440,7 +453,7 @@
     "sign_in_to_account": "Conectați-vă la contul dvs",
     "auth_title_login": "Muzica ta, în felul tău",
     "auth_subtitle_login": "Conectați-vă și reluați exact de unde ați rămas.",
-    "auth_title_register": "Alăturați-vă lui Lane",
+    "auth_title_register": "Alăturați-vă lui Oryva",
     "auth_subtitle_register": "Creați un cont și începeți să vă construiți biblioteca personală.",
     "profile_setup_title": "Configurați-vă profilul",
     "profile_setup_subtitle": "Alege un nume de utilizator unic și un nume afișat.",
@@ -511,8 +524,8 @@
       "email_invalid": "Introduceți o adresă de e-mail validă.",
       "password_min_8": "Parola trebuie să conțină cel puțin 8 caractere.",
       "server_unavailable": "Nu se poate ajunge la server. Vă rugăm să vă verificați conexiunea.",
-      "server_error": "Serverele lui Lane au probleme chiar acum. Vă rugăm să încercați din nou peste câteva minute.",
-      "cloudflare_blocked": "Cloudflare a blocat solicitarea Lane API (HTTP 403). Aceasta nu este o eroare de parolă incorectă. Copiați jurnalul de diagnosticare și trimiteți-l la asistența Lane.",
+      "server_error": "Serverele lui Oryva au probleme chiar acum. Vă rugăm să încercați din nou peste câteva minute.",
+      "cloudflare_blocked": "Cloudflare a blocat solicitarea Oryva API (HTTP 403). Aceasta nu este o eroare de parolă incorectă. Copiați jurnalul de diagnosticare și trimiteți-l la asistența Oryva.",
       "error_details": "Detalii tehnice",
       "copy_error_log": "Copiați jurnalul de erori",
       "error_log_copied": "Copiat",
@@ -755,7 +768,7 @@
       "title": "Muzică Yandex",
       "description": "Importați melodiile preferate din Yandex Music.",
       "playlist_title": "Muzică de la Yandex",
-      "connected": "Conectat pe toate dispozitivele care utilizează acest cont Lane.",
+      "connected": "Conectat pe toate dispozitivele care utilizează acest cont Oryva.",
       "import_again": "Importă piese",
       "error_sync": "Nu s-a putut sincroniza conexiunea Yandex.",
       "sign_in_help": "Conectați-vă pe pagina Yandex. Importul începe imediat ce confirmați accesul.",
@@ -763,11 +776,11 @@
       "error_sign_in": "Nu s-a putut conecta la Yandex. Încearcă din nou.",
       "hide_imported_playlist": "Ascunde lista de redare a melodiilor importate",
       "also_like": "Adăugați, de asemenea, la Melodiile apreciate",
-      "also_like_description": "Salvați melodiile potrivite în lista de redare și în melodiile preferate din Lane.",
+      "also_like_description": "Salvați melodiile potrivite în lista de redare și în melodiile preferate din Oryva.",
       "import": "Conectați-vă la Yandex și importați",
       "open_playlist": "Deschide lista de redare",
       "progress_loading": "Se citesc melodiile apreciate din Yandex Music...",
-      "progress_matching": "Se caută potriviri în Lane: {done} din {total}",
+      "progress_matching": "Se caută potriviri în Oryva: {done} din {total}",
       "progress_saving": "Se salvează piesele…",
       "complete": "Adăugat la lista de redare: {added}. Nicio potrivire: {skipped}.",
       "empty": "Nicio melodie nu a putut fi importată din acest profil.",
@@ -779,7 +792,7 @@
       "error_source": "Nu s-a putut citi biblioteca Yandex Music. Verificați conexiunea și încercați din nou.",
       "error_already_imported": "Ați importat deja această listă de redare din Yandex Music.",
       "error_access": "Yandex Music nu a acordat acces la biblioteca dvs. Încercați să vă conectați din nou.",
-      "error_lane_account": "Conectați-vă la contul dvs. Lane pentru a importa piese.",
+      "error_lane_account": "Conectați-vă la contul dvs. Oryva pentru a importa piese.",
       "native_only": "Importul este disponibil în aplicațiile desktop și Android."
     },
     "title": "Setări",
@@ -826,9 +839,9 @@
       "reset_all_success": "Toate comenzile rapide au fost readuse la setările implicite.",
       "description": "Personalizați comenzile rapide de la tastatură la nivel global de sistem și de jucător.",
       "global_section": "Comenzi rapide globale (la nivelul întregului sistem)",
-      "global_desc": "Lucrați din orice aplicație de pe computer, chiar și atunci când Lane este redus la minimum sau nu este concentrat.",
+      "global_desc": "Lucrați din orice aplicație de pe computer, chiar și atunci când Oryva este redus la minimum sau nu este concentrat.",
       "main_app_section": "Aplicația principală",
-      "main_app_desc": "Funcționează când fereastra principală Lane este activă.",
+      "main_app_desc": "Funcționează când fereastra principală Oryva este activă.",
       "miniplayer_section": "Modul Miniplayer",
       "miniplayer_desc": "Activ atunci când miniplayerul suprapus de pe desktop este focalizat.",
       "toggle_overlay": "Comutați suprapunerea miniplayerului",
@@ -905,7 +918,7 @@
       },
       "auto_show_on_minimize": {
         "title": "Afișare automată la minimizare",
-        "description": "Afișează automat suprapunerea atunci când Lane este minimizată."
+        "description": "Afișează automat suprapunerea atunci când Oryva este minimizată."
       },
       "always_on_top": {
         "title": "Mereu pe deasupra",
@@ -927,7 +940,7 @@
         "song": "Titlul cântecului",
         "artist_song": "Artist - Cântec",
         "song_artist": "Cântec - Artist",
-        "app": "Lane (implicit)"
+        "app": "Oryva (implicit)"
       },
       "show_timeline": {
         "title": "Cronologie de redare",
@@ -947,11 +960,11 @@
       },
       "show_button": {
         "title": "Butonul „Ascultă pe bandă”.",
-        "description": "Adăugați un buton interactiv care leagă melodia de pe Lane."
+        "description": "Adăugați un buton interactiv care leagă melodia de pe Oryva."
       },
       "show_download_button": {
-        "title": "Butonul „Get Lane”.",
-        "description": "Adăugați un buton care invită persoane la serverul Lane Discord."
+        "title": "Butonul „Get Oryva”.",
+        "description": "Adăugați un buton care invită persoane la serverul Oryva Discord."
       },
       "status": {
         "connected": "Conectat la Discord ({user})",
@@ -1072,8 +1085,8 @@
       "usage_title": "Utilizarea depozitării",
       "saved_items_one": "{count} salvat",
       "saved_items_other": "{count} salvat",
-      "device_usage": "Lane utilizează în prezent {size} de stocare locală.",
-      "device_usage_raw": "Lane utilizează în prezent {size} de stocare locală.",
+      "device_usage": "Oryva utilizează în prezent {size} de stocare locală.",
+      "device_usage_raw": "Oryva utilizează în prezent {size} de stocare locală.",
       "audio_cache_limit": "Limită de dimensiune cache",
       "audio_cache_limit_desc": "Fișierele și media mai vechi sunt eliminate automat când sunt pline",
       "cache_limit": "Dimensiunea maximă a memoriei cache",
@@ -1089,7 +1102,7 @@
       "empty_storage": "Cache-ul este foarte curat!",
       "cloud_disclaimer": "Toate media, coperțile și melodiile rămân în cloud și vor fi re-descărcate fără probleme atunci când sunt redate.",
       "clearing_title": "Se golește memoria cache...",
-      "clearing_subtitle": "Vă rugăm să păstrați această fereastră deschisă în timp ce Lane vă curăță memoria cache.",
+      "clearing_subtitle": "Vă rugăm să păstrați această fereastră deschisă în timp ce Oryva vă curăță memoria cache.",
       "cleared_title": "Depozitare eliberată",
       "cleared_subtitle": "Cache-ul dvs. a fost curățat. Noile media vor fi transmise în flux și în cache automat.",
       "done_button": "Gata",
@@ -1157,7 +1170,7 @@
       "hue": "Hue",
       "saturation": "Saturație",
       "brightness": "Luminozitate",
-      "custom_color_description": "Alege o culoare. Lane îl înmoaie și adaptează restul paletei."
+      "custom_color_description": "Alege o culoare. Oryva îl înmoaie și adaptează restul paletei."
     },
     "branding": {
       "title": "Branding",
@@ -1195,7 +1208,7 @@
     },
     "profile": {
       "remove_avatar": "Eliminați avatarul",
-      "avatar_local": "Sincronizat cu contul tău Lane",
+      "avatar_local": "Sincronizat cu contul tău Oryva",
       "change_avatar": "Schimbați avatarul",
       "avatar_invalid": "Alegeți o imagine de până la 20 MB.",
       "crop_zoom": "Zoom",
@@ -1205,7 +1218,7 @@
       "title": "Profil",
       "signed_in_as": "Conectat ca",
       "not_signed_in": "Nu sunteți conectat în prezent la o sesiune recunoscută.",
-      "sign_in": "Conectați-vă la Lane",
+      "sign_in": "Conectați-vă la Oryva",
       "sign_out": "Deconectați-vă",
       "sign_out_confirm": "Sigur doriți să vă deconectați?",
       "edit_profile": "Editați profilul",
@@ -1216,7 +1229,7 @@
       "stat_active": "Activ",
       "no_bio": "Nicio biografie încă",
       "details_section": "Detalii profil",
-      "details_subtitle": "Personalizați-vă apariția publică pe Lane",
+      "details_subtitle": "Personalizați-vă apariția publică pe Oryva",
       "username_label": "Nume de utilizator",
       "username_hint": "3–30 de litere latine mici, cifre sau litere de subliniere.",
       "username_invalid": "Numele de utilizator trebuie să aibă 3-30 de litere mici, cifre sau litere de subliniere.",
@@ -1233,7 +1246,7 @@
       "saved_success": "Profil actualizat cu succes",
       "save_failed": "Nu s-a putut actualiza profilul",
       "privacy_section": "Confidențialitate și rețele sociale",
-      "privacy_subtitle": "Controlează-ți vizibilitatea și prezența socială pe Lane",
+      "privacy_subtitle": "Controlează-ți vizibilitatea și prezența socială pe Oryva",
       "public_profile": {
         "title": "Profil public",
         "description": "Permiteți altora să vă caute profilul și să vă vadă informațiile publice."
@@ -1309,7 +1322,7 @@
     "about": {
       "update_app": "Actualizați aplicația",
       "all_releases": "Toate versiunile",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "Canalul",
       "support": "Sprijin",
       "github": "GitHub",
@@ -1358,8 +1371,8 @@
     },
     "background": {
       "title": "Lucru de fundal",
-      "ok": "Lane rulează fără restricții ale bateriei: muzica și importurile continuă în fundal.",
-      "restricted": "Sistemul poate pune Lane în stare de somn în fundal: muzica se oprește între melodii și importurile se blochează. Permiteți lucrul în fundal fără restricții.",
+      "ok": "Oryva rulează fără restricții ale bateriei: muzica și importurile continuă în fundal.",
+      "restricted": "Sistemul poate pune Oryva în stare de somn în fundal: muzica se oprește între melodii și importurile se blochează. Permiteți lucrul în fundal fără restricții.",
       "allow": "Permite"
     },
     "youtube": {
@@ -1376,7 +1389,7 @@
       },
       "sync_library": {
         "title": "Biblioteca de sincronizare",
-        "description": "Afișați liste de redare din contul dvs. YouTube în bibliotecă de lângă listele de redare Liner."
+        "description": "Afișați liste de redare din contul dvs. YouTube în bibliotecă de lângă listele de redare Oryva."
       },
       "sign_out": "Deconectați-vă",
       "sign_in": "Conectați-vă",
@@ -1392,11 +1405,11 @@
       },
       "auto_show_on_minimize": {
         "title": "Deschide automat când este minimizat",
-        "description": "Afișați automat miniplayer-ul când Lane este minimizat în timpul redării."
+        "description": "Afișați automat miniplayer-ul când Oryva este minimizat în timpul redării."
       },
       "close_on_restore": {
         "title": "Ascundeți când fereastra principală este restaurată",
-        "description": "Ascundeți automat miniplayer-ul când fereastra principală Lane este restabilită."
+        "description": "Ascundeți automat miniplayer-ul când fereastra principală Oryva este restabilită."
       },
       "custom_background": {
         "title": "Utilizați tapetul dvs. personalizat",
@@ -1492,7 +1505,7 @@
   },
   "error_screen": {
     "title": "Ceva a mers prost",
-    "subtitle": "A apărut o eroare neașteptată în Lane. Puteți reîncărca aplicația sau puteți încerca din nou.",
+    "subtitle": "A apărut o eroare neașteptată în Oryva. Puteți reîncărca aplicația sau puteți încerca din nou.",
     "reload": "Reîncărcați aplicația",
     "try_again": "Încercați din nou",
     "go_home": "Mergi la pagina principală",
@@ -1519,15 +1532,15 @@
   },
   "connectivity": {
     "wall_title": "Conexiunea a eșuat",
-    "wall_subtitle": "Lane nu poate ajunge la serverele sale. Muzica și biblioteca dvs. sunt în siguranță.",
-    "wall_title_server": "Serverele lui Lane au probleme",
+    "wall_subtitle": "Oryva nu poate ajunge la serverele sale. Muzica și biblioteca dvs. sunt în siguranță.",
+    "wall_title_server": "Serverele lui Oryva au probleme",
     "wall_subtitle_server": "Conexiunea dvs. este bună, serverul a răspuns cu o eroare. Muzica și biblioteca dvs. sunt în siguranță, încercați din nou peste câteva minute.",
     "wall_title_vpn": "Au fost detectate restricții de rețea",
-    "wall_subtitle_vpn": "Dacă vă aflați în Rusia, activați un VPN și atingeți Reîncercați. Este posibil ca această rețea să blocheze Lane.",
+    "wall_subtitle_vpn": "Dacă vă aflați în Rusia, activați un VPN și atingeți Reîncercați. Este posibil ca această rețea să blocheze Oryva.",
     "steps_title": "Remedieri rapide care merită încercate",
     "step_net": "Verificați dacă Wi-Fi sau cablul este conectat și paginile se deschid într-un browser.",
     "step_vpn": "Întrerupeți filtrele VPN, proxy sau DNS pentru un minut - acestea blochează adesea aplicația.",
-    "step_firewall": "Permiteți Lane să treacă prin firewall și scuturi de rețea antivirus.",
+    "step_firewall": "Permiteți Oryva să treacă prin firewall și scuturi de rețea antivirus.",
     "step_router": "Reporniți routerul, apoi apăsați Reîncercați mai jos.",
     "retry": "Reîncercați",
     "retrying": "Se verifică…",
@@ -1557,17 +1570,17 @@
   },
   "updater": {
     "modal_title": "Nouă actualizare disponibilă",
-    "modal_desc": "O nouă versiune de Lane (v{version}) este gata de descărcat.",
+    "modal_desc": "O nouă versiune de Oryva (v{version}) este gata de descărcat.",
     "view_changelog": "Jurnalul modificărilor",
     "skip_button": "Sari peste",
     "update_button": "Actualizare",
     "downloading_title": "Se descarcă actualizarea...",
     "downloaded_title": "Actualizare descărcată",
-    "downloaded_desc": "Reporniți Lane pentru a instala versiunea {version}.",
+    "downloaded_desc": "Reporniți Oryva pentru a instala versiunea {version}.",
     "install_button": "Instalați",
-    "handoff_launch": "Pornește Lane",
+    "handoff_launch": "Pornește Oryva",
     "handoff_launching": "Pornire…",
-    "handoff_permission": "Permite instalarea din Lane, apoi apasă din nou pe Lansare.",
+    "handoff_permission": "Permite instalarea din Oryva, apoi apasă din nou pe Lansare.",
     "handoff_installer": "Confirmă actualizarea în programul de instalare al sistemului.",
     "error_title": "Actualizarea a eșuat"
   },
@@ -1597,7 +1610,7 @@
   },
   "connect": {
     "sync_theme_title": "Sincronizați tema pe toate dispozitivele",
-    "sync_theme_desc": "Modificările temei apar fără probleme pe dispozitivele Lane Connect conectate. Activarea sau dezactivarea sincronizării se aplică tuturor dispozitivelor. Liquid Glass folosește tema întunecată pe desktop.",
+    "sync_theme_desc": "Modificările temei apar fără probleme pe dispozitivele Oryva Connect conectate. Activarea sau dezactivarea sincronizării se aplică tuturor dispozitivelor. Liquid Glass folosește tema întunecată pe desktop.",
     "code_section": "Asociați după cod",
     "code_hint": "Dacă dispozitivele nu se găsesc singure: creați un cod pe unul și introduceți-l pe celălalt.",
     "use_account": "Folosiți contul în schimb",
@@ -1609,7 +1622,7 @@
     "tap_to_play": "Atinge pentru a reda aici",
     "playing_on": "Se redă pe {name}",
     "setup_hint": "Conectați-vă la același cont pe celelalte dispozitive",
-    "no_devices": "Niciun alt dispozitiv online. Deschideți Lane pe alt dispozitiv conectat la acest cont.",
+    "no_devices": "Niciun alt dispozitiv online. Deschideți Oryva pe alt dispozitiv conectat la acest cont.",
     "offline": "Se conectează...",
     "code_title": "Cod de împerechere",
     "code_desc": "Utilizați același cod pe toate dispozitivele dvs. Oricine are codul vă poate controla redarea, așa că păstrați-l pentru dvs.",

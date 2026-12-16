@@ -1,16 +1,16 @@
 {
   "name": "lane",
-  "version": "1.8.20",
-  "androidVersionCode": 10820,
+  "version": "1.8.21",
+  "androidVersionCode": 10821,
   "type": "module",
   "private": true,
-  "description": "Lane Music Player",
-  "homepage": "https://github.com/LaneMusicApp/lanes-app",
+  "description": "Oryva Music Player",
+  "homepage": "https://github.com/OryvaMusicApp/oryva-app",
   "author": {
     "name": "therikky-lk",
     "email": "191606503+therikky-lk@users.noreply.github.com"
   },
-  "desktopName": "Lane",
+  "desktopName": "Oryva",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
@@ -34,9 +34,9 @@
   },
   "build": {
     "appId": "com.therikky.lane",
-    "productName": "Lane",
+    "productName": "Oryva",
     "executableName": "lane",
-    "artifactName": "Lane-${version}-${arch}.${ext}",
+    "artifactName": "Oryva-${version}-${arch}.${ext}",
     "toolsets": {
       "appimage": "1.0.3"
     },
@@ -45,8 +45,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "LaneMusicApp",
-        "repo": "lanes-app",
+        "owner": "OryvaMusicApp",
+        "repo": "oryva-app",
         "releaseType": "release"
       }
     ],
@@ -55,7 +55,7 @@
     },
     "protocols": [
       {
-        "name": "Lane",
+        "name": "Oryva",
         "schemes": [
           "lane",
           "liner"
@@ -98,11 +98,11 @@
         }
       ],
       "category": "AudioVideo;Audio;Player;",
-      "synopsis": "Lane — music player"
+      "synopsis": "Oryva — music player"
     },
     "deb": {
       "packageName": "lane",
-      "artifactName": "lane_${version}_amd64.deb",
+      "artifactName": "oryva_${version}_amd64.deb",
       "depends": [
         "libgtk-3-0",
         "libnotify4",
@@ -116,10 +116,10 @@
       ]
     },
     "appImage": {
-      "artifactName": "Lane-${version}-${arch}.AppImage"
+      "artifactName": "Oryva-${version}-${arch}.AppImage"
     },
     "win": {
-      "artifactName": "Lane-${version}-${arch}-win.${ext}",
+      "artifactName": "Oryva-${version}-${arch}-win.${ext}",
       "executableName": "Lane",
       "icon": "build/icon.ico",
       "target": [
@@ -144,12 +144,12 @@
       ]
     },
     "nsis": {
-      "artifactName": "Lane-Setup-${version}.${ext}",
+      "artifactName": "Oryva-Setup-${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Lane",
-      "uninstallDisplayName": "Lane"
+      "shortcutName": "Oryva",
+      "uninstallDisplayName": "Oryva"
     },
     "mac": {
       "icon": "build/icon.png",
@@ -181,7 +181,7 @@
     ],
     "rpm": {
       "packageName": "lane",
-      "artifactName": "lane-${version}.x86_64.rpm",
+      "artifactName": "oryva-${version}.x86_64.rpm",
       "fpm": [
         "--rpm-rpmbuild-define=_build_id_links none",
         "--replaces=liner",
@@ -189,7 +189,7 @@
       ]
     },
     "portable": {
-      "artifactName": "Lane-${version}-portable.${ext}"
+      "artifactName": "Oryva-${version}-portable.${ext}"
     }
   },
   "dependencies": {

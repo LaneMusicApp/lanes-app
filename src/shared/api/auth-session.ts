@@ -3,6 +3,7 @@ import type { AuthTokens, AuthUser } from "../contracts";
 import { syncServerTime } from "./serverTime";
 import { signApiRequest } from "./requestSigner";
 import { isConnectionLoss, retryAfterMs } from "../utils/networkRetry";
+import { RefreshAmbiguity } from "../utils/refreshAmbiguity";
 import { waitForPendingWrites } from "./pendingWrites";
 
 export type { AuthTokens, AuthUser };
@@ -20,6 +21,7 @@ let loadedFromMain = false;
 let unsubscribeMain: (() => void) | null = null;
 let refreshNotBefore = 0;
 let refreshCooldownOwner: string | undefined;
+const refreshAmbiguity = new RefreshAmbiguity();
 let refreshPromise: Promise<AuthTokens | null> | null = null;
 
 function mainBridge(): MainAuthBridge | null {
@@ -52,6 +54,7 @@ function emit() {
 function adopt(next: AuthTokens | null): void {
   const changed =
     session?.refreshToken !== next?.refreshToken || session?.accessToken !== next?.accessToken;
+  refreshAmbiguity.resetIfChanged(next?.refreshToken);
   session = next;
   if (changed) emit();
 }
@@ -102,6 +105,7 @@ if (typeof window !== "undefined") {
 }
 
 export function setAuthSession(next: AuthTokens | null): void {
+  refreshAmbiguity.resetIfChanged(next?.refreshToken);
   if (next?.refreshToken !== refreshCooldownOwner) {
     refreshCooldownOwner = undefined;
     refreshNotBefore = 0;
@@ -235,7 +239,6 @@ async function refreshInMain(bridge: MainAuthBridge, current: AuthTokens): Promi
 
 async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
   let reason = "";
-  let ambiguous = false;
   for (let attempt = 0; attempt < REFRESH_ATTEMPTS; attempt++) {
     if (getAuthSession()?.refreshToken !== current.refreshToken) return getAuthSession();
     let response: Response;
@@ -246,6 +249,9 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
         current.authBackend,
       );
     } catch (error) {
+      if (getAuthSession()?.refreshToken !== current.refreshToken) return getAuthSession();
+      // A transport failure can happen after the server commits the rotation.
+      refreshAmbiguity.mark(current.refreshToken);
       if (!isConnectionLoss(error)) throw error;
       if (attempt + 1 >= REFRESH_ATTEMPTS) {
         refreshCooldownOwner = current.refreshToken;
@@ -254,7 +260,6 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
       }
       // A lost response may have rotated the token on the server. Re-sign the
       // retry, and keep the session if the retry reports an already-used token.
-      ambiguous = true;
       await new Promise<void>(resolve => setTimeout(resolve, 300));
       continue;
     }
@@ -269,14 +274,26 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
     }
 
     if (response.ok) {
-      const next = (await response.json()) as AuthTokens;
+      let next: AuthTokens;
+      try { next = (await response.json()) as AuthTokens; }
+      catch {
+        refreshAmbiguity.mark(current.refreshToken);
+        return null;
+      }
+      if (!next?.accessToken) {
+        refreshAmbiguity.mark(current.refreshToken);
+        return null;
+      }
       const merged: AuthTokens = {
         ...current,
         ...next,
         user: next.user || current.user,
       };
       if (getAuthSession()?.refreshToken !== current.refreshToken) return getAuthSession();
-      if (!next.accessToken || !merged.refreshToken) return null;
+      if (!merged.refreshToken) {
+        refreshAmbiguity.mark(current.refreshToken);
+        return null;
+      }
       setAuthSession(merged);
       return merged;
     }
@@ -292,9 +309,10 @@ async function refreshHere(current: AuthTokens): Promise<AuthTokens | null> {
     const code = await rejectionCode(response);
     reason = [String(response.status), code].filter(Boolean).join(" ");
     if (DEAD_REFRESH_CODES.has(code)) {
-      if (ambiguous) {
+      const remaining = refreshAmbiguity.remaining(current.refreshToken);
+      if (remaining > 0) {
         refreshCooldownOwner = current.refreshToken;
-        refreshNotBefore = Date.now() + 30_000;
+        refreshNotBefore = Date.now() + Math.min(10_000, remaining);
         return null;
       }
       console.warn(`[Auth] signed out: refresh token rejected (${reason})`);

@@ -75,3 +75,25 @@ it("migrates a plaintext session and keeps it usable in memory without a keyring
     expect(new AuthSessionStore(file, cipher, deps).get()).toEqual(session);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+it("keeps a rotated-but-lost session across separate refresh calls, then recovers", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "oryva-auth-test-"));
+  vi.useFakeTimers();
+  try {
+    const fetch = vi.fn()
+      .mockRejectedValueOnce(new TypeError("ERR_CONNECTION_RESET"))
+      .mockResolvedValueOnce(Response.json({ code: "INVALID_REFRESH_TOKEN" }, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ code: "INVALID_REFRESH_TOKEN" }, { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ accessToken: "new", refreshToken: "next" }));
+    const store = new AuthSessionStore(join(dir, "session.json"),
+      { available: () => false, encrypt: Buffer.from, decrypt: b => b.toString() }, { fetch, syncClock: vi.fn() });
+    store.set({ accessToken: "a", refreshToken: "r" });
+    const first = store.refresh("https://lane-app.site");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await first).toMatchObject({ outcome: "transient" });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(await store.refresh("https://lane-app.site")).toMatchObject({ outcome: "transient", session: { refreshToken: "r" } });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(await store.refresh("https://lane-app.site")).toMatchObject({ outcome: "refreshed", session: { refreshToken: "next" } });
+  } finally { vi.useRealTimers(); rmSync(dir, { recursive: true, force: true }); }
+});

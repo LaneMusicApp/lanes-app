@@ -104,7 +104,7 @@ export default function PublicProfilePage() {
     if (!profile || !targetOwner || sharing) return;
     setSharing(true);
     try {
-      const title = profile.displayName || profile.username || "Lane";
+      const title = profile.displayName || profile.username || "Oryva";
       const result = share?.id === id && !username && !commentTrack
         ? await shareProfileLink(id, title)
         : await shareEntity("profile", targetOwner, { title });
@@ -181,7 +181,7 @@ export default function PublicProfilePage() {
                <UserAvatar user={{ avatarUrl: profile.avatarUrl, displayName: profile.displayName, username: profile.username }} size={96} className="lane-profile-avatar" />
                <button type="button" className="lane-profile-share-avatar" disabled={sharing} onClick={() => void shareProfile()} aria-label={t("common.share")}><Share2Line size={17} /></button>
              </div>
-             <div><h2>{profile.displayName || profile.username || "Lane"}</h2>{profile.username && <p>@{profile.username}</p>}</div>
+             <div><h2>{profile.displayName || profile.username || "Oryva"}</h2>{profile.username && <p>@{profile.username}</p>}</div>
            </div>
           {profile.bio && <div className="lane-profile-bio has-bio"><ProfileBio key={targetOwner} bio={profile.bio} initialPreviews={share?.bioPreviews} /></div>}
            <ProfileStats followersCount={social?.followersCount ?? profile.followersCount}

@@ -242,7 +242,7 @@ function appendRendererLog(line: string): void {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    title: "Lane",
+    title: "Oryva",
     icon: path.join(process.env.VITE_PUBLIC!, "icon.png"),
     width: DEFAULT_WINDOW_WIDTH,
     height: DEFAULT_WINDOW_HEIGHT,
@@ -431,7 +431,7 @@ let lanePurgedInjectedIcons = false;
 
 // The name media controls show (MPRIS on Linux, the Windows media flyout) and
 // the window class: never the npm package name.
-app.setName(SECURITY_TEST ? "Lane Security Test" : "Lane");
+app.setName(SECURITY_TEST ? "Oryva Security Test" : "Oryva");
 if (process.platform === "win32") {
   app.setAppUserModelId(SECURITY_TEST ? "com.therikky.lane.securitytest" : "com.therikky.lane");
 }
@@ -445,15 +445,16 @@ if (SECURITY_TEST) {
 } else {
   const legacyProfile = path.join(app.getPath("appData"), "Liner");
   const laneProfile = path.join(app.getPath("appData"), "Lane");
-  if (!fs.existsSync(laneProfile) && fs.existsSync(legacyProfile)) {
-    app.setPath("userData", legacyProfile);
-  }
+  // Keep the existing profile and OS credential namespace during the rebrand.
+  const profile = !fs.existsSync(laneProfile) && fs.existsSync(legacyProfile) ? legacyProfile : laneProfile;
+  fs.mkdirSync(profile, { recursive: true });
+  app.setPath("userData", profile);
 }
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   console.warn(
-    "\n\x1b[33m[Lane]\x1b[0m Another instance of Lane is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Lane application first.\n"
+    "\n\x1b[33m[Lane]\x1b[0m Another instance of Oryva is already running in the background. Exiting development instance.\nTo run in development mode, please close the running Oryva application first.\n"
   );
   app.quit();
 } else {

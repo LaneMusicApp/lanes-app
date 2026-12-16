@@ -8,8 +8,8 @@ import Button from "@/shared/ui/Button";
 import { batteryOptimizationStatus, requestBatteryExemption } from "@/shared/platform/keepAwake";
 
 /**
- * Android: battery optimization freezes Lane in the background on many phones
- * (playback stops between tracks, imports stall). Shows whether Lane is
+ * Android: battery optimization freezes Oryva in the background on many phones
+ * (playback stops between tracks, imports stall). Shows whether Oryva is
  * exempt and asks the system to exempt it.
  */
 function BackgroundWorkRow({ searchQuery }: { searchQuery?: string }) {
@@ -34,8 +34,8 @@ function BackgroundWorkRow({ searchQuery }: { searchQuery?: string }) {
       title={tr("settings.background.title", "Background work")}
       description={
         status.ignoring
-          ? tr("settings.background.ok", "Lane runs without battery restrictions: music and imports keep going in the background.")
-          : tr("settings.background.restricted", "The system may put Lane to sleep in the background: music stops between tracks and imports stall. Allow unrestricted background work.")
+          ? tr("settings.background.ok", "Oryva runs without battery restrictions: music and imports keep going in the background.")
+          : tr("settings.background.restricted", "The system may put Oryva to sleep in the background: music stops between tracks and imports stall. Allow unrestricted background work.")
       }
       titleKey="settings.background.title"
       descKey="settings.background.restricted"

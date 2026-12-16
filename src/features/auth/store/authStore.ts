@@ -208,7 +208,7 @@ export function authErrorMessage(error: unknown): string {
     return "Username must be 3-30 lowercase characters (a-z, 0-9, _).";
   if (error.code === "CLOUDFLARE_BLOCKED") {
     const ray = error.cloudflareRayId ? ` Cloudflare Ray ID: ${error.cloudflareRayId}.` : "";
-    return `Cloudflare rejected the Lane API request (HTTP 403). This is not an incorrect-password response.${ray} Copy the error log and send it to Lane support.`;
+    return `Cloudflare rejected the Oryva API request (HTTP 403). This is not an incorrect-password response.${ray} Copy the error log and send it to Oryva support.`;
   }
   // unknown api errors stay generic, never surface raw bodies
   return "Something went wrong. Please try again.";

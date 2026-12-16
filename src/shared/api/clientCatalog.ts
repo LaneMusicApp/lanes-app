@@ -1,6 +1,7 @@
+import { withDeadline } from "@/shared/utils/deadline";
 import { innertubeCatalog } from "@/shared/media/innertube";
 import { loadAlbumWithFallback } from "./albumFallback";
-import { loadArtistWithFallback } from "./artistFallback";
+import { loadArtistWithFallback, mergeArtistDetails } from "./artistFallback";
 import { isSoundCloudCatalogId, isSoundCloudUrl, resolveSoundCloudUrl, soundcloudCatalog } from "@/shared/media/soundcloud";
 import { audiusCatalog, isAudiusId } from "@/shared/media/audius";
 import { isAbortError } from "@/shared/utils/abort";
@@ -130,9 +131,28 @@ export const clientCatalog = {
   getArtist(id: string, server: () => Promise<ArtistDetails>, onPreview?: (artist: ArtistDetails) => void): Promise<ArtistDetails> {
     if (isSoundCloudCatalogId(id)) return soundcloudCatalog.getArtist(id);
     if (isAppleArtistId(id)) return getAppleCatalogArtist(id);
-    return loadArtistWithFallback(() => innertubeCatalog.getArtist(id, undefined, onPreview), async () => {
+    let clientPreview: ArtistDetails | undefined;
+    let fallbackPreview: ArtistDetails | undefined;
+    const publishClient = (artist: ArtistDetails) => {
+      clientPreview = artist;
+      onPreview?.(fallbackPreview ? mergeArtistDetails(artist, fallbackPreview) : artist);
+    };
+    return loadArtistWithFallback(async () => {
+      try {
+        return await withDeadline(25_000, undefined, signal => innertubeCatalog.getArtist(id, signal, artist => {
+          if (!signal.aborted) publishClient(artist);
+        }));
+      } catch (error) {
+        if (clientPreview && !isAbortError(error)) return clientPreview;
+        throw error;
+      }
+    }, async () => {
       const artist = await server();
       return { ...artist, tracks: artist.tracks.filter(track => !isVideoTrack(track)) };
+    }, 4000, artist => {
+      if (artist.id !== id) return;
+      fallbackPreview = artist;
+      onPreview?.(clientPreview ? mergeArtistDetails(clientPreview, artist) : artist);
     });
   },
 

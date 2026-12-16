@@ -32,6 +32,13 @@ describe("connectivity diagnostics", () => {
     expect(getDiagnosticEndpoints().api).toBe(getNewAccountApiBaseUrl());
   });
 
+  it("does not report a visible HTTP error from a cover or control host as healthy", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => new Response(null, { status: init?.method === "HEAD" ? 503 : 200 })));
+    const result = await runAllChecks();
+    expect(result.checks.find(c => c.id === "covers")).toMatchObject({ status: "fail", detail: "HTTP 503" });
+    expect(result.checks.filter(c => c.id === "control").every(c => c.status === "fail")).toBe(true);
+  });
+
   it("does not count the same host twice as evidence of network filtering", () => {
     expect(isLikelyNetworkRestriction([
       { id: "device", status: "ok" },

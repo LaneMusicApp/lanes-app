@@ -53,7 +53,7 @@ export default function UpdateToastBridge() {
         id: TOAST_ID,
         description:
           t("updater.downloaded_desc", { version: updateInfo?.version || "" }) ||
-          "Restart Lane to complete installation.",
+          "Restart Oryva to complete installation.",
         duration: 999999,
         action: {
           label: t("updater.install_button") || "Install",

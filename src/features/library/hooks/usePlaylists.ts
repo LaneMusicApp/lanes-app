@@ -1,3 +1,4 @@
+import { forgetPlaylistWriteReceipt, mergePlaylistWriteReceipts } from "../services/playlistWriteReceipts";
 import { getPlaylistCover, migratePlaylistCover, rememberServerCover } from "../services/playlistCovers";
 import { canSyncCoverMarker, readCoverMarker, readLocalEntries, withCoverMarker, withLocalEntries } from "../services/playlistCoverMarker";
 import { buildLocalPlaylistEntry, localEntrySnapshot, localEntryToTrack } from "@/features/local/localPlaylistTracks";
@@ -61,16 +62,17 @@ function extractCovers(items: ApiUserPlaylistItem[]): string[] {
     .slice(0, 4);
 }
 
-async function loadPlaylistPreview(id: string) {
+async function loadPlaylistPreview(id: string, owner: string | null) {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([
+    const response = await Promise.race([
       api.getUserPlaylist(id, { signal: controller.signal }),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => { controller.abort(); reject(new Error("Playlist preview timed out")); }, 5000);
       }),
     ]);
+    return mergePlaylistWriteReceipts(owner, id, response);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
@@ -129,6 +131,7 @@ export function notifyLibraryChanged(scope?: "likes") {
 
 // optimistically drop playlist from store so ui reacts instantly without waiting on network
 export function evictPlaylistFromCache(id: string) {
+  forgetPlaylistWriteReceipt(playlistLibraryOwner(), id);
   confirmedImports.delete(id);
   const playlists = cache.playlists.filter((p) => p.id !== id);
   cache = {
@@ -218,7 +221,7 @@ function load(force = false): Promise<void> {
 
         let detail: { items: ApiUserPlaylistItem[] };
         try {
-          detail = await loadPlaylistPreview(playlist.id);
+          detail = await loadPlaylistPreview(playlist.id, owner);
         } catch {
           // Keep the playlist visible if one detail/cover request fails.
           return {
@@ -419,9 +422,33 @@ function playlistDetailCacheKey(id: string) {
   return `playlist:detail:${id}`;
 }
 
+export function publishVerifiedPlaylist(response: UserPlaylistResponse, owner: string | null) {
+  if (!owner || owner !== playlistLibraryOwner() || isPlaylistRemoved(response.playlist.id, owner)) return;
+  const { playlist, items } = response;
+  const covers = extractCovers(items);
+  const cover = getPlaylistCover(playlist.id, playlist.description);
+  const ids = new Set(items.map(item => item.track.id));
+  const local = readLocalEntries(playlist.description).filter(entry => !ids.has(entry.id)).map(localEntryToTrack);
+  const detail: LibraryPlaylistDetail = {
+    ...playlist, trackCount: items.length + local.length, coverUrl: cover ?? covers[0] ?? "",
+    coverUrls: cover ? [cover] : covers, tracks: [...items.map(toTrack), ...local],
+  };
+  queryCache.set(playlistDetailCacheKey(playlist.id), detail);
+  const coverCache = readCoverCache();
+  coverCache[playlist.id] = { coverUrls: covers, trackCount: items.length, updatedAt: playlist.updatedAt };
+  writeCoverCache(coverCache);
+  if (listOwner === owner && cache.playlists.some(item => item.id === playlist.id)) {
+    cache = { ...cache, playlists: cache.playlists.map(item => item.id === playlist.id
+      ? { ...item, ...playlist, trackCount: detail.trackCount, coverUrl: detail.coverUrl, coverUrls: detail.coverUrls }
+      : item) };
+    emit();
+  }
+}
+
 const PLAYLIST_ITEM_REMOVED = "library:playlist-item-removed";
 
 export function applyPlaylistItemRemoval(playlistId: string, itemId: string) {
+  forgetPlaylistWriteReceipt(playlistLibraryOwner(), playlistId, itemId);
   const key = playlistDetailCacheKey(playlistId);
   const detail = queryCache.get<LibraryPlaylistDetail>(key);
   if (!detail) return;
@@ -458,16 +485,18 @@ export function usePlaylist(id: string | null) {
     let requestRevision = 0;
     const fetchDetail = async (isBackground = false) => {
       const revision = ++requestRevision;
+      const owner = playlistLibraryOwner();
       if (!isBackground && !queryCache.get(cacheKey)) setIsLoading(true);
       const requestStartedAt = performance.now();
       let apiMs = 0;
       try {
         const apiStartedAt = performance.now();
         let response = await api.getUserPlaylist(id);
-        if (!active || revision !== requestRevision || isPlaylistRemoved(id)) return;
+        if (!active || revision !== requestRevision || owner !== playlistLibraryOwner() || isPlaylistRemoved(id)) return;
         response = await migrateLocalPlaylistEntries(id, response);
+        response = mergePlaylistWriteReceipts(owner, id, response);
         apiMs = Math.round(performance.now() - apiStartedAt);
-        if (!active || revision !== requestRevision || isPlaylistRemoved(id)) return;
+        if (!active || revision !== requestRevision || owner !== playlistLibraryOwner() || isPlaylistRemoved(id)) return;
 
         const covers = extractCovers(response.items);
         const syncedCover = readCoverMarker(response.playlist.description);

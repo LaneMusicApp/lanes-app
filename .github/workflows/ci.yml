@@ -1,4 +1,4 @@
-# Type-check, packaging/theme regression checks and translations.
+# Type-check, full regression suite, packaging and translations.
 name: CI
 
 on:
@@ -25,9 +25,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc -b
       - run: pnpm test:packaging
-      - name: Security and session regression tests
-        run: pnpm exec vitest run electron/auth-session-store.test.ts electron/bundle-archive.test.ts electron/ipc-guard.test.ts electron/cors.test.ts
-      - name: Verify system theme and saved preferences
-        run: pnpm exec vitest run src/app/systemTheme.test.tsx src/app/themeStartup.test.ts src/shared/theme/themePreferences.test.ts
+      - name: Run complete client regression suite
+        run: pnpm test
+      - name: Verify server client-policy contract
+        run: node --test sharing/client-policy.test.mjs
       - name: Check translations
         run: node scripts/check-locales.mjs

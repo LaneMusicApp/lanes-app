@@ -61,8 +61,9 @@ interface ModalState {
   addToPlaylistOpen: boolean;
   addToPlaylistTrack: TrackDetail | null;
   addToPlaylistSelection: ApiTrackBase[];
+  addToPlaylistSelectionDone: (() => void) | null;
   openAddToPlaylist: (track: TrackDetail) => void;
-  openAddSelectionToPlaylist: (tracks: ApiTrackBase[]) => void;
+  openAddSelectionToPlaylist: (tracks: ApiTrackBase[], onDone?: () => void) => void;
   closeAddToPlaylist: () => void;
 
   downloadTrack: Track | null;
@@ -74,7 +75,8 @@ interface ModalState {
   createPlaylistInitialUrl: string;
   createPlaylistPendingTrack: TrackDetail | null;
   createPlaylistPendingSelection: ApiTrackBase[];
-  openCreatePlaylist: (initialUrl?: string, pendingTrack?: TrackDetail | null, selection?: ApiTrackBase[]) => void;
+  createPlaylistSelectionDone: (() => void) | null;
+  openCreatePlaylist: (initialUrl?: string, pendingTrack?: TrackDetail | null, selection?: ApiTrackBase[], onDone?: () => void) => void;
   closeCreatePlaylist: () => void;
 
   // Remove from library
@@ -127,12 +129,13 @@ export const useModalStore = create<ModalState>((set) => ({
   addToPlaylistOpen: false,
   addToPlaylistTrack: null,
   addToPlaylistSelection: [],
+  addToPlaylistSelectionDone: null,
   openAddToPlaylist: (track) =>
-    set({ addToPlaylistOpen: true, addToPlaylistTrack: track, addToPlaylistSelection: [] }),
-  openAddSelectionToPlaylist: (tracks) =>
-    set({ addToPlaylistOpen: tracks.length > 0, addToPlaylistTrack: null, addToPlaylistSelection: tracks }),
+    set({ addToPlaylistOpen: true, addToPlaylistTrack: track, addToPlaylistSelection: [], addToPlaylistSelectionDone: null }),
+  openAddSelectionToPlaylist: (tracks, onDone) =>
+    set({ addToPlaylistOpen: tracks.length > 0, addToPlaylistTrack: null, addToPlaylistSelection: tracks, addToPlaylistSelectionDone: onDone ?? null }),
   closeAddToPlaylist: () =>
-    set({ addToPlaylistOpen: false, addToPlaylistTrack: null, addToPlaylistSelection: [] }),
+    set({ addToPlaylistOpen: false, addToPlaylistTrack: null, addToPlaylistSelection: [], addToPlaylistSelectionDone: null }),
 
   downloadTrack: null,
   openDownloadTrack: (track) => set({ downloadTrack: track }),
@@ -142,19 +145,21 @@ export const useModalStore = create<ModalState>((set) => ({
   createPlaylistInitialUrl: "",
   createPlaylistPendingTrack: null,
   createPlaylistPendingSelection: [],
-  openCreatePlaylist: (initialUrl = "", pendingTrack = null, selection = []) =>
+  createPlaylistSelectionDone: null,
+  openCreatePlaylist: (initialUrl = "", pendingTrack = null, selection = [], onDone) =>
     set({
       createPlaylistOpen: true,
       createPlaylistInitialUrl: initialUrl,
       createPlaylistPendingTrack: pendingTrack,
       createPlaylistPendingSelection: selection,
+      createPlaylistSelectionDone: onDone ?? null,
     }),
   closeCreatePlaylist: () =>
     set({
       createPlaylistOpen: false,
       createPlaylistInitialUrl: "",
       createPlaylistPendingTrack: null,
-      createPlaylistPendingSelection: [],
+      createPlaylistPendingSelection: [], createPlaylistSelectionDone: null,
     }),
 
   removeFromLibraryOpen: false,

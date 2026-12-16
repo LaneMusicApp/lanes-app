@@ -156,7 +156,7 @@ function Sidebar({ searchOpen, onSearchToggle, isEdgeToEdge = false, expanded, o
                 className="theme-logo size-[34px] min-w-[34px] shrink-0"
                 draggable={false}
               />
-               <span aria-hidden="true" className="lane-sidebar-caption min-w-0 truncate text-[14px] font-semibold">Lane</span>
+               <span aria-hidden="true" className="lane-sidebar-caption min-w-0 truncate text-[14px] font-semibold">Oryva</span>
                <span className="lane-sidebar-caption ml-auto shrink-0" aria-hidden="true"><LuChevronLeft size={13} className="opacity-60" /></span>
                {!expanded && <LuChevronRight size={11} aria-hidden className="absolute -right-[8px] opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60" />}
             </button>

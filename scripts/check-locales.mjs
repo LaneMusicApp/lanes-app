@@ -28,8 +28,9 @@ const invariantText = new Set([
   "settings.about.tech_react",
 ]);
 const placeholders = value => [...value.matchAll(/\{([^{}]+)\}/g)].map(match => match[1]).sort().join(",");
-const laneBrandKeys = [
+const oryvaBrandKeys = [
   "common.app.name",
+  "login.auth_title_register",
   "settings.about.liner",
   "settings.discord.status_display.app",
   "settings.shortcuts.main_app_desc",
@@ -43,12 +44,13 @@ for (const [locale, dictionary] of Object.entries(dictionaries)) {
       errors.push(`${locale}: untranslated English text for ${key}`);
     }
   }
-  for (const key of laneBrandKeys) {
-    if (!/\bLane\b/.test(dictionary[key] ?? "")) errors.push(`${locale}: keep the Lane name in ${key}`);
+  for (const key of oryvaBrandKeys) {
+    if (!/\bOryva/.test(dictionary[key] ?? "")) errors.push(`${locale}: keep the Oryva name in ${key}`);
   }
   // Plural forms specific to a locale must retain their count parameter too.
   for (const [key, value] of Object.entries(dictionary)) {
     if (typeof value !== "string" || !value.trim()) errors.push(`${locale}: invalid ${key}`);
+    if (key !== "settings.about.license_notice" && /\b(?:Lane|Liner)/.test(value)) errors.push(`${locale}: legacy brand in ${key}`);
     if (/_(?:zero|one|two|few|many|other|plural)$/.test(key) && value.includes("{count}") === false && dictionaries.en[key]?.includes("{count}")) errors.push(`${locale}: missing count in ${key}`);
   }
 }

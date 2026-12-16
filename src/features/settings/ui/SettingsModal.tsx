@@ -171,7 +171,7 @@ export default function SettingsModal({ page = false }: { page?: boolean }) {
   const tabLabels: Record<TabId, string> = {
     Profile: t("settings.profile.title"),
     Playback: t("settings.tabs.playback"),
-    Connect: "Lane Connect",
+    Connect: "Oryva Connect",
     Shortcuts: t("settings.tabs.shortcuts") || "Shortcuts",
     Overlay: t("settings.tabs.overlay") || "Overlay",
     Discord: t("settings.tabs.discord") || "Discord RPC",

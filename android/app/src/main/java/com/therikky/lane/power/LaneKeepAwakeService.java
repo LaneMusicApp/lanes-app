@@ -21,7 +21,7 @@ import com.therikky.lane.MainActivity;
 import com.therikky.lane.R;
 
 /**
- * Keeps Lane running while a long job (importing liked songs) works with the
+ * Keeps Oryva running while a long job (importing liked songs) works with the
  * screen off or the app in the background: a foreground service with a
  * progress notification, a CPU wake lock and a Wi-Fi lock. Without it Android
  * freezes the page (and its network) as soon as nothing is playing.
@@ -44,7 +44,7 @@ public class LaneKeepAwakeService extends Service {
     private PowerManager.WakeLock wakeLock;
     private boolean foreground = false;
     private WifiManager.WifiLock wifiLock;
-    private String title = "Lane";
+    private String title = "Oryva";
     private String text = "";
     private int progress = 0;
     private int max = 0;

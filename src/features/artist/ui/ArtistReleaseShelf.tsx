@@ -5,10 +5,12 @@ import { useIsMobile } from "@/shared/hooks/useIsMobile";
 import { useSectionScrollRestore } from "@/shared/hooks/useSectionScrollRestore";
 import SectionExpandButton from "@/shared/ui/SectionExpandButton";
 
-export default function ArtistReleaseShelf<T extends { id: string }>({ label, items, renderCard }: {
+export default function ArtistReleaseShelf<T extends { id: string }>({ label, items, renderCard, headingAction, beforeCards }: {
   label: string;
   items: T[];
   renderCard: (item: T) => ReactNode;
+  headingAction?: ReactNode;
+  beforeCards?: ReactNode;
 }) {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -50,7 +52,9 @@ export default function ArtistReleaseShelf<T extends { id: string }>({ label, it
           {label}
           <span className="ml-[8px] text-[14px] font-[400] text-text-tertiary tabular-nums">{items.length}</span>
         </h2>
+        {headingAction}
       </div>
+      {beforeCards}
       <div ref={gridRef} className={grid}>{cards(items.slice(0, visibleCount))}</div>
       <div id={moreId}>
         <AnimatePresence initial={false}>

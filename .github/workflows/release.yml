@@ -1,4 +1,4 @@
-# Builds Lane for Linux, Windows, macOS (Intel / Apple Silicon), Android and iOS
+# Builds Oryva for Linux, Windows, macOS (Intel / Apple Silicon), Android and iOS
 # and publishes all packages as one GitHub
 # Release with the tag `releases` ("Release Version X.Y.Z").
 #
@@ -20,7 +20,7 @@ on:
       draft_only:
         description: Build and verify all packages without replacing the stable release
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
@@ -34,7 +34,7 @@ env:
 
 jobs:
   prepare:
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/release/1.8.21-draft' && github.event_name == 'workflow_dispatch' && inputs.draft_only)
     name: Prepare draft release
     runs-on: ubuntu-latest
     steps:
@@ -77,21 +77,26 @@ jobs:
         run: |
           test -f release/latest-linux.yml
           VERSION=$(node -p "require('./package.json').version")
-          IMAGE="release/Lane-$VERSION-x86_64.AppImage"
+          IMAGE="release/Oryva-$VERSION-x86_64.AppImage"
           test -s "$IMAGE.zsync"
-          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|therikky-lk|lanes-app|latest|Lane-*-x86_64.AppImage.zsync'
+          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|OryvaMusicApp|oryva-app|latest|Oryva-*-x86_64.AppImage.zsync'
           # Extracting needs no FUSE and does not launch Electron.
           IMAGE=$(realpath "$IMAGE")
           mkdir "$RUNNER_TEMP/lane-appimage-check"
           cd "$RUNNER_TEMP/lane-appimage-check"
           "$IMAGE" --appimage-extract > /dev/null
-          desktop-file-validate squashfs-root/Lane.desktop
-          grep -qx 'Name=Lane' squashfs-root/Lane.desktop
-          grep -qx 'Categories=AudioVideo;Audio;Player;' squashfs-root/Lane.desktop
+          desktop-file-validate squashfs-root/Oryva.desktop
+          grep -qx 'Name=Oryva' squashfs-root/Oryva.desktop
+          grep -qx 'Categories=AudioVideo;Audio;Player;' squashfs-root/Oryva.desktop
       - name: Checksums
         run: |
-          cp release/*.AppImage release/Lane-latest.AppImage
-          cp release/*.deb release/lane-latest_amd64.deb
+          VERSION=$(node -p "require('./package.json').version")
+          cp "release/Oryva-$VERSION-x86_64.AppImage" release/Oryva-latest.AppImage
+          cp "release/oryva_${VERSION}_amd64.deb" release/oryva-latest_amd64.deb
+          # Legacy aliases keep old website links and existing AppImageUpdate clients working.
+          cp release/Oryva-latest.AppImage release/Lane-latest.AppImage
+          cp release/oryva-latest_amd64.deb release/lane-latest_amd64.deb
+          cp "release/Oryva-$VERSION-x86_64.AppImage.zsync" "release/Lane-$VERSION-x86_64.AppImage.zsync"
           cd release && sha256sum *.AppImage *.zsync *.deb *.rpm *.tar.gz > SHA256SUMS-linux.txt
       - name: Upload to the draft release
         env:
@@ -125,8 +130,10 @@ jobs:
       - name: Checksums
         shell: bash
         run: |
-          cp release/Lane-Setup-*.exe release/Lane-latest-setup.exe
-          cp release/Lane-*-portable.exe release/Lane-latest-portable.exe
+          cp release/Oryva-Setup-*.exe release/Oryva-latest-setup.exe
+          cp release/Oryva-*-portable.exe release/Oryva-latest-portable.exe
+          cp release/Oryva-latest-setup.exe release/Lane-latest-setup.exe
+          cp release/Oryva-latest-portable.exe release/Lane-latest-portable.exe
           cd release && sha256sum *.exe *.zip > SHA256SUMS-windows.txt
       - name: Upload to the draft release
         shell: bash
@@ -156,7 +163,7 @@ jobs:
         run: pnpm exec vite build && pnpm exec electron-builder --mac --x64 --arm64 --publish never
       - name: Verify macOS application signatures
         run: |
-          for app in release/mac*/Lane.app; do
+          for app in release/mac*/Oryva.app; do
             codesign --verify --deep --strict --verbose=2 "$app"
             codesign --display --verbose=4 "$app" 2>&1 | grep -q 'Signature=adhoc'
           done
@@ -164,8 +171,10 @@ jobs:
         run: |
           test -f release/latest-mac.yml
           VERSION=$(node -p "require('./package.json').version")
-          cp "release/Lane-$VERSION-arm64.dmg" release/Lane-latest-arm64.dmg
-          cp "release/Lane-$VERSION-x64.dmg" release/Lane-latest-x64.dmg
+          cp "release/Oryva-$VERSION-arm64.dmg" release/Oryva-latest-arm64.dmg
+          cp "release/Oryva-$VERSION-x64.dmg" release/Oryva-latest-x64.dmg
+          cp release/Oryva-latest-arm64.dmg release/Lane-latest-arm64.dmg
+          cp release/Oryva-latest-x64.dmg release/Lane-latest-x64.dmg
           cd release
           shasum -a 256 *.dmg *.zip > SHA256SUMS-macos.txt
       - name: Upload to the draft release
@@ -240,7 +249,7 @@ jobs:
           "$tools/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$scratch/aligned.apk"
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p release
-          apk="release/Lane-$VERSION.apk"
+          apk="release/Oryva-$VERSION.apk"
           "$tools/apksigner" sign --ks "$scratch/new.p12" --ks-key-alias lane --ks-pass env:ROTATED_PASSWORD --lineage "$scratch/lineage" --min-sdk-version 33 --v1-signing-enabled false --v2-signing-enabled false --v3-signing-enabled true --rotation-min-sdk-version 28 --out "$apk" "$scratch/aligned.apk"
           unset ROTATED_PASSWORD
           "$tools/aapt" dump badging "$apk" > "$scratch/badging"
@@ -254,6 +263,7 @@ jobs:
           "$tools/apksigner" verify --verbose --print-certs --min-sdk-version 33 "$apk" > "$scratch/certinfo"
           actual=$(awk '/Signer #1 certificate SHA-256 digest:/ {print tolower($NF); exit}' "$scratch/certinfo")
           [[ "$actual" == "$EXPECTED_CERT" && "$actual" != "$PREVIOUS_CERT" ]]
+          cp "$apk" release/Oryva-latest.apk
           cp "$apk" release/Lane-latest.apk
           cd release
           sha256sum *.apk > SHA256SUMS-android.txt
@@ -297,7 +307,9 @@ jobs:
           set -euo pipefail
           VERSION=$(node -p "require('./package.json').version")
           (cd legacy-artifacts && sha256sum -c SHA256SUMS-android-legacy.txt)
-          cp legacy-artifacts/Lane-legacy-latest.apk "legacy-artifacts/Lane-$VERSION-legacy.apk"
+          cp legacy-artifacts/Oryva-legacy-latest.apk "legacy-artifacts/Oryva-$VERSION-legacy.apk"
+          cp legacy-artifacts/Oryva-legacy-latest.apk legacy-artifacts/Lane-legacy-latest.apk
+          (cd legacy-artifacts && sha256sum *.apk > SHA256SUMS-android-legacy.txt)
           gh release upload "$DRAFT_TAG" legacy-artifacts/* --clobber
       - name: Add the iOS IPA to the draft
         env:

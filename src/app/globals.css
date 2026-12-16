@@ -1600,3 +1600,18 @@ html[data-hover-reset] [data-window-controls] button:hover {
   backdrop-filter: none;
 }
 .lane-settings-page { overscroll-behavior-x: contain; }
+
+/* Native-style section titles: the accent follows the active palette immediately. */
+.home-heading-accent { color: var(--accent-primary); }
+:root[data-color-theme="custom"] .home-heading-accent {
+  color: color-mix(in srgb, var(--lane-custom-seed, var(--accent-primary)) 78%, #fff);
+}
+:root[data-theme="light"] .home-heading-accent, :root.light .home-heading-accent {
+  color: color-mix(in srgb, var(--accent-primary) 65%, var(--text-primary));
+}
+:root[data-theme="light"] .home-section-icon, :root.light .home-section-icon {
+  filter: brightness(.7) saturate(1.15);
+}
+
+.oryva-wrapped-banner { --wrapped-accent: var(--accent-primary); }
+:root[data-color-theme="custom"] .oryva-wrapped-banner { --wrapped-accent: var(--lane-custom-seed, var(--accent-primary)); }

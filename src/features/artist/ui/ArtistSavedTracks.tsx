@@ -1,3 +1,4 @@
+import { ArtistSelectButton, ArtistSelectionToolbar, useArtistTrackSelection, canSelectArtistTrack } from "./ArtistTrackSelection";
 import { useMemo } from "react";
 import { playerEngine } from "@/features/player/engine/playerEngine";
 import TrackGridCard from "@/features/player/ui/TrackGridCard";
@@ -26,16 +27,20 @@ export function ArtistSavedTracksShelf({ tracks, name, coverUrl }: {
   coverUrl?: string;
 }) {
   const { t } = useTranslation();
+  const selection = useArtistTrackSelection(tracks);
   if (!tracks.length) return null;
 
   return (
     <ArtistReleaseShelf
       label={t("artist.saved_tracks")}
       items={tracks}
+      headingAction={<ArtistSelectButton selection={selection} />}
+      beforeCards={<ArtistSelectionToolbar selection={selection} />}
       renderCard={(track) => (
         <TrackGridCard
           track={track}
           variant="shelf"
+          selection={selection.selecting ? { checked: selection.selectedIds.has(track.id), onChange: checked => { if (canSelectArtistTrack(track)) selection.toggle(track.id, checked); } } : undefined}
           coverFallback={coverUrl}
           onPlay={() => playerEngine.playTrack(track, tracks, name, coverUrl, tracks.indexOf(track))}
         />
