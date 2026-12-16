@@ -824,7 +824,7 @@ export class OverlayManager {
     const bounds = this.getWindowBounds();
 
     this.overlayWindow = new BrowserWindow({
-      title: "Lane Overlay",
+      title: "Oryva Overlay",
       width: bounds.width,
       height: bounds.height,
       x: bounds.x,

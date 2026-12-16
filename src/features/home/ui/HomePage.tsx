@@ -37,7 +37,7 @@ export default function HomePage() {
     usePopularTracksOnly(20);
   const { data: popularTracksAllTime, isLoading: allTimeLoading } =
     usePopularTracksAllTime(20);
-  const { data: recentlyPlayed, isLoading: recentLoading } =
+  const { data: recentlyPlayed } =
     useRecentlyPlayed(20);
   const { data: dailyMixes } = useDailyMixes();
   const { items: newReleases, isLoading: releasesLoading, hasError: releasesError } = useNewReleases(likedData.tracks, likedLoading);
@@ -196,17 +196,6 @@ export default function HomePage() {
               items={popularTracksOnly ?? []}
               loading={recentChartsLoading}
               showTrackStats
-              headingMarginTop="mt-[22px]"
-            />
-          )}
-
-          {/* Continue listening: replay recent tracks or open their recent albums. */}
-          {(recentLoading || !!recentlyPlayed?.length) && (
-            <PopularTracksSection
-              title={t("home.continueListening")}
-              icon={<HomeSectionIcon kind="continue" />}
-              items={recentlyPlayed ?? []}
-              loading={recentLoading}
               headingMarginTop="mt-[22px]"
             />
           )}
