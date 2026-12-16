@@ -28,7 +28,7 @@ const invariantText = new Set([
   "settings.about.tech_react",
 ]);
 const placeholders = value => [...value.matchAll(/\{([^{}]+)\}/g)].map(match => match[1]).sort().join(",");
-const laneBrandKeys = [
+const oryvaBrandKeys = [
   "common.app.name",
   "settings.about.liner",
   "settings.discord.status_display.app",
@@ -43,8 +43,8 @@ for (const [locale, dictionary] of Object.entries(dictionaries)) {
       errors.push(`${locale}: untranslated English text for ${key}`);
     }
   }
-  for (const key of laneBrandKeys) {
-    if (!/\bLane\b/.test(dictionary[key] ?? "")) errors.push(`${locale}: keep the Lane name in ${key}`);
+  for (const key of oryvaBrandKeys) {
+    if (!/\bOryva\b/.test(dictionary[key] ?? "")) errors.push(`${locale}: keep the Oryva name in ${key}`);
   }
   // Plural forms specific to a locale must retain their count parameter too.
   for (const [key, value] of Object.entries(dictionary)) {

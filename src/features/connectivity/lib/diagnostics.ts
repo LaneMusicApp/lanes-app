@@ -79,7 +79,8 @@ export async function runAllChecks(apiBase?: string): Promise<DiagnosticsResult>
     try {
       // opaque ping, no cors needed, resolving at all means reachable
       const response = await fetch(url, { method: "HEAD", mode: "no-cors", credentials: "omit", signal: controller.signal });
-      return { id, host: hostOf(url), status: "ok", ...(response.type !== "opaque" ? { detail: `HTTP ${response.status}` } : {}), latencyMs: Math.round(performance.now() - start) };
+      const reachable = response.type === "opaque" || response.ok;
+      return { id, host: hostOf(url), status: reachable ? "ok" : "fail", ...(response.type !== "opaque" ? { detail: `HTTP ${response.status}` } : {}), latencyMs: Math.round(performance.now() - start) };
     } catch (err) {
       return { id, host: hostOf(url), status: "fail", detail: shortError(err) };
     } finally {

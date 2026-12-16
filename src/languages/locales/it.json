@@ -84,7 +84,7 @@
     "pause": "Pausa",
     "source": "Fonte",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Più di ciò che ami",
       "version": "Versione 0.1.0"
     },
@@ -235,7 +235,7 @@
     "songs_one": "{count} brano",
     "songs_other": "{count} brani",
     "songs_plural": "{count} brani",
-    "env_warning": "Apri Lane in Electron. Per aprire i link nell’app, eseguire i controlli offline e condividere serve la versione desktop.",
+    "env_warning": "Apri Oryva in Electron. Per aprire i link nell’app, eseguire i controlli offline e condividere serve la versione desktop.",
     "env_skip": "Salta",
     "grid": "Griglia",
     "list": "Elenco",
@@ -378,7 +378,7 @@
       "count": "Puoi importare {count} tracce",
       "signout": "Utilizza un altro account Spotify",
       "retry": "Accedi di nuovo",
-      "unsupported": "Disponibile nell'app Lane per desktop e Android.",
+      "unsupported": "Disponibile nell'app Oryva per desktop e Android.",
       "menu": "Canzoni piaciute da Spotify",
       "how": "Le tracce vanno nei Mi piace della tua corsia in gruppi di {size}, prima le più vecchie, quindi l'ordine rimane come in Spotify. L'avanzamento viene salvato: puoi chiudere questa finestra o l'app e continuare in seguito.",
       "start": "Avvia il trasferimento",
@@ -405,8 +405,8 @@
       "retry_not_found": "Cerca di nuovo il non trovato",
       "check_new": "Controlla nuovi Mi piace",
       "log_title": "Lotti",
-      "battery_title": "Lane potrebbe essere messo in stop in background",
-      "battery_desc": "Consenti a Lane di funzionare senza limitazioni della batteria, in modo che il trasferimento e la riproduzione in background non si interrompano.",
+      "battery_title": "Oryva potrebbe essere messo in stop in background",
+      "battery_desc": "Consenti a Oryva di funzionare senza limitazioni della batteria, in modo che il trasferimento e la riproduzione in background non si interrompano.",
       "battery_allow": "Consenti",
       "notif_title": "Trasferimento di Mi piace da Spotify",
       "notif_preparing": "Prepararsi…",
@@ -426,7 +426,7 @@
       "verify": "Verifica la tua email",
       "label": "Codice a sei cifre",
       "new_password": "Nuova password",
-      "sent_reset": "Se un account Lane usa {email}, riceverai un codice.",
+      "sent_reset": "Se un account Oryva usa {email}, riceverai un codice.",
       "sent_register": "Abbiamo inviato un codice a {email}.",
       "resend_in": "Invia di nuovo tra {seconds} s",
       "resend": "Invia di nuovo il codice",
@@ -440,7 +440,7 @@
     "sign_in_to_account": "Accedi al tuo account",
     "auth_title_login": "La tua musica, a modo tuo",
     "auth_subtitle_login": "Accedi e riprendi da dove avevi lasciato.",
-    "auth_title_register": "Unisciti a Lane",
+    "auth_title_register": "Unisciti a Oryva",
     "auth_subtitle_register": "Crea un account e inizia a costruire la tua libreria personale.",
     "profile_setup_title": "Configura il tuo profilo",
     "profile_setup_subtitle": "Scegli il tuo handle univoco e il nome visualizzato.",
@@ -511,7 +511,7 @@
       "email_invalid": "Inserisci un indirizzo email valido.",
       "password_min_8": "La password deve contenere almeno 8 caratteri.",
       "server_unavailable": "Impossibile raggiungere il server. Controlla la connessione.",
-      "server_error": "I server di Lane hanno dei problemi in questo momento. Riprova tra qualche minuto.",
+      "server_error": "I server di Oryva hanno dei problemi in questo momento. Riprova tra qualche minuto.",
       "invalid_credentials": "Email o password non corretti.",
       "email_already_used": "Questa email è già in uso.",
       "username_invalid": "Il nome utente deve contenere 3-30 lettere minuscole, numeri o trattini bassi.",
@@ -535,7 +535,7 @@
       "failed_start_auth": "Impossibile avviare l'autenticazione Telegram",
       "registration_failed": "Registrazione non riuscita: {status}",
       "verification_canceled": "Verifica annullata.",
-      "cloudflare_blocked": "Cloudflare ha bloccato la richiesta API Lane (HTTP 403). Non si tratta di un errore di password errata. Copia il registro diagnostico e invialo al supporto Lane.",
+      "cloudflare_blocked": "Cloudflare ha bloccato la richiesta API Oryva (HTTP 403). Non si tratta di un errore di password errata. Copia il registro diagnostico e invialo al supporto Oryva.",
       "error_details": "Dettagli tecnici",
       "copy_error_log": "Copia registro errori",
       "error_log_copied": "Copiato",
@@ -744,7 +744,7 @@
       "title": "Yandex Music",
       "description": "Importa i brani che ti piacciono su Yandex Music.",
       "playlist_title": "Musica da Yandex",
-      "connected": "Connesso su tutti i dispositivi con questo account Lane.",
+      "connected": "Connesso su tutti i dispositivi con questo account Oryva.",
       "import_again": "Importa brani",
       "error_sync": "Impossibile sincronizzare la connessione a Yandex.",
       "sign_in_help": "Conferma l’accesso nella pagina di Yandex. L’importazione partirà automaticamente.",
@@ -752,11 +752,11 @@
       "error_sign_in": "Impossibile accedere a Yandex. Riprova.",
       "hide_imported_playlist": "Nascondi la playlist dei brani importati",
       "also_like": "Aggiungi anche ai preferiti",
-      "also_like_description": "Salva i brani trovati nella playlist e nei preferiti di Lane.",
+      "also_like_description": "Salva i brani trovati nella playlist e nei preferiti di Oryva.",
       "import": "Accedi a Yandex e importa",
       "open_playlist": "Apri playlist",
       "progress_loading": "Caricamento dei brani preferiti di Yandex Music…",
-      "progress_matching": "Ricerca di corrispondenze in Lane: {done} di {total}",
+      "progress_matching": "Ricerca di corrispondenze in Oryva: {done} di {total}",
       "progress_saving": "Salvataggio dei brani…",
       "complete": "Aggiunti alla playlist: {added}. Senza corrispondenza: {skipped}.",
       "empty": "Impossibile importare brani da questo profilo.",
@@ -768,7 +768,7 @@
       "error_source": "Impossibile leggere la libreria di Yandex Music. Controlla la connessione e riprova.",
       "error_already_imported": "Hai già importato questa playlist da Yandex Music.",
       "error_access": "Yandex Music non ha concesso l’accesso alla tua libreria. Prova ad accedere di nuovo.",
-      "error_lane_account": "Accedi a Lane per importare i brani.",
+      "error_lane_account": "Accedi a Oryva per importare i brani.",
       "native_only": "L’importazione è disponibile nelle app desktop e Android."
     },
     "title": "Impostazioni",
@@ -815,9 +815,9 @@
       "reset_all_success": "Tutte le scorciatoie da tastiera sono state ripristinate.",
       "description": "Personalizza le scorciatoie da tastiera globali e del player.",
       "global_section": "Scorciatoie globali (di sistema)",
-      "global_desc": "Funzionano da qualsiasi applicazione sul tuo computer, anche quando Lane è ridotto a icona o non è in primo piano.",
+      "global_desc": "Funzionano da qualsiasi applicazione sul tuo computer, anche quando Oryva è ridotto a icona o non è in primo piano.",
       "main_app_section": "Applicazione principale",
-      "main_app_desc": "Attive quando la finestra principale di Lane è aperta e in primo piano.",
+      "main_app_desc": "Attive quando la finestra principale di Oryva è aperta e in primo piano.",
       "miniplayer_section": "Modalità miniplayer",
       "miniplayer_desc": "Attive quando il miniplayer in overlay sul desktop è in primo piano.",
       "toggle_overlay": "Mostra/nascondi overlay miniplayer",
@@ -894,7 +894,7 @@
       },
       "auto_show_on_minimize": {
         "title": "Mostra automaticamente quando ridotto a icona",
-        "description": "Mostra automaticamente l'overlay quando Lane viene ridotto a icona."
+        "description": "Mostra automaticamente l'overlay quando Oryva viene ridotto a icona."
       },
       "always_on_top": {
         "title": "Sempre in primo piano",
@@ -1010,8 +1010,8 @@
       "title": "Cache e archiviazione",
       "description": "Ripartizione dello spazio, statistiche della cache locale e file multimediali.",
       "usage_title": "Utilizzo dello spazio",
-      "device_usage": "Lane sta usando {size} di spazio locale.",
-      "device_usage_raw": "Lane sta usando {size} di spazio locale.",
+      "device_usage": "Oryva sta usando {size} di spazio locale.",
+      "device_usage_raw": "Oryva sta usando {size} di spazio locale.",
       "audio_cache_limit": "Limite della cache",
       "audio_cache_limit_desc": "I file e i contenuti più vecchi vengono rimossi automaticamente quando la cache è piena",
       "cache_limit": "Limite della cache",
@@ -1027,7 +1027,7 @@
       "empty_storage": "La cache è pulitissima!",
       "cloud_disclaimer": "Tutti i contenuti, le copertine e i brani restano nel cloud e verranno riscaricati automaticamente quando li riproduci.",
       "clearing_title": "Pulizia della cache...",
-      "clearing_subtitle": "Tieni aperta questa finestra mentre Lane pulisce la cache.",
+      "clearing_subtitle": "Tieni aperta questa finestra mentre Oryva pulisce la cache.",
       "cleared_title": "Spazio liberato",
       "cleared_subtitle": "La cache è stata svuotata. I nuovi contenuti verranno trasmessi e memorizzati automaticamente.",
       "done_button": "Fatto",
@@ -1097,7 +1097,7 @@
       "hue": "Tonalità",
       "saturation": "Saturazione",
       "brightness": "Luminosità",
-      "custom_color_description": "Scegli un colore. Lane lo attenua e adatta il resto della palette."
+      "custom_color_description": "Scegli un colore. Oryva lo attenua e adatta il resto della palette."
     },
     "branding": {
       "title": "Marchio",
@@ -1135,13 +1135,13 @@
     },
     "profile": {
       "remove_avatar": "Rimuovi avatar",
-      "avatar_local": "Sincronizzato con il tuo account Lane",
+      "avatar_local": "Sincronizzato con il tuo account Oryva",
       "change_avatar": "Cambia avatar",
       "avatar_invalid": "Scegli un’immagine fino a 20 MB.",
       "title": "Profilo",
       "signed_in_as": "Accesso effettuato come",
       "not_signed_in": "Non hai effettuato l'accesso a una sessione riconosciuta.",
-      "sign_in": "Accedi a Lane",
+      "sign_in": "Accedi a Oryva",
       "sign_out": "Esci",
       "sign_out_confirm": "Vuoi davvero uscire?",
       "edit_profile": "Modifica profilo",
@@ -1152,7 +1152,7 @@
       "stat_active": "Attivo",
       "no_bio": "Ancora nessuna bio",
       "details_section": "Dettagli del profilo",
-      "details_subtitle": "Personalizza il tuo aspetto pubblico su Lane",
+      "details_subtitle": "Personalizza il tuo aspetto pubblico su Oryva",
       "username_label": "Nome utente",
       "username_hint": "Da 3 a 30 lettere latine minuscole, cifre o trattini bassi.",
       "username_invalid": "Il nome utente deve contenere 3-30 lettere minuscole, numeri o trattini bassi.",
@@ -1169,7 +1169,7 @@
       "saved_success": "Profilo aggiornato",
       "save_failed": "Impossibile aggiornare il profilo",
       "privacy_section": "Privacy e social",
-      "privacy_subtitle": "Controlla la tua visibilità e la tua presenza social su Lane",
+      "privacy_subtitle": "Controlla la tua visibilità e la tua presenza social su Oryva",
       "public_profile": {
         "title": "Profilo pubblico",
         "description": "Consenti agli altri di cercare il tuo profilo e vedere le tue informazioni pubbliche."
@@ -1249,7 +1249,7 @@
     "about": {
       "update_app": "Aggiorna app",
       "all_releases": "Tutte le versioni",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "Canale",
       "support": "Supporto",
       "github": "GitHub",
@@ -1282,7 +1282,7 @@
       "report_issue_desc": "Invia segnalazioni di bug, suggerimenti o feedback su GitHub.",
       "special_thanks": "Ringraziamenti speciali",
       "special_thanks_desc": "@braccato/core, @kawarp/react, Solar Icons e MingCute Icons.",
-      "license_notice": "Distribuito con licenza Lane Source-Available & Non-Commercial."
+      "license_notice": "Distribuito con licenza Oryva Source-Available & Non-Commercial."
     },
     "connection": {
       "title": "Connessione",
@@ -1327,7 +1327,7 @@
         "song": "Titolo del brano",
         "artist_song": "Artista - Canzone",
         "song_artist": "Canzone - Artista",
-        "app": "Lane (predefinito)",
+        "app": "Oryva (predefinito)",
         "title": "Formato stato",
         "description": "Scegli cosa appare nell'intestazione di stato \"Ascolto...\" di Discord.",
         "artist": "Artista"
@@ -1350,11 +1350,11 @@
       },
       "show_button": {
         "title": "Pulsante \"Ascolta sulla corsia\".",
-        "description": "Aggiungi un pulsante interattivo che collega alla canzone su Lane."
+        "description": "Aggiungi un pulsante interattivo che collega alla canzone su Oryva."
       },
       "show_download_button": {
         "title": "Pulsante \"Ottieni corsia\".",
-        "description": "Aggiungi un pulsante che invita le persone al server Lane Discord."
+        "description": "Aggiungi un pulsante che invita le persone al server Oryva Discord."
       },
       "status": {
         "connected": "Connesso a Discord ({user})",
@@ -1397,14 +1397,14 @@
       "description": "Comportamento, sequenza temporale e aspetto del minigiocatore mobile.",
       "auto_show_on_minimize": {
         "title": "Si apre automaticamente quando ridotto a icona",
-        "description": "Mostra automaticamente il miniplayer quando Lane viene ridotto a icona durante la riproduzione."
+        "description": "Mostra automaticamente il miniplayer quando Oryva viene ridotto a icona durante la riproduzione."
       }
     },
     "background": {
       "allow": "Consenti",
       "title": "Lavoro di base",
-      "ok": "Lane funziona senza limiti di batteria: musica e importazioni continuano in sottofondo.",
-      "restricted": "Il sistema potrebbe far addormentare Lane in sottofondo: la musica si interrompe tra le tracce e lo stallo delle importazioni. Consenti lavoro in background senza restrizioni."
+      "ok": "Oryva funziona senza limiti di batteria: musica e importazioni continuano in sottofondo.",
+      "restricted": "Il sistema potrebbe far addormentare Oryva in sottofondo: la musica si interrompe tra le tracce e lo stallo delle importazioni. Consenti lavoro in background senza restrizioni."
     },
     "diagnostics": {
       "title": "Diagnostica",
@@ -1481,7 +1481,7 @@
   },
   "error_screen": {
     "title": "Qualcosa è andato storto",
-    "subtitle": "Si è verificato un errore imprevisto in Lane. Puoi ricaricare l'app o riprovare.",
+    "subtitle": "Si è verificato un errore imprevisto in Oryva. Puoi ricaricare l'app o riprovare.",
     "reload": "Ricarica l'app",
     "try_again": "Riprova",
     "go_home": "Vai alla home",
@@ -1508,15 +1508,15 @@
   },
   "connectivity": {
     "wall_title": "Connessione non riuscita",
-    "wall_subtitle": "Lane non riesce a raggiungere i suoi server. La tua musica e la tua libreria sono al sicuro.",
-    "wall_title_server": "I server di Lane hanno dei problemi",
+    "wall_subtitle": "Oryva non riesce a raggiungere i suoi server. La tua musica e la tua libreria sono al sicuro.",
+    "wall_title_server": "I server di Oryva hanno dei problemi",
     "wall_subtitle_server": "La tua connessione funziona, ma il server ha risposto con un errore. La tua musica e la tua libreria sono al sicuro: riprova tra qualche minuto.",
-    "wall_title_vpn": "La rete sembra bloccare Lane",
+    "wall_title_vpn": "La rete sembra bloccare Oryva",
     "wall_subtitle_vpn": "Se sei in Russia, attiva una VPN e premi «Riprova».",
     "steps_title": "Soluzioni rapide da provare",
     "step_net": "Verifica che il Wi-Fi o il cavo siano collegati e che le pagine si aprano nel browser.",
     "step_vpn": "Sospendi per un minuto VPN, proxy o filtri DNS: spesso bloccano l'app.",
-    "step_firewall": "Consenti a Lane di passare attraverso il firewall e le protezioni di rete dell'antivirus.",
+    "step_firewall": "Consenti a Oryva di passare attraverso il firewall e le protezioni di rete dell'antivirus.",
     "step_router": "Riavvia il router, poi premi Riprova qui sotto.",
     "retry": "Riprova",
     "retrying": "Controllo…",
@@ -1546,17 +1546,17 @@
   },
   "updater": {
     "modal_title": "Nuovo aggiornamento disponibile",
-    "modal_desc": "Una nuova versione di Lane (v{version}) è pronta per il download.",
+    "modal_desc": "Una nuova versione di Oryva (v{version}) è pronta per il download.",
     "view_changelog": "Novità",
     "skip_button": "Salta",
     "update_button": "Aggiorna",
     "downloading_title": "Download dell'aggiornamento…",
     "downloaded_title": "Aggiornamento scaricato",
-    "downloaded_desc": "Riavvia Lane per installare la versione {version}.",
+    "downloaded_desc": "Riavvia Oryva per installare la versione {version}.",
     "install_button": "Installa",
-    "handoff_launch": "Avvia Lane",
+    "handoff_launch": "Avvia Oryva",
     "handoff_launching": "Avvio…",
-    "handoff_permission": "Consenti l’installazione da Lane e premi Avvia di nuovo.",
+    "handoff_permission": "Consenti l’installazione da Oryva e premi Avvia di nuovo.",
     "handoff_installer": "Conferma l’aggiornamento nel sistema.",
     "error_title": "Aggiornamento non riuscito"
   },
@@ -1665,7 +1665,7 @@
   },
   "connect": {
     "sync_theme_title": "Sincronizza il tema su tutti i dispositivi",
-    "sync_theme_desc": "Le modifiche al tema vengono applicate gradualmente ai dispositivi collegati con Lane Connect. L’interruttore vale per tutti i dispositivi. Sul computer, Liquid Glass usa il tema scuro.",
+    "sync_theme_desc": "Le modifiche al tema vengono applicate gradualmente ai dispositivi collegati con Oryva Connect. L’interruttore vale per tutti i dispositivi. Sul computer, Liquid Glass usa il tema scuro.",
     "code_section": "Accoppia per codice",
     "code_hint": "Se i dispositivi non si trovano da soli: crea un codice su uno e inseriscilo sull'altro.",
     "use_account": "Utilizza invece l'account",
@@ -1678,7 +1678,7 @@
     "tap_to_play": "Tocca per giocare qui",
     "playing_on": "Giocando su {name}",
     "setup_hint": "Accedi allo stesso account sugli altri tuoi dispositivi",
-    "no_devices": "Nessun altro dispositivo online. Open Lane su un altro dispositivo su cui è stato effettuato l'accesso a questo account.",
+    "no_devices": "Nessun altro dispositivo online. Open Oryva su un altro dispositivo su cui è stato effettuato l'accesso a questo account.",
     "offline": "Collegamento…",
     "code_title": "Codice di abbinamento",
     "code_desc": "Utilizza lo stesso codice su tutti i tuoi dispositivi. Chiunque abbia il codice può controllare la tua riproduzione, quindi tienilo per te.",

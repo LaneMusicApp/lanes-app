@@ -27,6 +27,10 @@ jobs:
       - run: pnpm test:packaging
       - name: Security and session regression tests
         run: pnpm exec vitest run electron/auth-session-store.test.ts electron/bundle-archive.test.ts electron/ipc-guard.test.ts electron/cors.test.ts
+      - name: Client rollout and recovery regression tests
+        run: |
+          pnpm exec vitest run src/shared/utils/refreshAmbiguity.test.ts src/features/updater/store/clientPolicy.test.ts src/features/updater/store/updaterStore.test.ts src/features/connectivity/lib/diagnostics.test.ts
+          node --test sharing/client-policy.test.mjs
       - name: Verify system theme and saved preferences
         run: pnpm exec vitest run src/app/systemTheme.test.tsx src/app/themeStartup.test.ts src/shared/theme/themePreferences.test.ts
       - name: Check translations

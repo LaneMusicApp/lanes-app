@@ -6,6 +6,7 @@ import DailyMixesSection from "./DailyMixesSection";
 import CountryMixesSection from "./CountryMixesSection";
 import TrendsSection from "./TrendsSection";
 import MyVibeHero from "./MyVibeHero";
+import WrappedCard from "../wrapped/WrappedCard";
 import {
   usePopular,
   usePopularTracksOnly,
@@ -94,6 +95,7 @@ export default function HomePage() {
       <div className="relative z-1 grid min-w-0 grid-cols-1 items-start w-full">
         {/* Real Content Layer */}
           <div className="col-start-1 row-start-1 w-full pb-[16px]">
+            <WrappedCard />
             {/* two shortcuts: liked songs and history. A tile, the name with a
                 chevron, one line under it, and the latest track's cover */}
             <div className="mt-[18px] mb-[12px] grid grid-cols-1 gap-x-[10px] gap-y-[8px] px-8 min-[460px]:grid-cols-2 md:gap-x-[8px] md:gap-y-[2px]">

@@ -79,15 +79,15 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           IMAGE="release/Lane-$VERSION-x86_64.AppImage"
           test -s "$IMAGE.zsync"
-          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|therikky-lk|lanes-app|latest|Lane-*-x86_64.AppImage.zsync'
+          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|OryvaMusicApp|oryva-app|latest|Lane-*-x86_64.AppImage.zsync'
           # Extracting needs no FUSE and does not launch Electron.
           IMAGE=$(realpath "$IMAGE")
           mkdir "$RUNNER_TEMP/lane-appimage-check"
           cd "$RUNNER_TEMP/lane-appimage-check"
           "$IMAGE" --appimage-extract > /dev/null
-          desktop-file-validate squashfs-root/Lane.desktop
-          grep -qx 'Name=Lane' squashfs-root/Lane.desktop
-          grep -qx 'Categories=AudioVideo;Audio;Player;' squashfs-root/Lane.desktop
+          desktop-file-validate squashfs-root/Oryva.desktop
+          grep -qx 'Name=Oryva' squashfs-root/Oryva.desktop
+          grep -qx 'Categories=AudioVideo;Audio;Player;' squashfs-root/Oryva.desktop
       - name: Checksums
         run: |
           cp release/*.AppImage release/Lane-latest.AppImage
@@ -156,7 +156,7 @@ jobs:
         run: pnpm exec vite build && pnpm exec electron-builder --mac --x64 --arm64 --publish never
       - name: Verify macOS application signatures
         run: |
-          for app in release/mac*/Lane.app; do
+          for app in release/mac*/Oryva.app; do
             codesign --verify --deep --strict --verbose=2 "$app"
             codesign --display --verbose=4 "$app" 2>&1 | grep -q 'Signature=adhoc'
           done

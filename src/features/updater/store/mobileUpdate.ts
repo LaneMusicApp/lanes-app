@@ -1,13 +1,15 @@
 import { registerPlugin } from "@capacitor/core";
 
 export const TARGET_UPDATE_VERSION = "2.0.0";
-export const isTargetUpdate = (version: string | undefined) => version === TARGET_UPDATE_VERSION;
+/** Only stable, official Native releases use the migration handoff. */
+export const isTargetUpdate = (version: string | undefined) =>
+  typeof version === "string" && /^(?:[2-9]|[1-9]\d+)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version);
 export type MobileUpdate =
   | { platform: "android"; url: string; sha256: string }
   | { platform: "ios"; url: string };
 
 export const androidInstaller = registerPlugin<{
-  prepare(options: { url: string; sha256: string }): Promise<void>;
+  prepare(options: { url: string; sha256: string; version: string }): Promise<void>;
   install(): Promise<{ needsPermission?: boolean }>;
   addListener(event: "progress", listener: (event: { percent: number; transferred: number; total: number; bytesPerSecond: number }) => void): Promise<{ remove(): Promise<void> }>;
 }>("LaneUpdateInstaller");
@@ -17,7 +19,7 @@ export function androidUpdateAsset(url: string, digest?: string): MobileUpdate |
     const parsed = new URL(url);
     const sha256 = digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1];
     if (parsed.protocol !== "https:" || parsed.hostname !== "github.com" || parsed.port || parsed.username || parsed.password ||
-        !/^\/(?:LaneMusicApp|therikky-lk)\/lanes-app\/releases\/download\/[^/]+\/[^/]+\.apk$/i.test(parsed.pathname) ||
+        !/^\/(?:OryvaMusicApp\/oryva-app|(?:LaneMusicApp|therikky-lk)\/lanes-app)\/releases\/download\/[^/]+\/[^/]+\.apk$/i.test(parsed.pathname) ||
         !sha256) return null;
     return { platform: "android", url, sha256 };
   } catch { return null; }

@@ -84,7 +84,7 @@
     "pause": "Duraklat",
     "source": "Kaynak",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Sevdiklerinden daha fazlası",
       "version": "Sürüm 0.1.0"
     },
@@ -235,7 +235,7 @@
     "songs_one": "{count} şarkı",
     "songs_other": "{count} şarkı",
     "songs_plural": "{count} şarkı",
-    "env_warning": "Lane'i Electron'da aç. Uygulama bağlantılarını açmak, çevrimdışı kontrolleri yapmak ve paylaşmak için masaüstü sürümü gerekir.",
+    "env_warning": "Oryva'i Electron'da aç. Uygulama bağlantılarını açmak, çevrimdışı kontrolleri yapmak ve paylaşmak için masaüstü sürümü gerekir.",
     "env_skip": "Atla",
     "grid": "Izgara",
     "list": "Liste",
@@ -376,8 +376,8 @@
       "retry_not_found": "Tekrar bulunamayanları arayın",
       "check_new": "Yeni beğenileri kontrol edin",
       "log_title": "Gruplar",
-      "battery_title": "Lane arka planda uyku moduna geçirilebilir",
-      "battery_desc": "Aktarımın ve arka planda oynatmanın durmaması için Lane'in pil kısıtlaması olmadan çalışmasına izin verin.",
+      "battery_title": "Oryva arka planda uyku moduna geçirilebilir",
+      "battery_desc": "Aktarımın ve arka planda oynatmanın durmaması için Oryva'in pil kısıtlaması olmadan çalışmasına izin verin.",
       "battery_allow": "İzin ver",
       "notif_title": "Spotify'dan beğeni aktarımı",
       "notif_preparing": "Hazırlanıyor…",
@@ -393,7 +393,7 @@
       "count": "{count} parçalarını içe aktarabilirsiniz",
       "signout": "Başka bir Spotify hesabı kullanın",
       "retry": "Tekrar oturum açın",
-      "unsupported": "Masaüstü ve Android için Lane uygulamasında mevcuttur.",
+      "unsupported": "Masaüstü ve Android için Oryva uygulamasında mevcuttur.",
       "menu": "Spotify'dan Beğenilen Şarkılar",
       "how": "Parçalar, en eskisi başta olmak üzere {size} grupları halinde Şerit beğenilerinize girer, böylece sıralama Spotify'daki gibi kalır. İlerleme kaydedilir: Bu pencereyi veya uygulamayı kapatıp daha sonra devam edebilirsiniz.",
       "start": "Aktarımı başlat",
@@ -426,7 +426,7 @@
       "verify": "E-postanı doğrula",
       "label": "Altı haneli kod",
       "new_password": "Yeni şifre",
-      "sent_reset": "Bir Lane hesabı {email} adresini kullanıyorsa bir kod alacaksın.",
+      "sent_reset": "Bir Oryva hesabı {email} adresini kullanıyorsa bir kod alacaksın.",
       "sent_register": "{email} adresine bir kod gönderdik.",
       "resend_in": "{seconds} sn sonra yeniden gönder",
       "resend": "Kodu yeniden gönder",
@@ -440,7 +440,7 @@
     "sign_in_to_account": "Hesabına giriş yap",
     "auth_title_login": "Senin müziğin, senin tarzın",
     "auth_subtitle_login": "Giriş yap ve kaldığın yerden devam et.",
-    "auth_title_register": "Lane'a katıl",
+    "auth_title_register": "Oryva'a katıl",
     "auth_subtitle_register": "Bir hesap oluştur ve kişisel kitaplığını kurmaya başla.",
     "profile_setup_title": "Profilini ayarla",
     "profile_setup_subtitle": "Benzersiz kullanıcı adını ve görünen adını seç.",
@@ -511,7 +511,7 @@
       "email_invalid": "Geçerli bir e-posta adresi gir.",
       "password_min_8": "Şifre en az 8 karakter içermeli.",
       "server_unavailable": "Sunucuya ulaşılamıyor. Lütfen bağlantını kontrol et.",
-      "server_error": "Lane sunucularında şu anda sorun var. Lütfen birkaç dakika sonra tekrar dene.",
+      "server_error": "Oryva sunucularında şu anda sorun var. Lütfen birkaç dakika sonra tekrar dene.",
       "invalid_credentials": "E-posta veya şifre hatalı.",
       "email_already_used": "Bu e-posta zaten kullanılıyor.",
       "username_invalid": "Kullanıcı adı 3-30 küçük harf, rakam veya alt çizgiden oluşmalı.",
@@ -535,7 +535,7 @@
       "failed_start_auth": "Telegram kimlik doğrulaması başlatılamadı",
       "registration_failed": "Kayıt başarısız: {status}",
       "verification_canceled": "Doğrulama iptal edildi.",
-      "cloudflare_blocked": "Cloudflare, Lane API isteğini (HTTP 403) engelledi. Bu bir yanlış şifre hatası değildir. Tanılama günlüğünü kopyalayın ve Lane desteğine gönderin.",
+      "cloudflare_blocked": "Cloudflare, Oryva API isteğini (HTTP 403) engelledi. Bu bir yanlış şifre hatası değildir. Tanılama günlüğünü kopyalayın ve Oryva desteğine gönderin.",
       "error_details": "Teknik detaylar",
       "copy_error_log": "Hata günlüğünü kopyala",
       "error_log_copied": "Kopyalandı",
@@ -744,7 +744,7 @@
       "title": "Yandex Music",
       "description": "Yandex Music’te beğendiğin parçaları içe aktar.",
       "playlist_title": "Yandex’ten müzikler",
-      "connected": "Bu Lane hesabını kullanan tüm cihazlarda bağlı.",
+      "connected": "Bu Oryva hesabını kullanan tüm cihazlarda bağlı.",
       "import_again": "Parçaları içe aktar",
       "error_sync": "Yandex bağlantısı eşitlenemedi.",
       "sign_in_help": "Yandex sayfasında erişimi onayla. İçe aktarma otomatik olarak başlayacak.",
@@ -752,11 +752,11 @@
       "error_sign_in": "Yandex’e giriş yapılamadı. Tekrar dene.",
       "hide_imported_playlist": "İçe aktarılan parçaların çalma listesini gizle",
       "also_like": "Beğenilen Şarkılar’a da ekle",
-      "also_like_description": "Bulunan parçaları çalma listesine ve Lane’deki Beğenilen Şarkılar’a kaydet.",
+      "also_like_description": "Bulunan parçaları çalma listesine ve Oryva’deki Beğenilen Şarkılar’a kaydet.",
       "import": "Yandex’e giriş yap ve içe aktar",
       "open_playlist": "Çalma listesini aç",
       "progress_loading": "Yandex Music’te beğenilen parçalar yükleniyor…",
-      "progress_matching": "Lane’de eşleşme aranıyor: {done} / {total}",
+      "progress_matching": "Oryva’de eşleşme aranıyor: {done} / {total}",
       "progress_saving": "Parçalar kaydediliyor…",
       "complete": "Çalma listesine eklenen: {added}. Eşleşmeyen: {skipped}.",
       "empty": "Bu profilden hiçbir parça içe aktarılamadı.",
@@ -768,7 +768,7 @@
       "error_source": "Yandex Music kitaplığı okunamadı. Bağlantını kontrol edip tekrar dene.",
       "error_already_imported": "Bu çalma listesini Yandex Music’ten zaten içe aktardınız.",
       "error_access": "Yandex Music kitaplığına erişim vermedi. Tekrar giriş yap.",
-      "error_lane_account": "Parçaları içe aktarmak için Lane hesabına giriş yap.",
+      "error_lane_account": "Parçaları içe aktarmak için Oryva hesabına giriş yap.",
       "native_only": "İçe aktarma masaüstü ve Android uygulamalarında kullanılabilir."
     },
     "title": "Ayarlar",
@@ -815,9 +815,9 @@
       "reset_all_success": "Tüm klavye kısayolları varsayılan ayarlarına döndürüldü.",
       "description": "Sistem genelindeki ve oynatıcıdaki klavye kısayollarını özelleştir.",
       "global_section": "Genel Kısayollar (Sistem genelinde)",
-      "global_desc": "Lane simge durumundayken veya odakta değilken bile bilgisayarındaki her uygulamadan çalışır.",
+      "global_desc": "Oryva simge durumundayken veya odakta değilken bile bilgisayarındaki her uygulamadan çalışır.",
       "main_app_section": "Ana Uygulama",
-      "main_app_desc": "Ana Lane penceresi açık ve odaktayken etkindir.",
+      "main_app_desc": "Ana Oryva penceresi açık ve odaktayken etkindir.",
       "miniplayer_section": "Mini Oynatıcı Modu",
       "miniplayer_desc": "Masaüstü katmanındaki mini oynatıcı odaktayken etkindir.",
       "toggle_overlay": "Mini oynatıcı katmanını aç/kapat",
@@ -894,7 +894,7 @@
       },
       "auto_show_on_minimize": {
         "title": "Simge durumunda otomatik göster",
-        "description": "Lane simge durumuna küçültüldüğünde katmanı otomatik gösterir."
+        "description": "Oryva simge durumuna küçültüldüğünde katmanı otomatik gösterir."
       },
       "always_on_top": {
         "title": "Her zaman üstte",
@@ -1010,8 +1010,8 @@
       "title": "Önbellek ve Depolama",
       "description": "Depolama dağılımı, yerel önbellek istatistikleri ve medya dosyaları.",
       "usage_title": "Depolama Kullanımı",
-      "device_usage": "Lane şu anda {size} yerel depolama alanı kullanıyor.",
-      "device_usage_raw": "Lane şu anda {size} yerel depolama alanı kullanıyor.",
+      "device_usage": "Oryva şu anda {size} yerel depolama alanı kullanıyor.",
+      "device_usage_raw": "Oryva şu anda {size} yerel depolama alanı kullanıyor.",
       "audio_cache_limit": "Önbellek boyutu sınırı",
       "audio_cache_limit_desc": "Dolduğunda eski dosyalar ve medya otomatik olarak silinir",
       "cache_limit": "Önbellek boyutu sınırı",
@@ -1027,7 +1027,7 @@
       "empty_storage": "Önbellek tertemiz!",
       "cloud_disclaimer": "Tüm medya, kapaklar ve parçalar bulutta kalır ve çalındığında sorunsuzca yeniden indirilir.",
       "clearing_title": "Önbellek temizleniyor...",
-      "clearing_subtitle": "Lane önbelleği temizlerken lütfen bu pencereyi açık tut.",
+      "clearing_subtitle": "Oryva önbelleği temizlerken lütfen bu pencereyi açık tut.",
       "cleared_title": "Depolama Temizlendi",
       "cleared_subtitle": "Önbelleğin temizlendi. Yeni medya otomatik olarak yayınlanıp önbelleğe alınacak.",
       "done_button": "Tamam",
@@ -1097,7 +1097,7 @@
       "hue": "Renk tonu",
       "saturation": "Doygunluk",
       "brightness": "Parlaklık",
-      "custom_color_description": "Bir renk seç. Lane rengi yumuşatır ve paletin geri kalanını uyarlar."
+      "custom_color_description": "Bir renk seç. Oryva rengi yumuşatır ve paletin geri kalanını uyarlar."
     },
     "branding": {
       "title": "Marka",
@@ -1135,13 +1135,13 @@
     },
     "profile": {
       "remove_avatar": "Avatarı kaldır",
-      "avatar_local": "Lane hesabınızla senkronize edilir",
+      "avatar_local": "Oryva hesabınızla senkronize edilir",
       "change_avatar": "Avatarı değiştir",
       "avatar_invalid": "En fazla 20 MB boyutunda bir resim seçin.",
       "title": "Profil",
       "signed_in_as": "Giriş yapılan hesap",
       "not_signed_in": "Şu anda tanınan bir oturumda giriş yapılmamış.",
-      "sign_in": "Lane'a giriş yap",
+      "sign_in": "Oryva'a giriş yap",
       "sign_out": "Çıkış yap",
       "sign_out_confirm": "Çıkış yapmak istediğine emin misin?",
       "edit_profile": "Profili düzenle",
@@ -1152,7 +1152,7 @@
       "stat_active": "Etkin",
       "no_bio": "Henüz biyografi yok",
       "details_section": "Profil Ayrıntıları",
-      "details_subtitle": "Lane'daki herkese açık görünümünü özelleştir",
+      "details_subtitle": "Oryva'daki herkese açık görünümünü özelleştir",
       "username_label": "Kullanıcı adı",
       "username_hint": "3–30 küçük Latin harfi, rakam veya alt çizgi.",
       "username_invalid": "Kullanıcı adı 3-30 küçük harf, rakam veya alt çizgiden oluşmalı.",
@@ -1169,7 +1169,7 @@
       "saved_success": "Profil güncellendi",
       "save_failed": "Profil güncellenemedi",
       "privacy_section": "Gizlilik ve Sosyal",
-      "privacy_subtitle": "Lane'daki görünürlüğünü ve sosyal varlığını kontrol et",
+      "privacy_subtitle": "Oryva'daki görünürlüğünü ve sosyal varlığını kontrol et",
       "public_profile": {
         "title": "Herkese açık profil",
         "description": "Başkalarının profilini aramasına ve herkese açık bilgilerini görmesine izin ver."
@@ -1249,7 +1249,7 @@
     "about": {
       "update_app": "Uygulamayı güncelle",
       "all_releases": "Tüm sürümler",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "Kanal",
       "support": "Destek",
       "github": "GitHub",
@@ -1282,7 +1282,7 @@
       "report_issue_desc": "GitHub'da hata raporu, özellik önerisi veya geri bildirim gönder.",
       "special_thanks": "Özel Teşekkürler",
       "special_thanks_desc": "@braccato/core, @kawarp/react, Solar Icons ve MingCute Icons.",
-      "license_notice": "Lane Source-Available & Non-Commercial Lisansı altında dağıtılır."
+      "license_notice": "Oryva Source-Available & Non-Commercial Lisansı altında dağıtılır."
     },
     "connection": {
       "title": "Bağlantı",
@@ -1333,11 +1333,11 @@
       },
       "show_button": {
         "title": "'Şeritte Dinle' Düğmesi",
-        "description": "Lane'deki şarkıya bağlantı veren etkileşimli bir düğme ekleyin."
+        "description": "Oryva'deki şarkıya bağlantı veren etkileşimli bir düğme ekleyin."
       },
       "show_download_button": {
         "title": "'Şeridi Al' Düğmesi",
-        "description": "İnsanları Lane Discord sunucusuna davet eden bir düğme ekleyin."
+        "description": "İnsanları Oryva Discord sunucusuna davet eden bir düğme ekleyin."
       },
       "status": {
         "connected": "Discord'a bağlanıldı ({user})",
@@ -1356,7 +1356,7 @@
         "song": "Şarkı Adı",
         "artist_song": "Sanatçı - Şarkı",
         "song_artist": "Şarkı - Sanatçı",
-        "app": "Lane (varsayılan)"
+        "app": "Oryva (varsayılan)"
       },
       "show_timeline": {
         "title": "Oynatma Zaman Çizelgesi",
@@ -1404,7 +1404,7 @@
       "allow": "İzin ver",
       "title": "Arka plan çalışması",
       "ok": "Şerit pil kısıtlaması olmadan çalışır: müzik ve içe aktarmalar arka planda devam eder.",
-      "restricted": "Sistem Lane'i arka planda uyku moduna geçirebilir: parçalar arasında müzik durur ve içe aktarım durur. Sınırsız arka planda çalışmaya izin verin."
+      "restricted": "Sistem Oryva'i arka planda uyku moduna geçirebilir: parçalar arasında müzik durur ve içe aktarım durur. Sınırsız arka planda çalışmaya izin verin."
     },
     "diagnostics": {
       "title": "Tanılama",
@@ -1481,7 +1481,7 @@
   },
   "error_screen": {
     "title": "Bir sorun oluştu",
-    "subtitle": "Lane'da beklenmeyen bir hata oluştu. Uygulamayı yeniden yükleyebilir veya tekrar deneyebilirsin.",
+    "subtitle": "Oryva'da beklenmeyen bir hata oluştu. Uygulamayı yeniden yükleyebilir veya tekrar deneyebilirsin.",
     "reload": "Uygulamayı yeniden yükle",
     "try_again": "Tekrar dene",
     "go_home": "Ana sayfaya git",
@@ -1508,15 +1508,15 @@
   },
   "connectivity": {
     "wall_title": "Bağlantı kurulamadı",
-    "wall_subtitle": "Lane sunucularına ulaşamıyor. Müziğin ve kitaplığın güvende.",
-    "wall_title_server": "Lane sunucularında sorun var",
+    "wall_subtitle": "Oryva sunucularına ulaşamıyor. Müziğin ve kitaplığın güvende.",
+    "wall_title_server": "Oryva sunucularında sorun var",
     "wall_subtitle_server": "Bağlantın sorunsuz, ancak sunucu bir hatayla yanıt verdi. Müziğin ve kitaplığın güvende, birkaç dakika sonra tekrar dene.",
-    "wall_title_vpn": "Ağ Lane'i engelliyor olabilir",
+    "wall_title_vpn": "Ağ Oryva'i engelliyor olabilir",
     "wall_subtitle_vpn": "Rusya'daysan VPN'i aç ve «Tekrar dene»ye dokun.",
     "steps_title": "Denemeye değer hızlı çözümler",
     "step_net": "Wi-Fi'nin veya kablonun bağlı olduğundan ve sayfaların tarayıcıda açıldığından emin ol.",
     "step_vpn": "VPN, proxy veya DNS filtrelerini bir dakikalığına durdur, çoğu zaman uygulamayı engellerler.",
-    "step_firewall": "Lane'a güvenlik duvarında ve antivirüs ağ korumalarında izin ver.",
+    "step_firewall": "Oryva'a güvenlik duvarında ve antivirüs ağ korumalarında izin ver.",
     "step_router": "Modemi yeniden başlat, ardından aşağıdaki Tekrar dene düğmesine bas.",
     "retry": "Tekrar dene",
     "retrying": "Denetleniyor…",
@@ -1546,17 +1546,17 @@
   },
   "updater": {
     "modal_title": "Yeni Güncelleme Var",
-    "modal_desc": "Lane'ın yeni bir sürümü (v{version}) indirilmeye hazır.",
+    "modal_desc": "Oryva'ın yeni bir sürümü (v{version}) indirilmeye hazır.",
     "view_changelog": "Değişiklikler",
     "skip_button": "Atla",
     "update_button": "Güncelle",
     "downloading_title": "Güncelleme indiriliyor…",
     "downloaded_title": "Güncelleme indirildi",
-    "downloaded_desc": "{version} sürümünü yüklemek için Lane'ı yeniden başlat.",
+    "downloaded_desc": "{version} sürümünü yüklemek için Oryva'ı yeniden başlat.",
     "install_button": "Yükle",
-    "handoff_launch": "Lane’i başlat",
+    "handoff_launch": "Oryva’i başlat",
     "handoff_launching": "Başlatılıyor…",
-    "handoff_permission": "Lane üzerinden kuruluma izin verip yeniden Başlat’a dokun.",
+    "handoff_permission": "Oryva üzerinden kuruluma izin verip yeniden Başlat’a dokun.",
     "handoff_installer": "Sistem yükleyicisinde güncellemeyi onayla.",
     "error_title": "Güncelleme başarısız"
   },
@@ -1665,7 +1665,7 @@
   },
   "connect": {
     "sync_theme_title": "Temayı tüm cihazlarda eşitle",
-    "sync_theme_desc": "Tema değişiklikleri bağlı Lane Connect cihazlarına yumuşak bir geçişle uygulanır. Anahtar tüm cihazlar için geçerlidir. Bilgisayarda Liquid Glass yerine koyu tema kullanılır.",
+    "sync_theme_desc": "Tema değişiklikleri bağlı Oryva Connect cihazlarına yumuşak bir geçişle uygulanır. Anahtar tüm cihazlar için geçerlidir. Bilgisayarda Liquid Glass yerine koyu tema kullanılır.",
     "copied": "Kopyalandı",
     "online_title": "Şu anda çevrimiçi",
     "copy": "Kopyala",
@@ -1681,7 +1681,7 @@
     "tap_to_play": "Burada oynamak için dokunun",
     "playing_on": "{name}'da çalınıyor",
     "setup_hint": "Diğer cihazlarınızda aynı hesapta oturum açın",
-    "no_devices": "Çevrimiçi başka cihaz yok. Bu hesapta oturum açılmış başka bir cihazda Lane'i açın.",
+    "no_devices": "Çevrimiçi başka cihaz yok. Bu hesapta oturum açılmış başka bir cihazda Oryva'i açın.",
     "offline": "Bağlanıyor…",
     "code_title": "Eşleştirme kodu",
     "code_desc": "Tüm cihazlarınızda aynı kodu kullanın. Kodu bilen herkes oynatmanızı kontrol edebilir, bu yüzden bunu kendinize saklayın.",

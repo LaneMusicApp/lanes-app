@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { UpdateInfo, UpdateDownloadProgress } from "@/../electron/preload";
-import { isTargetUpdate, androidInstaller, type MobileUpdate } from "./mobileUpdate";
+import { isTargetUpdate, TARGET_UPDATE_VERSION, androidInstaller, type MobileUpdate } from "./mobileUpdate";
 
 export type UpdaterStatus = "idle" | "checking" | "available" | "downloading" | "downloaded" | "installing" | "error";
 
@@ -24,7 +24,7 @@ export interface UpdaterState {
   installUpdate: () => Promise<void>;
   completeHandoff: () => void;
   completeInstallation: () => Promise<void>;
-  offerMobileUpdate: (update: MobileUpdate) => void;
+  offerMobileUpdate: (update: MobileUpdate, version?: string) => void;
   cancelHandoff: () => void;
   reset: () => void;
   initUpdaterListeners: () => () => void;
@@ -93,9 +93,10 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
     }
   },
 
-  offerMobileUpdate: (update) => {
+  offerMobileUpdate: (update, version = TARGET_UPDATE_VERSION) => {
+    if (!isTargetUpdate(version)) return;
     if (["downloading", "downloaded", "installing"].includes(get().status)) return;
-    set({ mobileUpdate: update, handoffMessage: null, status: "available", updateInfo: { version: "2.0.0" },
+    set({ mobileUpdate: update, handoffMessage: null, status: "available", updateInfo: { version },
       isDialogOpen: true, downloadProgress: null, error: null });
   },
 
@@ -108,7 +109,9 @@ export const useUpdaterStore = create<UpdaterState>((set, get) => ({
       try {
         if (mobile.platform === "android") {
           progress = await androidInstaller.addListener("progress", downloadProgress => set({ downloadProgress }));
-          await androidInstaller.prepare({ url: mobile.url, sha256: mobile.sha256 });
+          const version = get().updateInfo?.version;
+          if (!version || !isTargetUpdate(version)) throw new Error("Missing verified release version");
+          await androidInstaller.prepare({ url: mobile.url, sha256: mobile.sha256, version });
         }
         set({ status: "downloaded", downloadProgress: null });
         if (mobile.platform === "ios") await get().installUpdate();

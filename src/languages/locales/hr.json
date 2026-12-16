@@ -84,7 +84,7 @@
     "pause": "Pauza",
     "source": "Izvor",
     "app": {
-      "name": "Lane",
+      "name": "Oryva",
       "description": "Više onoga što volite",
       "version": "Verzija 0.1.0"
     },
@@ -239,7 +239,7 @@
     "error_something_wrong": "Nešto nije u redu. Pokušajte ponovno.",
     "tracks_plural": "{count} pjesama",
     "songs_plural": "{count} pjesme",
-    "env_warning": "Otvori Lane u Electronu. Poveznice koje otvaraju aplikaciju, izvanmrežne provjere i dijeljenje dostupni su samo u aplikaciji za računalo.",
+    "env_warning": "Otvori Oryva u Electronu. Poveznice koje otvaraju aplikaciju, izvanmrežne provjere i dijeljenje dostupni su samo u aplikaciji za računalo.",
     "env_skip": "Preskoči",
     "grid": "Mreža",
     "list": "Popis",
@@ -342,9 +342,9 @@
       "import": "uvoz",
       "signout": "Koristite drugi Spotify račun",
       "retry": "Prijavite se ponovno",
-      "unsupported": "Dostupno u aplikaciji Lane za desktop i Android.",
+      "unsupported": "Dostupno u aplikaciji Oryva za desktop i Android.",
       "menu": "Sviđa mi se pjesme sa Spotifyja",
-      "how": "Pjesme idu u vaše Lane likeove u serijama {size}, prvo najstarije, tako da redoslijed ostaje kao u Spotifyju. Napredak je spremljen: možete zatvoriti ovaj prozor ili aplikaciju i nastaviti kasnije.",
+      "how": "Pjesme idu u vaše Oryva likeove u serijama {size}, prvo najstarije, tako da redoslijed ostaje kao u Spotifyju. Napredak je spremljen: možete zatvoriti ovaj prozor ili aplikaciju i nastaviti kasnije.",
       "start": "Započni prijenos",
       "continue": "nastavi",
       "pause": "Pauza",
@@ -374,7 +374,7 @@
       "retry_not_found": "Ponovno pretraži nije pronađeno",
       "check_new": "Provjerite ima li novih lajkova",
       "log_title": "Serije",
-      "battery_title": "Lane se može uspavati u pozadini",
+      "battery_title": "Oryva se može uspavati u pozadini",
       "battery_desc": "Dopustite Laneu da radi bez ograničenja baterije, tako da se prijenos i reprodukcija u pozadini ne zaustavljaju.",
       "battery_allow": "Dopusti",
       "notif_title": "Prijenos lajkova sa Spotifyja",
@@ -426,7 +426,7 @@
       "verify": "Potvrdite svoju e-poštu",
       "label": "Šifra od šest znamenki",
       "new_password": "Nova lozinka",
-      "sent_reset": "Ako Lane račun koristi {email}, primit ćete kod.",
+      "sent_reset": "Ako Oryva račun koristi {email}, primit ćete kod.",
       "sent_register": "Poslali smo kod na {email}.",
       "resend_in": "Ponovno pošalji u {seconds} s",
       "resend": "Ponovno pošalji kod",
@@ -512,7 +512,7 @@
       "password_min_8": "Lozinka mora sadržavati najmanje 8 znakova.",
       "server_unavailable": "Nije moguće pristupiti poslužitelju. Provjerite vezu.",
       "server_error": "Laneovi poslužitelji trenutno imaju problema. Pokušajte ponovno za nekoliko minuta.",
-      "cloudflare_blocked": "Cloudflare je blokirao Lane API zahtjev (HTTP 403). Ovo nije pogreška netočne lozinke. Kopirajte dijagnostički dnevnik i pošaljite ga Lane podršci.",
+      "cloudflare_blocked": "Cloudflare je blokirao Oryva API zahtjev (HTTP 403). Ovo nije pogreška netočne lozinke. Kopirajte dijagnostički dnevnik i pošaljite ga Oryva podršci.",
       "error_details": "Tehnički detalji",
       "copy_error_log": "Kopiraj zapisnik grešaka",
       "error_log_copied": "Kopirano",
@@ -755,7 +755,7 @@
       "title": "Yandex Glazba",
       "description": "Uvezite pjesme koje vam se sviđaju s Yandex glazbe.",
       "playlist_title": "Glazba s Yandexa",
-      "connected": "Povezan na svim uređajima koristeći ovaj Lane račun.",
+      "connected": "Povezan na svim uređajima koristeći ovaj Oryva račun.",
       "import_again": "Uvezi pjesme",
       "error_sync": "Nije moguće sinkronizirati Yandex vezu.",
       "sign_in_help": "Prijavite se na Yandex stranici. Uvoz počinje čim potvrdite pristup.",
@@ -779,7 +779,7 @@
       "error_source": "Nije moguće pročitati knjižnicu Yandex Music. Provjerite vezu i pokušajte ponovno.",
       "error_already_imported": "Već ste uvezli ovaj popis za reprodukciju s Yandex glazbe.",
       "error_access": "Yandex Music nije odobrio pristup vašoj knjižnici. Pokušajte se ponovo prijaviti.",
-      "error_lane_account": "Prijavite se na svoj Lane račun za uvoz staza.",
+      "error_lane_account": "Prijavite se na svoj Oryva račun za uvoz staza.",
       "native_only": "Uvoz je dostupan u aplikacijama za stolno računalo i Android."
     },
     "title": "Postavke",
@@ -826,9 +826,9 @@
       "reset_all_success": "Svi tipkovnički prečaci vraćeni su na zadane postavke.",
       "description": "Prilagodite globalne tipkovničke prečace za cijeli sustav i player.",
       "global_section": "Globalni prečaci (na razini cijelog sustava)",
-      "global_desc": "Radite iz bilo koje aplikacije na svom računalu, čak i kada je Lane minimiziran ili nije fokusiran.",
+      "global_desc": "Radite iz bilo koje aplikacije na svom računalu, čak i kada je Oryva minimiziran ili nije fokusiran.",
       "main_app_section": "Glavna aplikacija",
-      "main_app_desc": "Aktivan kada je glavni prozor Lane otvoren i fokusiran.",
+      "main_app_desc": "Aktivan kada je glavni prozor Oryva otvoren i fokusiran.",
       "miniplayer_section": "Miniplayer mod",
       "miniplayer_desc": "Aktivno kada je fokusiran miniplayer preklapanja radne površine.",
       "toggle_overlay": "Uključi/isključi preklapanje miniplayera",
@@ -905,7 +905,7 @@
       },
       "auto_show_on_minimize": {
         "title": "Automatsko prikazivanje pri minimiziranju",
-        "description": "Automatski prikaži sloj kada je Lane minimiziran."
+        "description": "Automatski prikaži sloj kada je Oryva minimiziran."
       },
       "always_on_top": {
         "title": "Uvijek na vrhu",
@@ -927,7 +927,7 @@
         "song": "Naslov pjesme",
         "artist_song": "Izvođač - Pjesma",
         "song_artist": "Pjesma - Izvođač",
-        "app": "Lane (zadano)"
+        "app": "Oryva (zadano)"
       },
       "show_timeline": {
         "title": "Vremenska traka reprodukcije",
@@ -946,12 +946,12 @@
         "description": "Neka status bude vidljiv na Discordu s indikatorom pauze kada je glazba pauzirana."
       },
       "show_button": {
-        "title": "Gumb 'Listen on Lane'",
-        "description": "Dodajte interaktivni gumb s vezom na pjesmu na Lane."
+        "title": "Gumb 'Listen on Oryva'",
+        "description": "Dodajte interaktivni gumb s vezom na pjesmu na Oryva."
       },
       "show_download_button": {
-        "title": "Gumb 'Get Lane'",
-        "description": "Dodajte gumb za pozivanje ljudi na Lane Discord poslužitelj."
+        "title": "Gumb 'Get Oryva'",
+        "description": "Dodajte gumb za pozivanje ljudi na Oryva Discord poslužitelj."
       },
       "status": {
         "connected": "Povezan s Discordom ({user})",
@@ -1072,8 +1072,8 @@
       "usage_title": "Korištenje pohrane",
       "saved_items_one": "{count} spremljeno",
       "saved_items_other": "{count} spremljeno",
-      "device_usage": "Lane trenutno koristi {size} lokalne pohrane.",
-      "device_usage_raw": "Lane trenutno koristi {size} lokalne pohrane.",
+      "device_usage": "Oryva trenutno koristi {size} lokalne pohrane.",
+      "device_usage_raw": "Oryva trenutno koristi {size} lokalne pohrane.",
       "audio_cache_limit": "Ograničenje veličine predmemorije",
       "audio_cache_limit_desc": "Starije datoteke i mediji automatski se uklanjaju kada su puni",
       "cache_limit": "Maksimalna veličina predmemorije",
@@ -1089,7 +1089,7 @@
       "empty_storage": "Predmemorija je čista!",
       "cloud_disclaimer": "Svi mediji, naslovnice i pjesme ostaju u oblaku i bit će ponovno neprimjetno preuzete nakon reprodukcije.",
       "clearing_title": "Brisanje predmemorije...",
-      "clearing_subtitle": "Držite ovaj prozor otvorenim dok Lane čisti vašu predmemoriju.",
+      "clearing_subtitle": "Držite ovaj prozor otvorenim dok Oryva čisti vašu predmemoriju.",
       "cleared_title": "Pohrana je očišćena",
       "cleared_subtitle": "Vaša predmemorija je očišćena. Novi mediji će se automatski prenositi i spremati u predmemoriju.",
       "done_button": "Gotovo",
@@ -1157,7 +1157,7 @@
       "hue": "Nijansa",
       "saturation": "Zasićenost",
       "brightness": "Svjetlina",
-      "custom_color_description": "Odaberite boju. Lane je ublažava i prilagođava ostatak palete."
+      "custom_color_description": "Odaberite boju. Oryva je ublažava i prilagođava ostatak palete."
     },
     "branding": {
       "title": "Brendiranje",
@@ -1195,7 +1195,7 @@
     },
     "profile": {
       "remove_avatar": "Ukloni avatar",
-      "avatar_local": "Sinkronizirano s vašim Lane računom",
+      "avatar_local": "Sinkronizirano s vašim Oryva računom",
       "change_avatar": "Promijeni avatar",
       "avatar_invalid": "Odaberite sliku do 20 MB.",
       "crop_zoom": "Zoom",
@@ -1205,7 +1205,7 @@
       "title": "Profil",
       "signed_in_as": "Prijavljeni ste kao",
       "not_signed_in": "Trenutno niste prijavljeni na prepoznatu sesiju.",
-      "sign_in": "Prijavite se na Lane",
+      "sign_in": "Prijavite se na Oryva",
       "sign_out": "Odjavi se",
       "sign_out_confirm": "Jeste li sigurni da se želite odjaviti?",
       "edit_profile": "Uredi profil",
@@ -1309,7 +1309,7 @@
     "about": {
       "update_app": "Ažurirajte aplikaciju",
       "all_releases": "Sve verzije",
-      "liner": "Lane",
+      "liner": "Oryva",
       "telegram": "kanal",
       "support": "podrška",
       "github": "GitHub",
@@ -1342,7 +1342,7 @@
       "report_issue_desc": "Pošaljite izvješća o pogreškama, prijedloge značajki ili povratne informacije na GitHub.",
       "special_thanks": "Posebna hvala",
       "special_thanks_desc": "@braccato/core, @kawarp/react, solarne ikone i MingCute ikone.",
-      "license_notice": "Distribuira se pod licencom Lane Source-Available & Non-Comercial License."
+      "license_notice": "Distribuira se pod licencom Oryva Source-Available & Non-Comercial License."
     },
     "connection": {
       "title": "Veza",
@@ -1358,7 +1358,7 @@
     },
     "background": {
       "title": "Pozadinski rad",
-      "ok": "Lane radi bez ograničenja baterije: glazba i uvozi nastavljaju svirati u pozadini.",
+      "ok": "Oryva radi bez ograničenja baterije: glazba i uvozi nastavljaju svirati u pozadini.",
       "restricted": "Sustav može uspavati Lanea u pozadini: glazba se zaustavlja između zapisa i uvozi se zaustavljaju. Dopusti neograničen rad u pozadini.",
       "allow": "Dopusti"
     },
@@ -1392,11 +1392,11 @@
       },
       "auto_show_on_minimize": {
         "title": "Automatski se otvara kada se minimizira",
-        "description": "Automatski prikaži miniplayer kada je Lane minimiziran tijekom reprodukcije."
+        "description": "Automatski prikaži miniplayer kada je Oryva minimiziran tijekom reprodukcije."
       },
       "close_on_restore": {
         "title": "Sakrij kada se vrati glavni prozor",
-        "description": "Automatski sakrijte miniplayer kada se vrati glavni prozor Lane."
+        "description": "Automatski sakrijte miniplayer kada se vrati glavni prozor Oryva."
       },
       "custom_background": {
         "title": "Koristite svoju prilagođenu pozadinu",
@@ -1519,11 +1519,11 @@
   },
   "connectivity": {
     "wall_title": "Povezivanje nije uspjelo",
-    "wall_subtitle": "Lane ne može doći do svojih poslužitelja. Vaša glazba i biblioteka su sigurni.",
+    "wall_subtitle": "Oryva ne može doći do svojih poslužitelja. Vaša glazba i biblioteka su sigurni.",
     "wall_title_server": "Laneovi poslužitelji imaju problema",
     "wall_subtitle_server": "Vaša veza je u redu, poslužitelj je odgovorio pogreškom. Vaša glazba i biblioteka su sigurni, pokušajte ponovo za nekoliko minuta.",
     "wall_title_vpn": "Otkrivena mrežna ograničenja",
-    "wall_subtitle_vpn": "Ako ste u Rusiji, uključite VPN i dodirnite Pokušaj ponovo. Ova mreža možda blokira Lane.",
+    "wall_subtitle_vpn": "Ako ste u Rusiji, uključite VPN i dodirnite Pokušaj ponovo. Ova mreža možda blokira Oryva.",
     "steps_title": "Brza rješenja koja vrijedi isprobati",
     "step_net": "Provjerite je li Wi-Fi ili kabel povezan i otvaraju li se stranice u pregledniku.",
     "step_vpn": "Pauzirajte VPN, proxy ili DNS filtre na minutu — oni često blokiraju aplikaciju.",
@@ -1557,15 +1557,15 @@
   },
   "updater": {
     "modal_title": "Novo ažuriranje dostupno",
-    "modal_desc": "Nova verzija Lane (v{version}) spremna je za preuzimanje.",
+    "modal_desc": "Nova verzija Oryva (v{version}) spremna je za preuzimanje.",
     "view_changelog": "Dnevnik promjena",
     "skip_button": "Preskoči",
     "update_button": "Ažuriranje",
     "downloading_title": "Preuzimanje ažuriranja…",
     "downloaded_title": "Ažuriranje preuzeto",
-    "downloaded_desc": "Ponovno pokrenite Lane za instalaciju verzije {version}.",
+    "downloaded_desc": "Ponovno pokrenite Oryva za instalaciju verzije {version}.",
     "install_button": "Instaliraj",
-    "handoff_launch": "Pokreni Lane",
+    "handoff_launch": "Pokreni Oryva",
     "handoff_launching": "Pokretanje…",
     "handoff_permission": "Dopusti instalaciju iz Lanea i ponovno dodirni Pokreni.",
     "handoff_installer": "Potvrdi ažuriranje u sustavu.",
@@ -1597,7 +1597,7 @@
   },
   "connect": {
     "sync_theme_title": "Sinkronizirajte temu na svim uređajima",
-    "sync_theme_desc": "Promjene tema glatko se pojavljuju na povezanim Lane Connect uređajima. Uključivanje ili isključivanje sinkronizacije odnosi se na sve uređaje. Liquid Glass koristi tamnu temu na radnoj površini.",
+    "sync_theme_desc": "Promjene tema glatko se pojavljuju na povezanim Oryva Connect uređajima. Uključivanje ili isključivanje sinkronizacije odnosi se na sve uređaje. Liquid Glass koristi tamnu temu na radnoj površini.",
     "code_section": "Uparite po šifri",
     "code_hint": "Ako se uređaji ne pronađu sami: kreirajte kod na jednom i unesite ga na drugom.",
     "use_account": "Umjesto toga upotrijebite račun",
@@ -1609,7 +1609,7 @@
     "tap_to_play": "Dodirnite da biste reproducirali ovdje",
     "playing_on": "Reproducira se na uređaju {name}",
     "setup_hint": "Prijavite se na isti račun na drugim uređajima",
-    "no_devices": "Nema drugih uređaja na mreži. Otvorite Lane na drugom uređaju prijavljenom na ovaj račun.",
+    "no_devices": "Nema drugih uređaja na mreži. Otvorite Oryva na drugom uređaju prijavljenom na ovaj račun.",
     "offline": "Povezivanje…",
     "code_title": "Šifra za uparivanje",
     "code_desc": "Koristite isti kod na svim svojim uređajima. Svatko s kodom može kontrolirati vašu reprodukciju, stoga ga zadržite za sebe.",

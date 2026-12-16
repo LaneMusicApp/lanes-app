@@ -5,6 +5,7 @@ import { useWindowDrag } from "@/shared/hooks";
 import { useAppIconSync } from "@/features/player";
 import { I18nProvider } from "@/languages";
 import { AuthLock } from "@/features/auth";
+import ClientPolicyGate from "@/features/updater/ui/ClientPolicyGate";
 import { CoverSwRegistrar } from "@/features/covers";
 import { usePresenceSync } from "@/shared/presence";
 import { useTouchBarSync } from "@/features/touchbar";
@@ -61,22 +62,24 @@ export default function App() {
         <LiquidGlassFilter />
         <ThemeSync />
         <IOSStatusBarSync />
-        <AppIconSync />
-        <PresenceSync />
-        {window.linerElectron?.touchbarUpdateState && <TouchBarSync />}
-        {window.linerElectron?.discordUpdateState && <DiscordSync />}
         <AppleEmojiProvider>
           <I18nProvider>
-            {window.linerElectron?.overlayUpdateState && <OverlaySync />}
             <ToastProvider>
               <RootErrorBoundary>
                 <WindowAnimationContainer>
-                  <DeeplinkHandler />
-                  <EnvironmentWarning />
-                  <ConnectivityWall />
-                  <AuthLock>
-                    <AppRoutes />
-                  </AuthLock>
+                  <ClientPolicyGate>
+                    <AppIconSync />
+                    <PresenceSync />
+                    {window.linerElectron?.touchbarUpdateState && <TouchBarSync />}
+                    {window.linerElectron?.discordUpdateState && <DiscordSync />}
+                    {window.linerElectron?.overlayUpdateState && <OverlaySync />}
+                    <DeeplinkHandler />
+                    <EnvironmentWarning />
+                    <ConnectivityWall />
+                    <AuthLock>
+                      <AppRoutes />
+                    </AuthLock>
+                  </ClientPolicyGate>
                 </WindowAnimationContainer>
               </RootErrorBoundary>
             </ToastProvider>

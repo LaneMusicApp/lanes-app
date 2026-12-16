@@ -1,3 +1,4 @@
+import { RefreshAmbiguity } from "../src/shared/utils/refreshAmbiguity.js";
 import { isConnectionLoss, retryAfterMs } from "../src/shared/utils/networkRetry.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -74,6 +75,7 @@ export class AuthSessionStore {
   private session: StoredAuthSession | null = null;
   private loaded = false;
   private inFlight: Promise<AuthRefreshResult> | null = null;
+  private refreshAmbiguity = new RefreshAmbiguity();
   private refreshCooldown: { token: string; until: number } | null = null;
   private readonly listeners = new Set<AuthSessionListener>();
 
@@ -130,7 +132,6 @@ export class AuthSessionStore {
     origin?: number,
   ): Promise<AuthRefreshResult> {
     let reason = "";
-    let ambiguous = false;
     for (let attempt = 0; attempt < REFRESH_ATTEMPTS; attempt++) {
       if (this.get()?.refreshToken !== current.refreshToken) {
         return { outcome: "rotated", session: this.get() };
@@ -139,8 +140,9 @@ export class AuthSessionStore {
       try {
         response = await this.postRefresh(apiBaseUrl, current.refreshToken);
       } catch (err) {
+        if (this.get()?.refreshToken !== current.refreshToken) return { outcome: "rotated", session: this.get() };
+        this.refreshAmbiguity.mark(current.refreshToken);
         if (isConnectionLoss(err) && attempt + 1 < REFRESH_ATTEMPTS) {
-          ambiguous = true;
           await new Promise<void>(resolve => setTimeout(resolve, 300));
           continue;
         }
@@ -155,11 +157,13 @@ export class AuthSessionStore {
         try {
           body = await response.json();
         } catch (err) {
+          this.refreshAmbiguity.mark(current.refreshToken);
           return { outcome: "transient", session: this.get(), reason: describeError(err) };
         }
         const next = (body && typeof body === "object" ? body : {}) as Partial<StoredAuthSession>;
         const merged = { ...current, ...next, user: next.user ?? current.user };
-        if (!isStoredAuthSession(merged)) {
+        if (!isStoredAuthSession(merged) || !next.accessToken) {
+          this.refreshAmbiguity.mark(current.refreshToken);
           return { outcome: "transient", session: this.get(), reason: "malformed refresh response" };
         }
         if (this.get()?.refreshToken !== current.refreshToken) {
@@ -180,7 +184,12 @@ export class AuthSessionStore {
       }
       if (response.status !== 401 && response.status !== 403) break;
       if (DEAD_REFRESH_CODES.has(code)) {
-        if (ambiguous) return { outcome: "transient", session: this.get(), reason };
+        const remaining = this.refreshAmbiguity.remaining(current.refreshToken);
+        if (remaining > 0) {
+          const retryAt = Date.now() + Math.min(10_000, remaining);
+          this.refreshCooldown = { token: current.refreshToken, until: retryAt };
+          return { outcome: "transient", session: this.get(), reason, retryAt };
+        }
         if (this.get()?.refreshToken === current.refreshToken) this.commit(null, origin);
         return { outcome: this.get() ? "rotated" : "signed_out", session: this.get(), reason };
       }
@@ -202,6 +211,7 @@ export class AuthSessionStore {
   }
 
   private commit(next: StoredAuthSession | null, origin?: number): void {
+    this.refreshAmbiguity.resetIfChanged(next?.refreshToken);
     if (next?.refreshToken !== this.refreshCooldown?.token) this.refreshCooldown = null;
     this.session = next;
     this.loaded = true;
