@@ -163,7 +163,8 @@ jobs:
         run: pnpm exec vite build && pnpm exec electron-builder --mac --x64 --arm64 --publish never
       - name: Verify macOS application signatures
         run: |
-          for app in release/mac*/Oryva.app; do
+          for app in release/mac/lane.app release/mac-arm64/lane.app; do
+            test -d "$app"
             codesign --verify --deep --strict --verbose=2 "$app"
             codesign --display --verbose=4 "$app" 2>&1 | grep -q 'Signature=adhoc'
           done
