@@ -512,7 +512,7 @@
       "password_min_8": "Parola trebuie să conțină cel puțin 8 caractere.",
       "server_unavailable": "Nu se poate ajunge la server. Vă rugăm să vă verificați conexiunea.",
       "server_error": "Serverele lui Oryva au probleme chiar acum. Vă rugăm să încercați din nou peste câteva minute.",
-      "cloudflare_blocked": "Cloudflare a blocat solicitarea Oryva API (HTTP 403). Aceasta nu este o eroare de parolă incorectă. Copiați jurnalul de diagnosticare și trimiteți-l la asistența Lane.",
+      "cloudflare_blocked": "Cloudflare a blocat solicitarea Oryva API (HTTP 403). Aceasta nu este o eroare de parolă incorectă. Copiați jurnalul de diagnosticare și trimiteți-l la asistența Oryva.",
       "error_details": "Detalii tehnice",
       "copy_error_log": "Copiați jurnalul de erori",
       "error_log_copied": "Copiat",
@@ -755,7 +755,7 @@
       "title": "Muzică Yandex",
       "description": "Importați melodiile preferate din Yandex Music.",
       "playlist_title": "Muzică de la Yandex",
-      "connected": "Conectat pe toate dispozitivele care utilizează acest cont Lane.",
+      "connected": "Conectat pe toate dispozitivele care utilizează acest cont Oryva.",
       "import_again": "Importă piese",
       "error_sync": "Nu s-a putut sincroniza conexiunea Yandex.",
       "sign_in_help": "Conectați-vă pe pagina Yandex. Importul începe imediat ce confirmați accesul.",
@@ -763,7 +763,7 @@
       "error_sign_in": "Nu s-a putut conecta la Yandex. Încearcă din nou.",
       "hide_imported_playlist": "Ascunde lista de redare a melodiilor importate",
       "also_like": "Adăugați, de asemenea, la Melodiile apreciate",
-      "also_like_description": "Salvați melodiile potrivite în lista de redare și în melodiile preferate din Lane.",
+      "also_like_description": "Salvați melodiile potrivite în lista de redare și în melodiile preferate din Oryva.",
       "import": "Conectați-vă la Yandex și importați",
       "open_playlist": "Deschide lista de redare",
       "progress_loading": "Se citesc melodiile apreciate din Yandex Music...",
@@ -947,7 +947,7 @@
       },
       "show_button": {
         "title": "Butonul „Ascultă pe bandă”.",
-        "description": "Adăugați un buton interactiv care leagă melodia de pe Lane."
+        "description": "Adăugați un buton interactiv care leagă melodia de pe Oryva."
       },
       "show_download_button": {
         "title": "Butonul „Get Oryva”.",
@@ -1492,7 +1492,7 @@
   },
   "error_screen": {
     "title": "Ceva a mers prost",
-    "subtitle": "A apărut o eroare neașteptată în Lane. Puteți reîncărca aplicația sau puteți încerca din nou.",
+    "subtitle": "A apărut o eroare neașteptată în Oryva. Puteți reîncărca aplicația sau puteți încerca din nou.",
     "reload": "Reîncărcați aplicația",
     "try_again": "Încercați din nou",
     "go_home": "Mergi la pagina principală",
@@ -1523,7 +1523,7 @@
     "wall_title_server": "Serverele lui Oryva au probleme",
     "wall_subtitle_server": "Conexiunea dvs. este bună, serverul a răspuns cu o eroare. Muzica și biblioteca dvs. sunt în siguranță, încercați din nou peste câteva minute.",
     "wall_title_vpn": "Au fost detectate restricții de rețea",
-    "wall_subtitle_vpn": "Dacă vă aflați în Rusia, activați un VPN și atingeți Reîncercați. Este posibil ca această rețea să blocheze Lane.",
+    "wall_subtitle_vpn": "Dacă vă aflați în Rusia, activați un VPN și atingeți Reîncercați. Este posibil ca această rețea să blocheze Oryva.",
     "steps_title": "Remedieri rapide care merită încercate",
     "step_net": "Verificați dacă Wi-Fi sau cablul este conectat și paginile se deschid într-un browser.",
     "step_vpn": "Întrerupeți filtrele VPN, proxy sau DNS pentru un minut - acestea blochează adesea aplicația.",

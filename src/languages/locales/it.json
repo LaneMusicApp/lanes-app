@@ -535,7 +535,7 @@
       "failed_start_auth": "Impossibile avviare l'autenticazione Telegram",
       "registration_failed": "Registrazione non riuscita: {status}",
       "verification_canceled": "Verifica annullata.",
-      "cloudflare_blocked": "Cloudflare ha bloccato la richiesta API Oryva (HTTP 403). Non si tratta di un errore di password errata. Copia il registro diagnostico e invialo al supporto Lane.",
+      "cloudflare_blocked": "Cloudflare ha bloccato la richiesta API Oryva (HTTP 403). Non si tratta di un errore di password errata. Copia il registro diagnostico e invialo al supporto Oryva.",
       "error_details": "Dettagli tecnici",
       "copy_error_log": "Copia registro errori",
       "error_log_copied": "Copiato",
@@ -744,7 +744,7 @@
       "title": "Yandex Music",
       "description": "Importa i brani che ti piacciono su Yandex Music.",
       "playlist_title": "Musica da Yandex",
-      "connected": "Connesso su tutti i dispositivi con questo account Lane.",
+      "connected": "Connesso su tutti i dispositivi con questo account Oryva.",
       "import_again": "Importa brani",
       "error_sync": "Impossibile sincronizzare la connessione a Yandex.",
       "sign_in_help": "Conferma l’accesso nella pagina di Yandex. L’importazione partirà automaticamente.",
@@ -752,7 +752,7 @@
       "error_sign_in": "Impossibile accedere a Yandex. Riprova.",
       "hide_imported_playlist": "Nascondi la playlist dei brani importati",
       "also_like": "Aggiungi anche ai preferiti",
-      "also_like_description": "Salva i brani trovati nella playlist e nei preferiti di Lane.",
+      "also_like_description": "Salva i brani trovati nella playlist e nei preferiti di Oryva.",
       "import": "Accedi a Yandex e importa",
       "open_playlist": "Apri playlist",
       "progress_loading": "Caricamento dei brani preferiti di Yandex Music…",
@@ -1350,7 +1350,7 @@
       },
       "show_button": {
         "title": "Pulsante \"Ascolta sulla corsia\".",
-        "description": "Aggiungi un pulsante interattivo che collega alla canzone su Lane."
+        "description": "Aggiungi un pulsante interattivo che collega alla canzone su Oryva."
       },
       "show_download_button": {
         "title": "Pulsante \"Ottieni corsia\".",
@@ -1481,7 +1481,7 @@
   },
   "error_screen": {
     "title": "Qualcosa è andato storto",
-    "subtitle": "Si è verificato un errore imprevisto in Lane. Puoi ricaricare l'app o riprovare.",
+    "subtitle": "Si è verificato un errore imprevisto in Oryva. Puoi ricaricare l'app o riprovare.",
     "reload": "Ricarica l'app",
     "try_again": "Riprova",
     "go_home": "Vai alla home",

@@ -535,7 +535,7 @@
       "failed_start_auth": "Nie udało się rozpocząć uwierzytelniania przez Telegram",
       "registration_failed": "Rejestracja nie powiodła się: {status}",
       "verification_canceled": "Weryfikacja anulowana.",
-      "cloudflare_blocked": "Cloudflare zablokował żądanie Oryva API (HTTP 403). Nie jest to błąd związany z nieprawidłowym hasłem. Skopiuj dziennik diagnostyczny i wyślij go do pomocy technicznej Lane.",
+      "cloudflare_blocked": "Cloudflare zablokował żądanie Oryva API (HTTP 403). Nie jest to błąd związany z nieprawidłowym hasłem. Skopiuj dziennik diagnostyczny i wyślij go do pomocy technicznej Oryva.",
       "error_details": "Szczegóły techniczne",
       "copy_error_log": "Skopiuj dziennik błędów",
       "error_log_copied": "Skopiowano",
@@ -744,7 +744,7 @@
       "title": "Yandex Music",
       "description": "Importuj polubione utwory z Yandex Music.",
       "playlist_title": "Muzyka z Yandex",
-      "connected": "Połączono na wszystkich urządzeniach z tym kontem Lane.",
+      "connected": "Połączono na wszystkich urządzeniach z tym kontem Oryva.",
       "import_again": "Importuj utwory",
       "error_sync": "Nie udało się zsynchronizować połączenia z Yandex.",
       "sign_in_help": "Potwierdź dostęp na stronie Yandex. Import rozpocznie się automatycznie.",
@@ -752,7 +752,7 @@
       "error_sign_in": "Nie udało się zalogować do Yandex. Spróbuj ponownie.",
       "hide_imported_playlist": "Ukryj playlistę z zaimportowanymi utworami",
       "also_like": "Dodaj także do ulubionych",
-      "also_like_description": "Zapisz znalezione utwory na playliście i w ulubionych w Lane.",
+      "also_like_description": "Zapisz znalezione utwory na playliście i w ulubionych w Oryva.",
       "import": "Zaloguj się do Yandex i importuj",
       "open_playlist": "Otwórz playlistę",
       "progress_loading": "Wczytywanie polubionych utworów z Yandex Music…",
@@ -1353,7 +1353,7 @@
       },
       "show_button": {
         "title": "Przycisk „Słuchaj na pasie”.",
-        "description": "Dodaj interaktywny przycisk linkujący do utworu na Lane."
+        "description": "Dodaj interaktywny przycisk linkujący do utworu na Oryva."
       },
       "show_download_button": {
         "title": "Przycisk „Zdobądź pas”.",

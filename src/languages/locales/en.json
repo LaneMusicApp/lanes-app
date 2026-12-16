@@ -763,7 +763,7 @@
       "error_sign_in": "Could not sign in to Yandex. Try again.",
       "hide_imported_playlist": "Hide the imported tracks playlist",
       "also_like": "Also add to Liked Songs",
-      "also_like_description": "Save matched tracks to the playlist and to your Liked Songs in Lane.",
+      "also_like_description": "Save matched tracks to the playlist and to your Liked Songs in Oryva.",
       "import": "Sign in to Yandex and import",
       "open_playlist": "Open playlist",
       "progress_loading": "Reading liked tracks from Yandex Music…",
@@ -947,7 +947,7 @@
       },
       "show_button": {
         "title": "'Listen on Oryva' Button",
-        "description": "Add an interactive button linking to the song on Lane."
+        "description": "Add an interactive button linking to the song on Oryva."
       },
       "show_download_button": {
         "title": "'Get Oryva' Button",
@@ -1492,7 +1492,7 @@
   },
   "error_screen": {
     "title": "Something went wrong",
-    "subtitle": "An unexpected error occurred in Lane. You can reload the app or try again.",
+    "subtitle": "An unexpected error occurred in Oryva. You can reload the app or try again.",
     "reload": "Reload app",
     "try_again": "Try again",
     "go_home": "Go to home",
@@ -1523,7 +1523,7 @@
     "wall_title_server": "Oryva's servers are having trouble",
     "wall_subtitle_server": "Your connection is fine, the server answered with an error. Your music and library are safe, try again in a few minutes.",
     "wall_title_vpn": "Network restrictions detected",
-    "wall_subtitle_vpn": "If you're in Russia, turn on a VPN and tap Retry. This network may be blocking Lane.",
+    "wall_subtitle_vpn": "If you're in Russia, turn on a VPN and tap Retry. This network may be blocking Oryva.",
     "steps_title": "Quick fixes worth trying",
     "step_net": "Check that Wi-Fi or cable is connected and pages open in a browser.",
     "step_vpn": "Pause VPN, proxy or DNS filters for a minute — they often block the app.",

@@ -512,7 +512,7 @@
       "password_min_8": "Heslo musí obsahovat alespoň 8 znaků.",
       "server_unavailable": "Nelze se připojit k serveru. Zkontrolujte prosím své připojení.",
       "server_error": "Laneovy servery mají právě teď potíže. Zkuste to prosím znovu za několik minut.",
-      "cloudflare_blocked": "Cloudflare zablokoval požadavek Oryva API (HTTP 403). Nejedná se o chybu nesprávného hesla. Zkopírujte diagnostický protokol a odešlete jej podpoře Lane.",
+      "cloudflare_blocked": "Cloudflare zablokoval požadavek Oryva API (HTTP 403). Nejedná se o chybu nesprávného hesla. Zkopírujte diagnostický protokol a odešlete jej podpoře Oryva.",
       "error_details": "Technické detaily",
       "copy_error_log": "Zkopírujte protokol chyb",
       "error_log_copied": "Zkopírováno",
@@ -755,7 +755,7 @@
       "title": "Hudba Yandex",
       "description": "Importujte své oblíbené skladby z Yandex Music.",
       "playlist_title": "Hudba z Yandexu",
-      "connected": "Připojeno na všech zařízeních pomocí tohoto účtu Lane.",
+      "connected": "Připojeno na všech zařízeních pomocí tohoto účtu Oryva.",
       "import_again": "Importovat skladby",
       "error_sync": "Nelze synchronizovat připojení Yandex.",
       "sign_in_help": "Přihlaste se na stránce Yandex. Import se spustí, jakmile potvrdíte přístup.",
@@ -763,7 +763,7 @@
       "error_sign_in": "Nelze se přihlásit do Yandex. Zkuste to znovu.",
       "hide_imported_playlist": "Skrýt seznam skladeb importovaných skladeb",
       "also_like": "Přidat také mezi oblíbené skladby",
-      "also_like_description": "Uložte odpovídající skladby do seznamu skladeb a do oblíbených skladeb v Lane.",
+      "also_like_description": "Uložte odpovídající skladby do seznamu skladeb a do oblíbených skladeb v Oryva.",
       "import": "Přihlaste se do Yandexu a importujte",
       "open_playlist": "Otevřít seznam skladeb",
       "progress_loading": "Čtení oblíbených skladeb z Yandex Music…",
@@ -779,7 +779,7 @@
       "error_source": "Nelze přečíst hudební knihovnu Yandex. Zkontrolujte připojení a zkuste to znovu.",
       "error_already_imported": "Tento seznam skladeb jste již importovali z Yandex Music.",
       "error_access": "Služba Yandex Music neudělila přístup do vaší knihovny. Zkuste se přihlásit znovu.",
-      "error_lane_account": "Chcete-li importovat trasy, přihlaste se ke svému účtu Lane.",
+      "error_lane_account": "Chcete-li importovat trasy, přihlaste se ke svému účtu Oryva.",
       "native_only": "Import je k dispozici v aplikacích pro počítače a Android."
     },
     "title": "Nastavení",
@@ -828,7 +828,7 @@
       "global_section": "Globální zkratky (v celém systému)",
       "global_desc": "Pracujte z libovolné aplikace v počítači, i když je pruh minimalizovaný nebo není zaostřený.",
       "main_app_section": "Hlavní aplikace",
-      "main_app_desc": "Aktivní, když je otevřené a zaostřené hlavní okno Lane.",
+      "main_app_desc": "Aktivní, když je otevřené a zaostřené hlavní okno Oryva.",
       "miniplayer_section": "Režim minipřehrávače",
       "miniplayer_desc": "Aktivní, když je zaostřený překryvný minipřehrávač plochy.",
       "toggle_overlay": "Přepnout překryvnou vrstvu minipřehrávače",
@@ -947,7 +947,7 @@
       },
       "show_button": {
         "title": "Tlačítko 'Listen on Oryva'",
-        "description": "Přidejte interaktivní tlačítko odkazující na skladbu na Lane."
+        "description": "Přidejte interaktivní tlačítko odkazující na skladbu na Oryva."
       },
       "show_download_button": {
         "title": "Tlačítko 'Get Oryva'",

@@ -537,7 +537,7 @@
       "verification_canceled": "Vérification annulée.",
       "human_check_cancelled": "Terminez la vérification humaine pour continuer.",
       "human_check_failed": "Le contrôle humain n'a pas abouti. Veuillez réessayer.",
-      "cloudflare_blocked": "Cloudflare a bloqué la requête API Oryva (HTTP 403). Il ne s'agit pas d'une erreur de mot de passe incorrect. Copiez le journal de diagnostic et envoyez-le au support Lane.",
+      "cloudflare_blocked": "Cloudflare a bloqué la requête API Oryva (HTTP 403). Il ne s'agit pas d'une erreur de mot de passe incorrect. Copiez le journal de diagnostic et envoyez-le au support Oryva.",
       "error_details": "Détails techniques",
       "copy_error_log": "Copier le journal des erreurs",
       "error_log_copied": "Copié",
@@ -744,7 +744,7 @@
       "title": "Yandex Music",
       "description": "Importez les titres que vous avez aimés dans Yandex Music.",
       "playlist_title": "Musique de Yandex",
-      "connected": "Connecté sur tous les appareils utilisant ce compte Lane.",
+      "connected": "Connecté sur tous les appareils utilisant ce compte Oryva.",
       "import_again": "Importer les titres",
       "error_sync": "Impossible de synchroniser la connexion à Yandex.",
       "sign_in_help": "Confirmez l’accès sur la page Yandex. L’import démarrera automatiquement.",
@@ -752,7 +752,7 @@
       "error_sign_in": "Impossible de se connecter à Yandex. Réessayez.",
       "hide_imported_playlist": "Masquer la playlist des titres importés",
       "also_like": "Ajouter aussi aux favoris",
-      "also_like_description": "Enregistrez les titres trouvés dans la playlist et dans vos favoris Lane.",
+      "also_like_description": "Enregistrez les titres trouvés dans la playlist et dans vos favoris Oryva.",
       "import": "Se connecter à Yandex et importer",
       "open_playlist": "Ouvrir la playlist",
       "progress_loading": "Chargement des titres aimés sur Yandex Music…",
@@ -1352,7 +1352,7 @@
       },
       "show_button": {
         "title": "Bouton « Écouter sur la voie »",
-        "description": "Ajoutez un bouton interactif reliant à la chanson sur Lane."
+        "description": "Ajoutez un bouton interactif reliant à la chanson sur Oryva."
       },
       "show_download_button": {
         "title": "Bouton « Obtenir une voie »",
@@ -1481,7 +1481,7 @@
   },
   "error_screen": {
     "title": "Un problème est survenu",
-    "subtitle": "Une erreur inattendue s'est produite dans Lane. Vous pouvez recharger l'application ou réessayer.",
+    "subtitle": "Une erreur inattendue s'est produite dans Oryva. Vous pouvez recharger l'application ou réessayer.",
     "reload": "Recharger l'application",
     "try_again": "Réessayer",
     "go_home": "Aller à l'accueil",

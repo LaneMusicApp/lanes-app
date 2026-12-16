@@ -947,7 +947,7 @@
       },
       "show_button": {
         "title": "Gumb 'Listen on Oryva'",
-        "description": "Dodajte interaktivni gumb s vezom na pjesmu na Lane."
+        "description": "Dodajte interaktivni gumb s vezom na pjesmu na Oryva."
       },
       "show_download_button": {
         "title": "Gumb 'Get Oryva'",
@@ -1396,7 +1396,7 @@
       },
       "close_on_restore": {
         "title": "Sakrij kada se vrati glavni prozor",
-        "description": "Automatski sakrijte miniplayer kada se vrati glavni prozor Lane."
+        "description": "Automatski sakrijte miniplayer kada se vrati glavni prozor Oryva."
       },
       "custom_background": {
         "title": "Koristite svoju prilagođenu pozadinu",
@@ -1523,7 +1523,7 @@
     "wall_title_server": "Laneovi poslužitelji imaju problema",
     "wall_subtitle_server": "Vaša veza je u redu, poslužitelj je odgovorio pogreškom. Vaša glazba i biblioteka su sigurni, pokušajte ponovo za nekoliko minuta.",
     "wall_title_vpn": "Otkrivena mrežna ograničenja",
-    "wall_subtitle_vpn": "Ako ste u Rusiji, uključite VPN i dodirnite Pokušaj ponovo. Ova mreža možda blokira Lane.",
+    "wall_subtitle_vpn": "Ako ste u Rusiji, uključite VPN i dodirnite Pokušaj ponovo. Ova mreža možda blokira Oryva.",
     "steps_title": "Brza rješenja koja vrijedi isprobati",
     "step_net": "Provjerite je li Wi-Fi ili kabel povezan i otvaraju li se stranice u pregledniku.",
     "step_vpn": "Pauzirajte VPN, proxy ili DNS filtre na minutu — oni često blokiraju aplikaciju.",

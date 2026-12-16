@@ -535,7 +535,7 @@
       "failed_start_auth": "Falha ao iniciar a autenticação do Telegram",
       "registration_failed": "Falha no registro: {status}",
       "verification_canceled": "Verificação cancelada.",
-      "cloudflare_blocked": "Cloudflare bloqueou a solicitação da API Oryva (HTTP 403). Este não é um erro de senha incorreta. Copie o log de diagnóstico e envie-o para o suporte da Lane.",
+      "cloudflare_blocked": "Cloudflare bloqueou a solicitação da API Oryva (HTTP 403). Este não é um erro de senha incorreta. Copie o log de diagnóstico e envie-o para o suporte da Oryva.",
       "error_details": "Detalhes técnicos",
       "copy_error_log": "Copiar log de erros",
       "error_log_copied": "Copiado",
@@ -744,7 +744,7 @@
       "title": "Yandex Music",
       "description": "Importe as faixas de que gostou no Yandex Music.",
       "playlist_title": "Músicas do Yandex",
-      "connected": "Conectado em todos os dispositivos com esta conta Lane.",
+      "connected": "Conectado em todos os dispositivos com esta conta Oryva.",
       "import_again": "Importar faixas",
       "error_sync": "Não foi possível sincronizar a conexão com o Yandex.",
       "sign_in_help": "Confirme o acesso na página do Yandex. A importação começa automaticamente.",
@@ -752,7 +752,7 @@
       "error_sign_in": "Não foi possível entrar no Yandex. Tente novamente.",
       "hide_imported_playlist": "Ocultar a playlist de faixas importadas",
       "also_like": "Adicionar também aos favoritos",
-      "also_like_description": "Salve as faixas encontradas na playlist e nos favoritos do Lane.",
+      "also_like_description": "Salve as faixas encontradas na playlist e nos favoritos do Oryva.",
       "import": "Entrar no Yandex e importar",
       "open_playlist": "Abrir playlist",
       "progress_loading": "Carregando as faixas favoritas do Yandex Music…",
@@ -936,7 +936,7 @@
       },
       "show_button": {
         "title": "Botão \"Ouvir na Oryva\"",
-        "description": "Adiciona um botão interativo com link para a música na Lane."
+        "description": "Adiciona um botão interativo com link para a música na Oryva."
       },
       "show_download_button": {
         "title": "Botão \"Baixar a Oryva\"",
@@ -1483,7 +1483,7 @@
   },
   "error_screen": {
     "title": "Algo deu errado",
-    "subtitle": "Ocorreu um erro inesperado no Lane. Você pode recarregar o app ou tentar novamente.",
+    "subtitle": "Ocorreu um erro inesperado no Oryva. Você pode recarregar o app ou tentar novamente.",
     "reload": "Recarregar o app",
     "try_again": "Tentar novamente",
     "go_home": "Ir para o início",
