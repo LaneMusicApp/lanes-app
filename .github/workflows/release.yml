@@ -79,7 +79,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           IMAGE="release/Lane-$VERSION-x86_64.AppImage"
           test -s "$IMAGE.zsync"
-          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|therikky-lk|lanes-app|latest|Lane-*-x86_64.AppImage.zsync'
+          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|OryvaMusicApp|oryva-app|latest|Lane-*-x86_64.AppImage.zsync'
           # Extracting needs no FUSE and does not launch Electron.
           IMAGE=$(realpath "$IMAGE")
           mkdir "$RUNNER_TEMP/lane-appimage-check"

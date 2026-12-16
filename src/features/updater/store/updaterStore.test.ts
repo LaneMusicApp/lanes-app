@@ -10,7 +10,7 @@ const store = useUpdaterStore;
 let install: ReturnType<typeof vi.fn>;
 const setDownloaded = (version: string, releaseNotes?: string) =>
   store.setState({ status: "downloaded", updateInfo: { version, releaseNotes } });
-const trusted = "https://github.com/LaneMusicApp/lanes-app/releases/download/releases/Lane-latest.apk";
+const trusted = "https://github.com/OryvaMusicApp/oryva-app/releases/download/releases/Lane-latest.apk";
 const digest = "sha256:" + "a".repeat(64);
 
 beforeEach(() => {
@@ -29,9 +29,11 @@ afterEach(() => {
 });
 
 describe("Update handoff", () => {
-  it("requires the exact supported release", () => {
-    for (const version of ["1.8.20", "1.8.21", "2.0.0-beta.1", "2.0.1", undefined]) expect(isTargetUpdate(version)).toBe(false);
+  it("requires a stable Native release", () => {
+    for (const version of ["1.8.20", "1.8.21", "2.0.0-beta.1", "2.0", "02.0.0", undefined]) expect(isTargetUpdate(version)).toBe(false);
     expect(isTargetUpdate("2.0.0")).toBe(true);
+    expect(isTargetUpdate("2.0.1")).toBe(true);
+    expect(isTargetUpdate("2.1.0")).toBe(true);
   });
   it("waits for explicit confirmation", async () => {
     setDownloaded("2.0.0");
@@ -63,18 +65,20 @@ describe("Update handoff", () => {
   });
   it("requires official Android APK URL and release digest", () => {
     expect(androidUpdateAsset(trusted, digest)).toEqual({ platform: "android", url: trusted, sha256: "a".repeat(64) });
+    expect(androidUpdateAsset(trusted.replace("OryvaMusicApp/oryva-app", "LaneMusicApp/lanes-app"), digest)).not.toBeNull();
     expect(androidUpdateAsset(trusted)).toBeNull();
     expect(androidUpdateAsset(trusted.replace("github.com", "github.com.evil.test"), digest)).toBeNull();
-    expect(androidUpdateAsset(trusted.replace("LaneMusicApp", "different"), digest)).toBeNull();
+    expect(androidUpdateAsset(trusted.replace("OryvaMusicApp", "different"), digest)).toBeNull();
     expect(androidUpdateAsset(trusted.replace("https:", "http:"), digest)).toBeNull();
   });
   it("waits until Android verified download resolves, then permission and install remain user initiated", async () => {
     Reflect.deleteProperty(window, "linerElectron");
     const offer = androidUpdateAsset(trusted, digest)!;
-    store.getState().offerMobileUpdate(offer);
+    store.getState().offerMobileUpdate(offer, "2.0.1");
+    expect(store.getState().updateInfo?.version).toBe("2.0.1");
     expect(store.getState().status).toBe("available");
     await store.getState().startDownload();
-    expect(androidInstaller.prepare).toHaveBeenCalledWith({ url: trusted, sha256: "a".repeat(64) });
+    expect(androidInstaller.prepare).toHaveBeenCalledWith({ url: trusted, sha256: "a".repeat(64), version: "2.0.1" });
     expect(store.getState().status).toBe("downloaded");
     await store.getState().installUpdate();
     expect(androidInstaller.install).not.toHaveBeenCalled();

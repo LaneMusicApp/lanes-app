@@ -105,3 +105,23 @@
 }
 .lane-update-handoff__notice p { margin: 0 0 4px; }
 .lane-update-handoff__notice button { color: #ddd; background: transparent; border: 0; padding: 5px 12px; text-decoration: underline; cursor: pointer; }
+
+/* Local vector handoff: no media decode, network, autoplay, or orientation race. */
+.oryva-handoff-art { position:absolute; inset:0; display:grid; place-items:center; overflow:hidden; background:#000; }
+.oryva-handoff-threads { position:absolute; inset:0; pointer-events:none; opacity:0; }
+.oryva-handoff-threads span { position:absolute; width:130%; height:2px; left:-15%; top:calc(30% + var(--i)*6%); background:linear-gradient(90deg,transparent,#a92a22,#fff,transparent); transform:rotate(calc((var(--i) - 3.5)*12deg)); box-shadow:0 0 25px #e54b36; }
+.oryva-handoff-brand { position:relative; display:grid; justify-items:center; gap:8px; color:#fff; font-family:var(--font-geist-sans),system-ui,sans-serif; text-align:center; }
+.oryva-handoff-brand img { width:clamp(72px,20vmin,170px); height:auto; filter:drop-shadow(0 0 28px #e54b3680); }
+.oryva-handoff-brand strong { font-size:clamp(32px,8vmin,76px); line-height:1; letter-spacing:-.06em; }
+.oryva-handoff-brand span { color:#e54b36; font-size:clamp(16px,3vmin,28px); letter-spacing:.18em; }
+.oryva-handoff-art--playing { animation:oryva-handoff-complete 6.8s linear both; }
+.oryva-handoff-art--playing .oryva-handoff-threads { animation:oryva-handoff-threads 5s ease-in-out both; }
+.oryva-handoff-art--playing .oryva-handoff-brand { animation:oryva-handoff-brand 5.5s cubic-bezier(.16,1,.3,1) both; }
+@keyframes oryva-handoff-complete { from { opacity:.99; } to { opacity:1; } }
+@keyframes oryva-handoff-threads { 0% { opacity:0; transform:scale(1.7) rotate(-20deg); } 35% { opacity:.75; } 70% { opacity:1; transform:scale(.75) rotate(0deg); } 100% { opacity:0; transform:scale(.3); } }
+@keyframes oryva-handoff-brand { 0%,35% { opacity:0; transform:scale(.78); } 65% { opacity:1; transform:scale(1.04); } 100% { opacity:1; transform:scale(1); } }
+@media (orientation:portrait) {
+ .lane-update-handoff__frame { width:min(100vw,56.25dvh); height:min(100dvh,177.7778vw); }
+ .lane-update-handoff__launch { top:80%; min-width:170px; padding:14px 28px; font-size:16px; }
+}
+@media (prefers-reduced-motion:reduce) { .oryva-handoff-art--playing,.oryva-handoff-art--playing .oryva-handoff-threads,.oryva-handoff-art--playing .oryva-handoff-brand { animation:none; } .oryva-handoff-threads { opacity:0; } }

@@ -1,7 +1,7 @@
 // Update information must be written into the runtime BEFORE electron-builder
 // compresses the app and calculates its embedded blockmap / latest-linux.yml.
 export const UPDATE_INFORMATION =
-  "gh-releases-zsync|therikky-lk|lanes-app|latest|Lane-*-x86_64.AppImage.zsync";
+  "gh-releases-zsync|OryvaMusicApp|oryva-app|latest|Lane-*-x86_64.AppImage.zsync";
 
 export function embedUpdateInformation(runtime, information = UPDATE_INFORMATION) {
   if (runtime.subarray(0, 4).toString("hex") !== "7f454c46"

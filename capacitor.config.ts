@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: process.env.LANE_ANDROID_LEGACY === "1" ? "com.therikky.lane.legacy" : "com.therikky.lane",
-  appName: "Lane",
+  appName: "Oryva",
   webDir: process.env.LANE_TARGET === "ios" ? "dist-ios" : process.env.LANE_AUTH_DIAGNOSTICS === "1"
     ? process.env.LANE_AUTH_DIAGNOSTICS_WEB_DIR || "dist-android"
     : "dist-android",

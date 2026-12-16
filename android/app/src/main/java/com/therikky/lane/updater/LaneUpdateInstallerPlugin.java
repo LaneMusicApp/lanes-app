@@ -27,11 +27,12 @@ public class LaneUpdateInstallerPlugin extends Plugin {
     private final AtomicBoolean downloading = new AtomicBoolean(false);
     private volatile File prepared;
     private volatile String preparedHash;
+    private volatile String preparedVersion;
 
     static boolean officialStart(URL url) {
         return "https".equals(url.getProtocol()) && "github.com".equalsIgnoreCase(url.getHost())
             && url.getPort() == -1 && url.getUserInfo() == null
-            && url.getPath().matches("(?i)/(LaneMusicApp|therikky-lk)/lanes-app/releases/download/[^/]+/[^/]+\\.apk");
+            && url.getPath().matches("(?i)/(OryvaMusicApp/oryva-app|(LaneMusicApp|therikky-lk)/lanes-app)/releases/download/[^/]+/[^/]+\\.apk");
     }
 
     private static boolean trustedRedirect(URL url) {
@@ -47,11 +48,11 @@ public class LaneUpdateInstallerPlugin extends Plugin {
         return s.toString();
     }
 
-    private void validateArchive(File file) throws Exception {
+    private void validateArchive(File file, String expectedVersion) throws Exception {
         PackageManager pm = getContext().getPackageManager();
         PackageInfo apk = pm.getPackageArchiveInfo(file.getAbsolutePath(), 0);
         PackageInfo installed = pm.getPackageInfo(getContext().getPackageName(), 0);
-        if (apk == null || !installed.packageName.equals(apk.packageName) || !"2.0.0".equals(apk.versionName)) {
+        if (apk == null || !installed.packageName.equals(apk.packageName) || apk.versionName == null || !apk.versionName.equals(expectedVersion) || !apk.versionName.matches("(?:[2-9]|[1-9][0-9]+)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)")) {
             throw new SecurityException("The update does not match the requested release");
         }
         long next = Build.VERSION.SDK_INT >= 28 ? apk.getLongVersionCode() : apk.versionCode;
@@ -63,9 +64,11 @@ public class LaneUpdateInstallerPlugin extends Plugin {
     public void prepare(PluginCall call) {
         final String url = call.getString("url", "");
         final String sha = call.getString("sha256", "").toLowerCase(Locale.ROOT);
+        final String version = call.getString("version", "");
+        if (!version.matches("(?:[2-9]|[1-9][0-9]+)\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)")) { call.reject("Invalid update version"); return; }
         if (!sha.matches("[a-f0-9]{64}")) { call.reject("Missing update checksum"); return; }
         if (!downloading.compareAndSet(false, true)) { call.reject("Update download already running"); return; }
-        prepared = null; preparedHash = null;
+        prepared = null; preparedHash = null; preparedVersion = null;
         new Thread(() -> {
             File tmp = new File(getContext().getCacheDir(), "lane-update-part.apk");
             File apk = new File(getContext().getCacheDir(), "lane-update.apk");
@@ -112,10 +115,10 @@ public class LaneUpdateInstallerPlugin extends Plugin {
                 }
                 if (total > 0 && total != bytes) throw new IOException("Incomplete APK");
                 if (!sha.equals(hex(digest.digest()))) throw new SecurityException("APK checksum mismatch");
-                validateArchive(tmp);
+                validateArchive(tmp, version);
                 if (apk.exists() && !apk.delete()) throw new IOException("Cannot replace cached APK");
                 if (!tmp.renameTo(apk)) throw new IOException("Cannot save APK");
-                preparedHash = sha; prepared = apk;
+                preparedHash = sha; preparedVersion = version; prepared = apk;
                 call.resolve();
             } catch (Exception e) {
                 tmp.delete(); apk.delete();
@@ -131,7 +134,8 @@ public class LaneUpdateInstallerPlugin extends Plugin {
     public void install(PluginCall call) {
         final File apk = prepared;
         final String sha = preparedHash;
-        if (downloading.get() || apk == null || sha == null || !apk.isFile()) { call.reject("No verified APK"); return; }
+        final String version = preparedVersion;
+        if (downloading.get() || apk == null || sha == null || version == null || !apk.isFile()) { call.reject("No verified APK"); return; }
         getActivity().runOnUiThread(() -> {
             try {
                 if (Build.VERSION.SDK_INT >= 26 && !getContext().getPackageManager().canRequestPackageInstalls()) {
@@ -139,7 +143,7 @@ public class LaneUpdateInstallerPlugin extends Plugin {
                         Uri.parse("package:" + getContext().getPackageName())));
                     JSObject response = new JSObject(); response.put("needsPermission", true); call.resolve(response); return;
                 }
-                validateArchive(apk);
+                validateArchive(apk, version);
                 Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri, "application/vnd.android.package-archive");

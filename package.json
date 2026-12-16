@@ -1,10 +1,10 @@
 {
   "name": "lane",
-  "version": "1.8.20",
-  "androidVersionCode": 10820,
+  "version": "1.8.21",
+  "androidVersionCode": 10821,
   "type": "module",
   "private": true,
-  "description": "Lane Music Player",
+  "description": "Oryva Music Player",
   "homepage": "https://github.com/LaneMusicApp/lanes-app",
   "author": {
     "name": "therikky-lk",
@@ -34,7 +34,7 @@
   },
   "build": {
     "appId": "com.therikky.lane",
-    "productName": "Lane",
+    "productName": "Oryva",
     "executableName": "lane",
     "artifactName": "Lane-${version}-${arch}.${ext}",
     "toolsets": {
@@ -45,8 +45,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "LaneMusicApp",
-        "repo": "lanes-app",
+        "owner": "OryvaMusicApp",
+        "repo": "oryva-app",
         "releaseType": "release"
       }
     ],
@@ -55,7 +55,7 @@
     },
     "protocols": [
       {
-        "name": "Lane",
+        "name": "Oryva",
         "schemes": [
           "lane",
           "liner"
@@ -98,7 +98,7 @@
         }
       ],
       "category": "AudioVideo;Audio;Player;",
-      "synopsis": "Lane — music player"
+      "synopsis": "Oryva — music player"
     },
     "deb": {
       "packageName": "lane",
@@ -148,8 +148,8 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Lane",
-      "uninstallDisplayName": "Lane"
+      "shortcutName": "Oryva",
+      "uninstallDisplayName": "Oryva"
     },
     "mac": {
       "icon": "build/icon.png",

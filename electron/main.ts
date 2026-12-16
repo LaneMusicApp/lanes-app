@@ -242,7 +242,7 @@ function appendRendererLog(line: string): void {
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    title: "Lane",
+    title: "Oryva",
     icon: path.join(process.env.VITE_PUBLIC!, "icon.png"),
     width: DEFAULT_WINDOW_WIDTH,
     height: DEFAULT_WINDOW_HEIGHT,
@@ -445,9 +445,10 @@ if (SECURITY_TEST) {
 } else {
   const legacyProfile = path.join(app.getPath("appData"), "Liner");
   const laneProfile = path.join(app.getPath("appData"), "Lane");
-  if (!fs.existsSync(laneProfile) && fs.existsSync(legacyProfile)) {
-    app.setPath("userData", legacyProfile);
-  }
+  // Keep the existing profile and OS credential namespace during the rebrand.
+  const profile = !fs.existsSync(laneProfile) && fs.existsSync(legacyProfile) ? legacyProfile : laneProfile;
+  fs.mkdirSync(profile, { recursive: true });
+  app.setPath("userData", profile);
 }
 
 const gotTheLock = app.requestSingleInstanceLock();
