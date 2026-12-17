@@ -451,7 +451,7 @@ if (SECURITY_TEST) {
   app.setPath("userData", profile);
 }
 
-const desktopCredentials = (process.platform === "linux" || process.platform === "win32") && !SECURITY_TEST && app.isPackaged
+const desktopCredentials = process.platform === "linux" && !SECURITY_TEST && app.isPackaged
   ? selectCredentialNamespace(app.getPath("userData"), process.argv)
   : null;
 // Electron/Chromium credential storage can depend on the pre-ready app name.
