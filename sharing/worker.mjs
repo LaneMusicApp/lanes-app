@@ -1,3 +1,4 @@
+import { renderWebsiteFallback } from "./website-brand.mjs";
 import { searchSoundCloud, soundCloudArtist } from "./soundcloud-search.mjs";
 import { followerCount } from "./profile-followers.mjs";
 import { profileLinkIds, splitProfileBio } from "./profile-links.mjs";
@@ -338,7 +339,7 @@ async function readShare(request, env, id, html) {
     if (!html || !(cause instanceof HttpError) || cause.code !== "PROFILE_UNAVAILABLE") throw cause;
     return new Response(request.method === "HEAD" ? null : renderUnavailableProfilePage(), { status: 404, headers: {
       "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+      "content-security-policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
     } });
   }
   if (!html) return request.method === "HEAD" ? new Response(null, { headers: { "cache-control": "no-store" } })
@@ -464,7 +465,7 @@ async function handle(request, env) {
     if (!fingerprints.length || fingerprints.some(value => !/^(?:[A-Fa-f0-9]{2}:){31}[A-Fa-f0-9]{2}$/.test(value))) return new Response("Android certificate fingerprint is not configured", { status: 503 });
     return new Response(request.method === "HEAD" ? null : JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.therikky.lane", sha256_cert_fingerprints: fingerprints } }]), { headers: { "content-type": "application/json", "cache-control": "public, max-age=300" } });
   }
-  if (url.pathname === "/" && ["GET", "HEAD"].includes(request.method)) return new Response(request.method === "HEAD" ? null : '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lane — музыка рядом</title><style>body{background:#0d0d10;color:#eee;font:18px system-ui;display:grid;place-items:center;min-height:90vh;padding:24px}main{max-width:500px}a{color:#d6b4ff;line-height:2}p{color:#aaa;line-height:1.6}</style><main><h1>Lane</h1><p>Слушайте музыку и делитесь любимыми треками, альбомами, исполнителями и плейлистами.</p><a href="https://github.com/LaneMusicApp/lanes-app/releases/latest">Скачать Lane →</a></main></html>', { headers: { "content-type": "text/html; charset=utf-8" } });
+  if (url.pathname === "/" && ["GET", "HEAD"].includes(request.method)) return new Response(request.method === "HEAD" ? null : renderWebsiteFallback(), { headers: { "content-type": "text/html; charset=utf-8" } });
   if (url.pathname === "/v1/shares" && request.method === "POST") return createShare(request, env);
   if (url.pathname === "/v1/shares") return json({ code: "METHOD_NOT_ALLOWED" }, 405);
   if (url.pathname === "/v1/me/youtube-auth-state") return request.method === "GET" ? youtubeAuthState(request, env) : json({ code: "METHOD_NOT_ALLOWED" }, 405);

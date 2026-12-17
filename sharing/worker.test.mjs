@@ -8,7 +8,7 @@ import worker from "./worker.mjs";
 import { createSigner } from "./upstream-signer.mjs";
 import { sqliteD1 } from "./testing/sqlite-d1.mjs";
 import { publicPlaylistSnapshot, renderSharePage, snapshotOf, validEntity } from "./presentation.mjs";
-import { profileImage } from "./profile-presentation.mjs";
+import { profileImage, renderProfilePage, renderUnavailableProfilePage } from "./profile-presentation.mjs";
 import { profileStats } from "./account-profile-stats.mjs";
 import { profileRelation, writeProfileRelation } from "./account-profile-relations.mjs";
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
@@ -319,9 +319,9 @@ test("profile previews advertise the current name and photo; HTTPS avatars do no
   const link = await (await create({ type: "profile", entityId: "liner:owner-id" })).json();
   const response = await worker.fetch(request(`/s/${link.id}`), env);
   const page = await response.text();
-  assert.ok(page.includes('property="og:title" content="Alice — Lane"'));
+  assert.ok(page.includes('property="og:title" content="Alice — Oryva"'));
   assert.ok(page.includes('property="profile:username" content="alice"'));
-  assert.ok(page.includes('@alice в Lane · Hello'));
+  assert.ok(page.includes('@alice в Oryva · Hello'));
   assert.ok(page.includes(`property="og:image" content="https://lane-app.site/thumb/${link.id}.jpg"`));
   assert.ok(page.includes('name="twitter:card" content="summary"'));
   assert.ok(!page.includes('<dt>Подписки</dt>'));
@@ -405,7 +405,7 @@ test("profile cards show live banner and selected music without leaking history 
   assert.equal(share.profile.tracks[0].playCount, 0);
   const html = await (await worker.fetch(request(`/s/${link.id}`), env)).text();
   assert.ok(html.includes("<h2>Любимый трек</h2>"));
-  assert.ok(html.includes("Нажмите на трек, чтобы послушать его в Lane."));
+  assert.ok(html.includes("Нажмите на трек, чтобы послушать его в Oryva."));
   assert.ok(html.includes(`lane://track?id=${track.id}`));
   assert.ok(!html.includes(`lane://artist?id=${artist.id}`));
   assert.ok(html.includes(`src="${banner}"`));
@@ -415,7 +415,7 @@ test("profile cards show live banner and selected music without leaking history 
   const artistHtml = await (await worker.fetch(request(`/s/${link.id}`), env)).text();
   assert.ok(artistHtml.includes(`lane://artist?id=${artist.id}`));
   assert.ok(artistHtml.includes("<h2>Любимый исполнитель</h2>"));
-  assert.ok(artistHtml.includes("Нажмите на исполнителя, чтобы открыть его музыку в Lane."));
+  assert.ok(artistHtml.includes("Нажмите на исполнителя, чтобы открыть его музыку в Oryva."));
   assert.ok(!artistHtml.includes("Нажмите на трек"));
   assert.ok(!artistHtml.includes(`lane://track?id=${track.id}`));
   await patch({ artist: null, tracks: [] });
@@ -707,4 +707,28 @@ test("public bio preserves all links beyond 280 characters and renders track pre
   assert.equal((page.match(/class="bio-account"/g) || []).length, 7);
   assert.match(page, /class="bio-account-name">Favorite track/);
   assert.match(page, /class="bio-avatar bio-track-art" src="https:\/\/example.test\/cover.jpg"/);
+});
+
+
+test("public website pages share Oryva branding, download URL and legacy deep links", () => {
+  const origin = "https://lane-app.site";
+  const id = "abcdefghijklmnopqrstuvwxyz".slice(0,22);
+  for (const type of ["track", "album", "artist", "playlist"]) {
+    const html = renderSharePage({ id, type, snapshot: { title: "Test", subtitle: "Artist", coverUrl: "" }, sender: { username: "alice" } }, origin);
+    assert.ok(html.includes('property="og:site_name" content="Oryva"'));
+    assert.ok(html.includes('Открыть в Oryva'));
+    assert.ok(html.includes('https://github.com/OryvaMusicApp/oryva-app/releases/latest'));
+    assert.ok(html.includes('lane://share?id=' + id));
+    assert.ok(html.includes('scheme=lane;package=com.therikky.lane'));
+    assert.ok(html.includes('aria-label="Oryva — на главную"'));
+    assert.ok(html.includes('data:image/svg+xml,'));
+  }
+  const html = renderProfilePage({id, profile: { displayName: "Alice", username: "alice", bio: "", avatarUrl: "", tracks: [] } }, origin);
+  assert.ok(html.includes('property="og:site_name" content="Oryva"'));
+  assert.ok(html.includes('aria-label="Oryva — на главную"'));
+  assert.ok(html.includes('lane://share?id=' + id));
+  assert.ok(html.includes('https://github.com/OryvaMusicApp/oryva-app/releases/latest'));
+  const privateHtml = renderUnavailableProfilePage();
+  assert.ok(privateHtml.includes('Профиль приватный — Oryva'));
+  assert.ok(privateHtml.includes('aria-label="Oryva — на главную"'));
 });
