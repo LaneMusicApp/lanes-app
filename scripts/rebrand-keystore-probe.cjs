@@ -11,6 +11,7 @@ const file = path.join(profile, "test-rebrand-session.enc");
 const expected = JSON.stringify({ accessToken: "synthetic-access", refreshToken: "synthetic-refresh" });
 app.whenReady().then(() => {
   try {
+    console.log("App name:", app.getName(), "same sessionData/userData:", app.getPath("sessionData") === app.getPath("userData"));
     if (!safeStorage.isEncryptionAvailable()) throw Error("OS encryption unavailable");
     if (process.platform === "linux") {
       const backend = safeStorage.getSelectedStorageBackend();
