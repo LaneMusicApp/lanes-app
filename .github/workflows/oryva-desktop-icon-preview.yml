@@ -1,0 +1,95 @@
+name: Verify Oryva-specific Linux launcher icon (preview only)
+on:
+  push:
+    branches: [fix/linux-desktop-icon-name]
+    paths: [.github/workflows/oryva-desktop-icon-preview.yml]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm cpio libarchive-tools desktop-file-utils xvfb xauth python3-gi gir1.2-gtk-3.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --linux rpm deb --x64 --publish never
+      - name: Verify identical package identity and unique launcher-icon keys on both formats
+        shell: bash
+        run: |
+          set -euo pipefail
+          rpm=release/oryva-1.8.21.x86_64.rpm
+          deb=release/oryva_1.8.21_amd64.deb
+          test "$(rpm -qp --qf '%{NAME} %{VERSION} %{RELEASE}' "$rpm")" = 'lane 1.8.21 1'
+          test "$(dpkg-deb -f "$deb" Package)" = lane
+          test "$(dpkg-deb -f "$deb" Version)" = 1.8.21
+          mkdir unpack-rpm unpack-deb
+          (cd unpack-rpm && rpm2cpio "$(realpath ../"$rpm")" | cpio -idm --quiet)
+          dpkg-deb -x "$deb" unpack-deb
+          for root in unpack-rpm unpack-deb; do
+            desktop="$root/usr/share/applications/Oryva.desktop"
+            desktop-file-validate "$desktop"
+            grep -x 'Name=Oryva' "$desktop"
+            grep -x 'Icon=oryva' "$desktop"
+            grep -E '^Exec=/opt/Oryva/lane( |$)' "$desktop"
+            test -x "$root/opt/Oryva/lane"
+            for size in 16 24 32 48 64 128 256 512 1024; do
+              cmp "build/icons/${size}x${size}.png" "$root/usr/share/icons/hicolor/${size}x${size}/apps/oryva.png"
+              cmp "build/icons/${size}x${size}.png" "$root/usr/share/icons/hicolor/${size}x${size}/apps/lane.png"
+            done
+          done
+          echo "RPM/DEB still upgrade lane 1.8.21; launcher now resolves Oryva independently of Lane-themed icons."
+      - name: Reproduce and bypass an old Lane icon in a preferred GTK desktop theme
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/icon-themes/Legacy/128x128/apps" "$RUNNER_TEMP/icon-themes/hicolor/128x128/apps"
+          cat > "$RUNNER_TEMP/icon-themes/Legacy/index.theme" <<'THEME'
+          [Icon Theme]
+          Name=Legacy
+          Inherits=hicolor
+          Directories=128x128/apps
+          [128x128/apps]
+          Size=128
+          Context=Applications
+          Type=Fixed
+          THEME
+          sed 's/Name=Legacy/Name=hicolor/; /Inherits=hicolor/d' "$RUNNER_TEMP/icon-themes/Legacy/index.theme" > "$RUNNER_TEMP/icon-themes/hicolor/index.theme"
+          cp unpack-rpm/usr/share/icons/hicolor/128x128/apps/oryva.png "$RUNNER_TEMP/icon-themes/hicolor/128x128/apps/oryva.png"
+          cp unpack-rpm/usr/share/icons/hicolor/128x128/apps/lane.png "$RUNNER_TEMP/icon-themes/hicolor/128x128/apps/lane.png"
+          # The art bytes need not be old here; the test proves the old theme file wins by path.
+          cp "$RUNNER_TEMP/icon-themes/hicolor/128x128/apps/lane.png" "$RUNNER_TEMP/icon-themes/Legacy/128x128/apps/lane.png"
+          xvfb-run -a /usr/bin/python3 - <<'PY'
+          import os, gi
+          gi.require_version("Gtk","3.0")
+          from gi.repository import Gtk
+          theme=Gtk.IconTheme.new()
+          root=os.path.join(os.environ["RUNNER_TEMP"],"icon-themes")
+          theme.set_search_path([root])
+          theme.set_custom_theme("Legacy")
+          old=theme.lookup_icon("lane",128,0).get_filename()
+          new=theme.lookup_icon("oryva",128,0).get_filename()
+          print("Legacy resolution:",old)
+          print("Unique resolution:",new)
+          assert "/Legacy/" in old
+          assert "/hicolor/" in new
+          PY
+      - name: Preserve preview packages for Fedora testing (no public release write)
+        run: cd release && sha256sum *.rpm *.deb > SHA256SUMS-icon-preview.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oryva-1.8.21-linux-desktop-icon-preview
+          path: |
+            release/*.rpm
+            release/*.deb
+            release/SHA256SUMS-icon-preview.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
