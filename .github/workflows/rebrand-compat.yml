@@ -2,7 +2,7 @@ name: Test Linux and Windows rebrand compatibility
 on:
   push:
     branches: [fix/linux-rebrand-compat]
-    paths: [.github/workflows/rebrand-compat.yml]
+    paths: [.github/workflows/rebrand-compat.yml, "electron/**", scripts/rebrand-keystore-probe.cjs]
   workflow_dispatch:
 permissions:
   contents: read
