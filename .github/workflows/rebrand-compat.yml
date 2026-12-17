@@ -1,0 +1,84 @@
+name: Test Linux and Windows rebrand compatibility
+on:
+  push:
+    branches: [fix/linux-rebrand-compat]
+    paths: [.github/workflows/rebrand-compat.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -b
+      - run: pnpm test
+      - run: pnpm test:packaging
+      - run: pnpm exec vite build
+  linux-keyring:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11 xvfb
+      - name: Real Linux keyring with pre- and post-rebrand credential namespaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          dbus-run-session -- bash -euo pipefail -c '
+            export XDG_DATA_HOME="$RUNNER_TEMP/rebrand-keyring-data"
+            export XDG_CONFIG_HOME="$RUNNER_TEMP/rebrand-keyring-config"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+            printf "%s" "synthetic-test-password" | gnome-keyring-daemon --unlock
+            gnome-keyring-daemon --start --components=secrets
+            profile="$RUNNER_TEMP/rebrand-electron-profile"
+            run_probe() { xvfb-run -a pnpm exec electron --no-sandbox --password-store=gnome-libsecret scripts/rebrand-keystore-probe.cjs "$profile" "$1" "$2"; }
+            run_probe Lane write
+            run_probe Oryva try-read
+            run_probe Lane read
+            run_probe Oryva write
+            run_probe Lane try-read
+            run_probe Oryva read
+          '
+  windows-keyring:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify old Windows credential survives rename in the same profile
+        shell: pwsh
+        run: |
+          $profile = Join-Path $env:RUNNER_TEMP "oryva-rebrand-profile"
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Lane write
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva read
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva write
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva read
+          exit $LASTEXITCODE
