@@ -113,6 +113,22 @@
         "libatspi2.0-0",
         "libuuid1",
         "libsecret-1-0"
+      ],
+      "desktop": {
+        "entry": {
+          "Icon": "oryva"
+        }
+      },
+      "fpm": [
+        "build/icons/16x16.png=/usr/share/icons/hicolor/16x16/apps/oryva.png",
+        "build/icons/24x24.png=/usr/share/icons/hicolor/24x24/apps/oryva.png",
+        "build/icons/32x32.png=/usr/share/icons/hicolor/32x32/apps/oryva.png",
+        "build/icons/48x48.png=/usr/share/icons/hicolor/48x48/apps/oryva.png",
+        "build/icons/64x64.png=/usr/share/icons/hicolor/64x64/apps/oryva.png",
+        "build/icons/128x128.png=/usr/share/icons/hicolor/128x128/apps/oryva.png",
+        "build/icons/256x256.png=/usr/share/icons/hicolor/256x256/apps/oryva.png",
+        "build/icons/512x512.png=/usr/share/icons/hicolor/512x512/apps/oryva.png",
+        "build/icons/1024x1024.png=/usr/share/icons/hicolor/1024x1024/apps/oryva.png"
       ]
     },
     "appImage": {
@@ -185,8 +201,22 @@
       "fpm": [
         "--rpm-rpmbuild-define=_build_id_links none",
         "--replaces=liner",
-        "--conflicts=liner"
-      ]
+        "--conflicts=liner",
+        "build/icons/16x16.png=/usr/share/icons/hicolor/16x16/apps/oryva.png",
+        "build/icons/24x24.png=/usr/share/icons/hicolor/24x24/apps/oryva.png",
+        "build/icons/32x32.png=/usr/share/icons/hicolor/32x32/apps/oryva.png",
+        "build/icons/48x48.png=/usr/share/icons/hicolor/48x48/apps/oryva.png",
+        "build/icons/64x64.png=/usr/share/icons/hicolor/64x64/apps/oryva.png",
+        "build/icons/128x128.png=/usr/share/icons/hicolor/128x128/apps/oryva.png",
+        "build/icons/256x256.png=/usr/share/icons/hicolor/256x256/apps/oryva.png",
+        "build/icons/512x512.png=/usr/share/icons/hicolor/512x512/apps/oryva.png",
+        "build/icons/1024x1024.png=/usr/share/icons/hicolor/1024x1024/apps/oryva.png"
+      ],
+      "desktop": {
+        "entry": {
+          "Icon": "oryva"
+        }
+      }
     },
     "portable": {
       "artifactName": "Oryva-${version}-portable.${ext}"
