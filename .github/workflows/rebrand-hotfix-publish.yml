@@ -1,0 +1,153 @@
+name: Republish verified Linux-only 1.8.21 hotfix
+on:
+  push:
+    branches: [release/1.8.21-linux-hotfix-publish]
+    paths: [.github/workflows/rebrand-hotfix-publish.yml]
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      STAGE_SHA: 70ccacdbefb1a2e648eebb7c18d8856605809a89
+      OLD_SHA: dfe251a3ab8459684e5be7cb10244faa0c71f3cd
+      PR_SHA: 9b72eef302acc1751347e76d6607fc66eed6551c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gate on exact staged artifacts, verified credentials, and merged main CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() {
+            local id="$1" sha="$2"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .head_sha)" = "$sha"
+            gh run watch "$id" --interval 15 --exit-status
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" --jq .conclusion)" = success
+          }
+          check 49976491843 df6c75c9534f1e64df7fc65d2a084395ee2cb55e
+          check 49976755777 "$PR_SHA"
+          check 49976547387 "$STAGE_SHA"
+          for attempt in $(seq 1 60); do
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/32")
+            test "$(jq -r .head.sha <<<"$pr")" = "$PR_SHA"
+            if [[ "$(jq -r .merged <<<"$pr")" == true ]]; then break; fi
+            sleep 15
+          done
+          test "$(jq -r .merged <<<"$pr")" = true
+          main=$(jq -er .merge_commit_sha <<<"$pr")
+          git fetch origin main --tags
+          test "$(git rev-parse origin/main)" = "$main"
+          test "$(git rev-parse 'refs/tags/releases^{commit}')" = "$OLD_SHA"
+          test "$(git diff --name-only "$STAGE_SHA" "$main")" = '.github/RELEASE_NOTES.md'
+          test "$(git show "$main:package.json" | jq -r .version)" = 1.8.21
+          for attempt in $(seq 1 20); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$main&event=push" --jq '[.workflow_runs[]|select(.name=="CI")][0].id // empty')
+            [[ -n "$run" ]] && break
+            sleep 10
+          done
+          test -n "$run"
+          check "$run" "$main"
+          echo "MAIN=$main" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: oryva-1.8.21-linux-hotfix
+          run-id: 49976547387
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: hotfix
+      - name: Validate staged file set and back up the currently published Linux assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/releases" > old-release.json
+          jq -e '.name=="Release Version 1.8.21" and .tag_name=="releases" and (.draft|not) and (.prerelease|not)' old-release.json
+          jq -r .body old-release.json > old-notes.md
+          git show "$MAIN:.github/RELEASE_NOTES.md" > new-notes.md
+          (cd hotfix && sha256sum -c SHA256SUMS-linux.txt)
+          find hotfix -maxdepth 1 -type f -printf '%f\n' | sort > new-names.txt
+          jq -r '.assets[].name|select(test("\\.(AppImage|zsync|deb|rpm|tar\\.gz)$") or .=="latest-linux.yml" or .=="SHA256SUMS-linux.txt")' old-release.json | sort > old-names.txt
+          diff -u old-names.txt new-names.txt
+          mkdir old-linux
+          declare -A copied
+          while IFS= read -r name; do
+            hash=$(jq -er --arg name "$name" '.assets[]|select(.name==$name)|.digest|sub("^sha256:";"")' old-release.json)
+            [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
+            if [[ -v copied[$hash] ]]; then
+              ln "old-linux/${copied[$hash]}" "old-linux/$name"
+            else
+              gh release download releases --pattern "$name" --output "old-linux/$name"
+              copied[$hash]="$name"
+            fi
+            printf '%s  %s\n' "$hash" "old-linux/$name" | sha256sum -c -
+          done < old-names.txt
+          tar -cf "$RUNNER_TEMP/linux-1.8.21-pre-hotfix-backup.tar" old-linux old-release.json old-notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-linux-1.8.21-rollback-backup
+          path: ${{ runner.temp }}/linux-1.8.21-pre-hotfix-backup.tar
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Replace Linux assets, publish revised notes and verify downloaded RPM; roll back on error
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/releases" > before.json
+          jq -e --slurpfile old old-release.json '.id==$old[0].id and (([.assets[]|{name,digest}]|sort_by(.name)) == ([$old[0].assets[]|{name,digest}]|sort_by(.name)))' before.json
+          git fetch origin main --tags
+          test "$(git rev-parse origin/main)" = "$MAIN"
+          oldref=$(git rev-parse refs/tags/releases)
+          test "$(git rev-parse 'refs/tags/releases^{commit}')" = "$OLD_SHA"
+          rollback() {
+            trap - ERR
+            set +e
+            echo "::error::Hotfix publication interrupted; restoring original Linux packages and notes"
+            gh release upload releases old-linux/* --clobber
+            gh release edit releases --notes-file old-notes.md
+            current=$(git ls-remote origin refs/tags/releases | cut -f1)
+            if [[ "$current" == "$MAIN" ]]; then
+              git push --force-with-lease="refs/tags/releases:$MAIN" origin "$oldref:refs/tags/releases"
+            fi
+          }
+          trap rollback ERR
+          while IFS= read -r name; do
+            case "$name" in latest-linux.yml|SHA256SUMS-linux.txt) continue;; esac
+            gh release upload releases "hotfix/$name" --clobber
+          done < new-names.txt
+          gh release upload releases hotfix/latest-linux.yml hotfix/SHA256SUMS-linux.txt --clobber
+          gh release edit releases --notes-file new-notes.md
+          git push --force-with-lease="refs/tags/releases:$oldref" origin "$MAIN:refs/tags/releases"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/releases" > after.json
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          old=json.loads(Path("old-release.json").read_text())
+          after=json.loads(Path("after.json").read_text())
+          assert old["id"]==after["id"] and after["name"]=="Release Version 1.8.21" and not after["draft"]
+          a={x["name"]:x for x in old["assets"]}
+          b={x["name"]:x for x in after["assets"]}
+          assert a.keys()==b.keys()
+          for name, item in b.items():
+              candidate=Path("hotfix")/name
+              if candidate.is_file():
+                  expected=hashlib.sha256(candidate.read_bytes()).hexdigest()
+                  assert item["digest"]=="sha256:"+expected,name
+                  print("REVISED",name)
+              else:
+                  assert item["digest"]==a[name]["digest"],name
+                  print("UNCHANGED",name)
+          assert "установите поверх текущего" in after["body"]
+          PY
+          gh release download releases --pattern 'oryva-1.8.21.x86_64.rpm' --output "$RUNNER_TEMP/published-hotfix.rpm"
+          cmp "$RUNNER_TEMP/published-hotfix.rpm" hotfix/oryva-1.8.21.x86_64.rpm
+          test "$(git ls-remote origin refs/tags/releases | cut -f1)" = "$MAIN"
+          trap - ERR
+          echo "Verified Linux-only 1.8.21 hotfix published; every non-Linux asset is unchanged."
