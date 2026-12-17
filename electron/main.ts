@@ -3,7 +3,7 @@ import { keepsOwnCors, needsOpenCors, withOpenCors } from "./cors.js";
 import { registerConnectRelay } from "./connect-relay";
 import { registerSpotifyAccount } from "./spotify-account";
 import { registerYandexMusicAccount } from "./yandex-music-account";
-import { app, BaseWindow, BrowserWindow, globalShortcut, shell, screen, dialog, session, nativeImage, powerSaveBlocker } from "electron";
+import { app, BaseWindow, BrowserWindow, globalShortcut, shell, screen, dialog, session, nativeImage, powerSaveBlocker, safeStorage } from "electron";
 import type { Display, Rectangle } from "electron";
 import { autoUpdater } from "electron-updater";
 import path from "node:path";
@@ -40,6 +40,7 @@ import {
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
+import { alternateCredentialNamespace, linuxIconNames, NAMESPACE_ARG, probeCredentialSession, rememberCredentialNamespace, selectCredentialNamespace } from "./linux-rebrand.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
 import { BundleManager } from "./bundle-manager.js";
@@ -429,9 +430,8 @@ const OTA_DISABLED = SECURITY_TEST || UPSTREAM_OTA_DISABLED;
 const APP_UPDATES_DISABLED = SECURITY_TEST;
 let lanePurgedInjectedIcons = false;
 
-// The name media controls show (MPRIS on Linux, the Windows media flyout) and
-// the window class: never the npm package name.
-app.setName(SECURITY_TEST ? "Oryva Security Test" : "Oryva");
+// Keep the window/desktop branding independent of the OS crypt name.
+// This namespace is chosen after resolving the legacy profile, before app.ready.
 if (process.platform === "win32") {
   app.setAppUserModelId(SECURITY_TEST ? "com.therikky.lane.securitytest" : "com.therikky.lane");
 }
@@ -450,6 +450,13 @@ if (SECURITY_TEST) {
   fs.mkdirSync(profile, { recursive: true });
   app.setPath("userData", profile);
 }
+
+const desktopCredentials = process.platform === "linux" && !SECURITY_TEST && app.isPackaged
+  ? selectCredentialNamespace(app.getPath("userData"), process.argv)
+  : null;
+// Electron/Chromium credential storage can depend on the pre-ready app name.
+// Do not change the name again after startup: existing encrypted credentials need it.
+app.setName(SECURITY_TEST ? "Oryva Security Test" : desktopCredentials?.name ?? "Oryva");
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
@@ -486,6 +493,28 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
+    if (desktopCredentials) {
+      const profile = app.getPath("userData");
+      const probe = probeCredentialSession(profile, {
+        available: () => safeStorage.isEncryptionAvailable() && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
+        decrypt: data => safeStorage.decryptString(data),
+      });
+      if (probe === "unreadable" && !desktopCredentials.retry) {
+        // Users who already logged in to 1.8.21 may have an Oryva-encrypted
+        // session. Try the other keyring name once, without touching the file.
+        const args = process.argv.slice(1).filter(a => !a.startsWith(NAMESPACE_ARG));
+        args.push(NAMESPACE_ARG + alternateCredentialNamespace(desktopCredentials.name));
+        const appImage = process.env.APPIMAGE;
+        const execPath = appImage && path.isAbsolute(appImage) && fs.existsSync(appImage) ? appImage : undefined;
+        if (execPath) app.relaunch({ execPath, args });
+        else app.relaunch({ args });
+        app.exit(0);
+        return;
+      }
+      if (probe === "readable" || probe === "absent") {
+        rememberCredentialNamespace(profile, desktopCredentials.name);
+      }
+    }
     // Register Lane's current scheme and keep the old scheme for existing links.
     // (on linux the packaged .desktop carries the mime handler too)
     for (const scheme of SECURITY_TEST ? [] : DEEP_LINK_SCHEMES) {
@@ -608,7 +637,7 @@ if (!gotTheLock) {
     // sizes mirror every one the .deb ships in /usr/share/icons/hicolor so the
     // dock keeps exact-match resolution across the whole range (an
     // exact 48px hit beats a themed lookup into our 512px icon).
-    const HICON_SIZES = [16, 32, 48, 64, 128, 256, 512] as const;
+    const HICON_SIZES = [16, 24, 32, 48, 64, 128, 256, 512, 1024] as const;
 
     const linuxDataHome = () =>
       process.env.XDG_DATA_HOME && path.isAbsolute(process.env.XDG_DATA_HOME)
@@ -675,38 +704,28 @@ if (!gotTheLock) {
           );
         }
       }
+    };
+
+    const installLinuxAppIcons = async (png: Buffer) => {
+      for (const iconName of linuxIconNames(await resolveLinuxDesktopIconName())) {
+        await installLinuxAppIcon(iconName, png);
+      }
       refreshLinuxIconCaches();
     };
 
-    const removeLinuxAppIcon = async (iconName: string) => {
-      let removedAny = false;
-      for (const { file } of appIconPaths(iconName)) {
-        try {
-          // only real removals (and the cache refresh) matter; force keeps
-          // an already-missing file silent
-          await fs.promises.access(file);
-          removedAny = true;
-          await fs.promises.rm(file, { force: true });
-        } catch {}
-      }
-      if (removedAny) refreshLinuxIconCaches();
-    };
-
-    // Lane ships one icon. Older builds injected recoloured "accent" icons into
-    // ~/.local/share/icons, which override the packaged one in docks; clear them.
+    // Old pinned launchers may still use the Lane/lane icon name. Update both
+    // old and new names, including the default artwork, instead of deleting
+    // user-level icons and letting cached stale package artwork win.
     if (process.platform === "linux" && app.isPackaged && !lanePurgedInjectedIcons) {
       lanePurgedInjectedIcons = true;
-      void (async () => {
-        // Overwrite (not just delete) the user-level copies with the packaged
-        // icon: desktop shells cache the user path, and a missing file there
-        // shows up as a blank tile until the next login.
-        const iconName = await resolveLinuxDesktopIconName();
+      linuxIconTask = linuxIconTask.then(async () => {
         try {
           const png = await fs.promises.readFile(path.join(process.env.VITE_PUBLIC!, "icon.png"));
-          await installLinuxAppIcon(iconName, png);
-        } catch {}
-        if (iconName !== "liner") await removeLinuxAppIcon("liner").catch(() => undefined);
-      })();
+          await installLinuxAppIcons(png);
+        } catch (error) {
+          console.warn("[icon] failed to refresh Linux branding:", error);
+        }
+      });
     }
 
     handleTrusted(
@@ -735,21 +754,16 @@ if (!gotTheLock) {
               const runIconTask = async () => {
                 try {
                   if (options?.isDefault) {
-                    // branding back to stock: drop the injected icon and let the
-                    // packaged system icon win again
+                    // Reinstall the stock icon for existing pinned launchers.
                     lastIconBytes = null;
-                    await removeLinuxAppIcon(
-                      await resolveLinuxDesktopIconName(),
-                    );
+                    const stock = await fs.promises.readFile(path.join(process.env.VITE_PUBLIC!, "icon.png"));
+                    await installLinuxAppIcons(stock);
                   } else if (
                     !lastIconBytes ||
                     !lastIconBytes.equals(bytes)
                   ) {
                     lastIconBytes = bytes;
-                    await installLinuxAppIcon(
-                      await resolveLinuxDesktopIconName(),
-                      bytes,
-                    );
+                    await installLinuxAppIcons(bytes);
                   }
                 } catch (err) {
                   console.error("\x1b[41;37m icon \x1b[0m set-icon error:", err);
@@ -1382,6 +1396,11 @@ if (!gotTheLock) {
     });
 
     const authSessions = registerAuthSessionIpc();
+    if (desktopCredentials) authSessions.onChange(next => {
+      if (next && safeStorage.isEncryptionAvailable() && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text")) {
+        rememberCredentialNamespace(app.getPath("userData"), desktopCredentials.name);
+      }
+    });
     overlayManager?.bindAuthSource(
       () => Boolean(authSessions.get()),
       (listener) => authSessions.onChange(() => listener()),

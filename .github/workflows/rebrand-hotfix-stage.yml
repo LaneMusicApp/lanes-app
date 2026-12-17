@@ -1,0 +1,72 @@
+name: Build revised Oryva 1.8.21 Linux packages (staging only)
+on:
+  push:
+    branches: [fix/linux-rebrand-compat]
+    paths: [.github/workflows/rebrand-hotfix-stage.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require exact successful desktop credential and regression checks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49976491843" --jq .head_sha)" = df6c75c9534f1e64df7fc65d2a084395ee2cb55e
+          gh run watch 49976491843 --interval 15 --exit-status
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49976491843" --jq .conclusion)" = success
+          test "$(git diff --name-only df6c75c9534f1e64df7fc65d2a084395ee2cb55e HEAD)" = '.github/workflows/rebrand-hotfix-stage.yml'
+          test "$(node -p "require('./package.json').version")" = 1.8.21
+  linux:
+    needs: [gate]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libarchive-tools zsync desktop-file-utils
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --linux --x64 --publish never
+      - name: Verify RPM identity and updater metadata and reproduce aliases
+        run: |
+          set -euo pipefail
+          test "$(rpm -qp --qf '%{NAME}' release/oryva-1.8.21.x86_64.rpm)" = lane
+          test "$(rpm -qp --qf '%{VERSION}' release/oryva-1.8.21.x86_64.rpm)" = 1.8.21
+          test -f release/latest-linux.yml
+          IMAGE=$(realpath release/Oryva-1.8.21-x86_64.AppImage)
+          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|OryvaMusicApp|oryva-app|latest|Oryva-*-x86_64.AppImage.zsync'
+          mkdir "$RUNNER_TEMP/appimage-inspection"
+          (cd "$RUNNER_TEMP/appimage-inspection" && "$IMAGE" --appimage-extract >/dev/null && desktop-file-validate squashfs-root/Oryva.desktop && grep -qx 'Name=Oryva' squashfs-root/Oryva.desktop)
+          cp release/Oryva-1.8.21-x86_64.AppImage release/Oryva-latest.AppImage
+          cp release/Oryva-latest.AppImage release/Lane-latest.AppImage
+          cp release/oryva_1.8.21_amd64.deb release/oryva-latest_amd64.deb
+          cp release/oryva-latest_amd64.deb release/lane-latest_amd64.deb
+          cp release/Oryva-1.8.21-x86_64.AppImage.zsync release/Lane-1.8.21-x86_64.AppImage.zsync
+          cd release && sha256sum *.AppImage *.zsync *.deb *.rpm *.tar.gz > SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oryva-1.8.21-linux-hotfix
+          path: |
+            release/*.AppImage
+            release/*.zsync
+            release/*.deb
+            release/*.rpm
+            release/*.tar.gz
+            release/latest-linux.yml
+            release/SHA256SUMS-linux.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
