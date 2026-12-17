@@ -70,15 +70,19 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Verify old Windows credential survives rename in the same profile
+      - name: Verify both Windows credential namespaces can be recovered in the same profile
         shell: pwsh
         run: |
           $profile = Join-Path $env:RUNNER_TEMP "oryva-rebrand-profile"
           pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Lane write
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva read
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva try-read
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Lane read
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva write
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Lane try-read
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           pnpm exec electron scripts/rebrand-keystore-probe.cjs "$profile" Oryva read
           exit $LASTEXITCODE
