@@ -1,0 +1,62 @@
+name: Inspect published Oryva RPM artwork
+on:
+  push:
+    branches: [fix/linux-rebrand-compat]
+    paths: [.github/workflows/verify-rpm-artwork.yml]
+permissions:
+  contents: read
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6842aed37118adda9f67caee92a3a22d22a9ff42
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm cpio
+      - name: Verify the exact public installer and icon artwork
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download releases --pattern 'oryva-1.8.21.x86_64.rpm' --output "/tmp/oryva.rpm"
+          gh release download releases --pattern 'SHA256SUMS-linux.txt' --output /tmp/SHA256SUMS-linux.txt
+          sha256sum /tmp/oryva.rpm
+          grep 'oryva-1.8.21.x86_64.rpm' /tmp/SHA256SUMS-linux.txt
+          test "$(sha256sum /tmp/oryva.rpm|cut -d' ' -f1)" = "$(grep 'oryva-1.8.21.x86_64.rpm' /tmp/SHA256SUMS-linux.txt|cut -d' ' -f1)"
+          rpm -qp --qf '%{NAME} %{VERSION} %{RELEASE}\n' /tmp/oryva.rpm
+          mkdir unpack
+          (cd unpack && rpm2cpio /tmp/oryva.rpm | cpio -idm --quiet)
+          cat unpack/usr/share/applications/Oryva.desktop
+          for f in unpack/usr/share/icons/hicolor/*/apps/lane.png; do
+            size=$(basename "$(dirname "$(dirname "$f")")")
+            echo "ARTWORK $size"
+            sha256sum "$f" "build/icons/$size.png"
+            cmp "$f" "build/icons/$size.png"
+          done
+          python - <<'PY'
+          import hashlib, json, struct
+          from pathlib import Path
+          pack=next(Path("unpack").rglob("app.asar"))
+          with pack.open("rb") as f:
+              size=struct.unpack("<II",f.read(8))[1]
+              buf=f.read(size)
+              length=struct.unpack_from("<I",buf,4)[0]
+              header=json.loads(buf[8:8+length])
+              base=8+size
+              def walk(entries,prefix=""):
+                  for name,data in entries.items():
+                      p=prefix+name
+                      if "files" in data: yield from walk(data["files"],p+"/")
+                      else: yield p,data
+              matches=[(p,d) for p,d in walk(header["files"]) if p in ("dist/icon.png","public/icon.png","dist/renderer/icon.png")]
+              assert matches, "renderer icon not inside expected asar path"
+              expected=Path("public/icon.png").read_bytes()
+              for p,d in matches:
+                  f.seek(base+int(d["offset"]))
+                  blob=f.read(d["size"])
+                  print("ASAR",p,hashlib.sha256(blob).hexdigest())
+                  assert blob==expected
+          print("Published RPM contains the Oryva artwork in all package icon sizes and the Electron renderer.")
+          PY
