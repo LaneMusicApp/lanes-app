@@ -27,7 +27,9 @@ app.whenReady().then(() => {
       console.log(namespace + " can decrypt the synthetic session: " + valid);
       if (action === "read" && !valid) throw Error("Expected readable session");
     }
-    app.exit(0);
+    // Chromium persists its Windows DPAPI key in Local State asynchronously.
+    // Give the normal pref writer a chance to flush and quit gracefully.
+    setTimeout(() => app.quit(), 3500);
   } catch (error) {
     console.error("Credential smoke:", error.message);
     app.exit(1);
