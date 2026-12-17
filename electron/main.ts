@@ -430,7 +430,7 @@ const OTA_DISABLED = SECURITY_TEST || UPSTREAM_OTA_DISABLED;
 const APP_UPDATES_DISABLED = SECURITY_TEST;
 let lanePurgedInjectedIcons = false;
 
-// Keep the window/desktop branding independent of the Linux OS crypt name.
+// Keep the window/desktop branding independent of the OS crypt name.
 // This namespace is chosen after resolving the legacy profile, before app.ready.
 if (process.platform === "win32") {
   app.setAppUserModelId(SECURITY_TEST ? "com.therikky.lane.securitytest" : "com.therikky.lane");
@@ -451,12 +451,12 @@ if (SECURITY_TEST) {
   app.setPath("userData", profile);
 }
 
-const linuxCredentials = process.platform === "linux" && !SECURITY_TEST && app.isPackaged
+const desktopCredentials = (process.platform === "linux" || process.platform === "win32") && !SECURITY_TEST && app.isPackaged
   ? selectCredentialNamespace(app.getPath("userData"), process.argv)
   : null;
-// Electron/Chromium binds its Linux keyring entry to the pre-ready app name.
+// Electron/Chromium credential storage can depend on the pre-ready app name.
 // Do not change the name again after startup: existing encrypted credentials need it.
-app.setName(SECURITY_TEST ? "Oryva Security Test" : linuxCredentials?.name ?? "Oryva");
+app.setName(SECURITY_TEST ? "Oryva Security Test" : desktopCredentials?.name ?? "Oryva");
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
@@ -493,17 +493,17 @@ if (!gotTheLock) {
   });
 
   app.whenReady().then(() => {
-    if (linuxCredentials) {
+    if (desktopCredentials) {
       const profile = app.getPath("userData");
       const probe = probeCredentialSession(profile, {
-        available: () => safeStorage.isEncryptionAvailable() && safeStorage.getSelectedStorageBackend() !== "basic_text",
+        available: () => safeStorage.isEncryptionAvailable() && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
         decrypt: data => safeStorage.decryptString(data),
       });
-      if (probe === "unreadable" && !linuxCredentials.retry) {
+      if (probe === "unreadable" && !desktopCredentials.retry) {
         // Users who already logged in to 1.8.21 may have an Oryva-encrypted
         // session. Try the other keyring name once, without touching the file.
         const args = process.argv.slice(1).filter(a => !a.startsWith(NAMESPACE_ARG));
-        args.push(NAMESPACE_ARG + alternateCredentialNamespace(linuxCredentials.name));
+        args.push(NAMESPACE_ARG + alternateCredentialNamespace(desktopCredentials.name));
         const appImage = process.env.APPIMAGE;
         const execPath = appImage && path.isAbsolute(appImage) && fs.existsSync(appImage) ? appImage : undefined;
         if (execPath) app.relaunch({ execPath, args });
@@ -512,7 +512,7 @@ if (!gotTheLock) {
         return;
       }
       if (probe === "readable" || probe === "absent") {
-        rememberCredentialNamespace(profile, linuxCredentials.name);
+        rememberCredentialNamespace(profile, desktopCredentials.name);
       }
     }
     // Register Lane's current scheme and keep the old scheme for existing links.
@@ -1396,9 +1396,9 @@ if (!gotTheLock) {
     });
 
     const authSessions = registerAuthSessionIpc();
-    if (linuxCredentials) authSessions.onChange(next => {
-      if (next && safeStorage.isEncryptionAvailable() && safeStorage.getSelectedStorageBackend() !== "basic_text") {
-        rememberCredentialNamespace(app.getPath("userData"), linuxCredentials.name);
+    if (desktopCredentials) authSessions.onChange(next => {
+      if (next && safeStorage.isEncryptionAvailable() && (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text")) {
+        rememberCredentialNamespace(app.getPath("userData"), desktopCredentials.name);
       }
     });
     overlayManager?.bindAuthSource(
