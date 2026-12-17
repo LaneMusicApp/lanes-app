@@ -637,7 +637,7 @@ if (!gotTheLock) {
     // sizes mirror every one the .deb ships in /usr/share/icons/hicolor so the
     // dock keeps exact-match resolution across the whole range (an
     // exact 48px hit beats a themed lookup into our 512px icon).
-    const HICON_SIZES = [16, 32, 48, 64, 128, 256, 512] as const;
+    const HICON_SIZES = [16, 24, 32, 48, 64, 128, 256, 512, 1024] as const;
 
     const linuxDataHome = () =>
       process.env.XDG_DATA_HOME && path.isAbsolute(process.env.XDG_DATA_HOME)
