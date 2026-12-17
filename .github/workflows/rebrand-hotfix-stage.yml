@@ -1,0 +1,111 @@
+name: Build revised Oryva 1.8.21 desktop installers (staging only)
+on:
+  push:
+    branches: [fix/linux-rebrand-compat]
+    paths: [.github/workflows/rebrand-hotfix-stage.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require exact successful desktop credential and regression checks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49976174993" --jq .head_sha)" = 1a1bec9f0c88c4bba7b0b69698e0686457e8a790
+          gh run watch 49976174993 --interval 15 --exit-status
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49976174993" --jq .conclusion)" = success
+          test "$(git diff --name-only 1a1bec9f0c88c4bba7b0b69698e0686457e8a790 HEAD)" = '.github/workflows/rebrand-hotfix-stage.yml'
+          test "$(node -p "require('./package.json').version")" = 1.8.21
+  linux:
+    needs: [gate]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm libarchive-tools zsync desktop-file-utils
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --linux --x64 --publish never
+      - name: Verify RPM identity and updater metadata and reproduce aliases
+        run: |
+          set -euo pipefail
+          test "$(rpm -qp --qf '%{NAME}' release/oryva-1.8.21.x86_64.rpm)" = lane
+          test "$(rpm -qp --qf '%{VERSION}' release/oryva-1.8.21.x86_64.rpm)" = 1.8.21
+          test -f release/latest-linux.yml
+          IMAGE=$(realpath release/Oryva-1.8.21-x86_64.AppImage)
+          test "$("$IMAGE" --appimage-updateinformation)" = 'gh-releases-zsync|OryvaMusicApp|oryva-app|latest|Oryva-*-x86_64.AppImage.zsync'
+          mkdir "$RUNNER_TEMP/appimage-inspection"
+          (cd "$RUNNER_TEMP/appimage-inspection" && "$IMAGE" --appimage-extract >/dev/null && desktop-file-validate squashfs-root/Oryva.desktop && grep -qx 'Name=Oryva' squashfs-root/Oryva.desktop)
+          cp release/Oryva-1.8.21-x86_64.AppImage release/Oryva-latest.AppImage
+          cp release/Oryva-latest.AppImage release/Lane-latest.AppImage
+          cp release/oryva_1.8.21_amd64.deb release/oryva-latest_amd64.deb
+          cp release/oryva-latest_amd64.deb release/lane-latest_amd64.deb
+          cp release/Oryva-1.8.21-x86_64.AppImage.zsync release/Lane-1.8.21-x86_64.AppImage.zsync
+          cd release && sha256sum *.AppImage *.zsync *.deb *.rpm *.tar.gz > SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oryva-1.8.21-linux-hotfix
+          path: |
+            release/*.AppImage
+            release/*.zsync
+            release/*.deb
+            release/*.rpm
+            release/*.tar.gz
+            release/latest-linux.yml
+            release/SHA256SUMS-linux.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+  windows:
+    needs: [gate]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Windows native snap addon
+        continue-on-error: true
+        run: pnpm native:build
+      - run: pnpm exec tsc -b && pnpm exec vite build && pnpm exec electron-builder --win --x64 --publish never
+      - name: Verify updater metadata and retain old installer aliases
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f release/latest.yml
+          cp release/Oryva-Setup-*.exe release/Oryva-latest-setup.exe
+          cp release/Oryva-*-portable.exe release/Oryva-latest-portable.exe
+          cp release/Oryva-latest-setup.exe release/Lane-latest-setup.exe
+          cp release/Oryva-latest-portable.exe release/Lane-latest-portable.exe
+          cd release && sha256sum *.exe *.zip > SHA256SUMS-windows.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oryva-1.8.21-windows-hotfix
+          path: |
+            release/*.exe
+            release/*.zip
+            release/latest.yml
+            release/SHA256SUMS-windows.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
