@@ -1,0 +1,30 @@
+name: Check published RPM identity and desktop icon
+on:
+  push:
+    branches: [fix/linux-rebrand-compat]
+    paths: [.github/workflows/rpm-rebrand-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm libarchive-tools
+      - name: Inspect production RPM without installing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          gh release download releases --repo "$GITHUB_REPOSITORY" --pattern 'oryva-1.8.21.x86_64.rpm'
+          rpm -qp --qf 'Package: %{NAME}\nVersion: %{VERSION}-%{RELEASE}\n' oryva-1.8.21.x86_64.rpm
+          echo 'Provides:'; rpm -qp --provides oryva-1.8.21.x86_64.rpm
+          echo 'Obsoletes:'; rpm -qp --obsoletes oryva-1.8.21.x86_64.rpm
+          echo 'Desktop/icon paths:'
+          rpm -qpl oryva-1.8.21.x86_64.rpm | grep -Ei '(/applications/.*desktop$|/icons/.*(lane|oryva).*\.png$)'
+          mkdir -p rpm-files
+          bsdtar -xf oryva-1.8.21.x86_64.rpm -C rpm-files
+          find rpm-files/usr/share/applications -type f -name '*.desktop' -exec grep -HE '^(Name|Icon|StartupWMClass|Exec)=' {} +
+          find rpm-files -path '*/resources/app.asar' -print
